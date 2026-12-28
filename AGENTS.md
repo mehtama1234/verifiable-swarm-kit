@@ -8,12 +8,12 @@ All AI agents and contributors working in this repository MUST follow these rule
 - Changes under `src/security/`, `src/runtime/`, `src/telemetry/`, `.github/workflows/`, or `scripts/*_gate.py` are **protected surfaces** attested by [`GovernanceProvenanceVerifier`](src/security/provenance.py) and require explicit human architectural review.
 
 ## 2. Mandatory Denial-of-Wallet, Pinned Egress, Memory Taint Barriers & Forensic Replay
-- Every metered, outbound network, shared-memory, or LLM/agent operation MUST enforce [`WalletShield`](src/guards/wallet_shield.py), [`BoundedAgentLoop`](src/guards/wallet_shield.py), [`UntrustedOutputFirewall`](src/security/ai_firewall.py), [`ZeroTrustEgressBroker`](src/security/egress_broker.py) (DNS-pinned `EgressGrant`s), [`ZeroTrustMemoryGuard`](src/security/memory_guard.py) (`MemoryTrustTier` Biba barriers), and [`SelfHealingCoordinator`](src/resilience/containment.py).
-- Self-healing and post-incident investigation must use deterministic containment/fallbacks, [`DeterministicForensicReplayer`](src/telemetry/forensic_replay.py) (`READ_ONLY_FORENSIC_REPLAY`), and sanitized [`OfflineIncidentTriager`](src/resilience/offline_triage.py) (`OFFLINE_STAGING_ONLY`) bundles—never hot-patching unverified AI code into live production.
+- Every metered, outbound network, cross-org federated/MCP, shared-memory, or LLM/agent operation MUST enforce [`WalletShield`](src/guards/wallet_shield.py), [`BoundedAgentLoop`](src/guards/wallet_shield.py), [`UntrustedOutputFirewall`](src/security/ai_firewall.py), [`ZeroTrustEgressBroker`](src/security/egress_broker.py) (DNS-pinned `EgressGrant`s), [`FederatedSwarmTrustBroker`](src/security/federated_handshake.py) (directional HKDF-SHA512 `fed1` envelopes + Biba `UNTRUSTED_EXTERNAL` quarantine), [`ZeroTrustMemoryGuard`](src/security/memory_guard.py) (`MemoryTrustTier` Biba barriers), [`RuntimeCanaryDriftSentinel`](src/resilience/canary_drift_sentinel.py), and [`SelfHealingCoordinator`](src/resilience/containment.py).
+- Self-healing and post-incident investigation must use deterministic containment/fallbacks, [`DeterministicForensicReplayer`](src/telemetry/forensic_replay.py) (`READ_ONLY_FORENSIC_REPLAY`), sanitized [`OfflineIncidentTriager`](src/resilience/offline_triage.py) (`OFFLINE_STAGING_ONLY`) bundles, and [`CounterexampleImmunitySynthesizer`](src/resilience/immunity_synthesizer.py) BFT-attested staging regression contracts—never hot-patching unverified AI code into live production.
 
 ## 3. Parallel Verification, Supply-Chain Hardening & Mechanical Proof-Bundle Gate
 - Do not merge feature code evaluated only by the agent that wrote it.
-- Every `.py` module under `src/` and `scripts/` must be tracked in [`PROOF_BUNDLE.json`](PROOF_BUNDLE.json) with live, disjoint Invariant Verifier and Adversarial Red-Team test references. Verify all eight gates pass before proposing changes:
+- Every `.py` module under `src/` and `scripts/` must be tracked in [`PROOF_BUNDLE.json`](PROOF_BUNDLE.json) with live, disjoint Invariant Verifier and Adversarial Red-Team test references. Verify all nine gates pass before proposing changes:
   1. `python3 scripts/policy_gate.py src scripts tests`
   2. `python3 scripts/supply_chain_gate.py .`
   3. `python3 scripts/proof_bundle_gate.py PROOF_BUNDLE.json .`
@@ -21,4 +21,5 @@ All AI agents and contributors working in this repository MUST follow these rule
   5. `python3 scripts/verify_release_quorum.py --self-test`
   6. `python3 scripts/run_reference_swarm_demo.py --self-test`
   7. `python3 scripts/scaffold_verifiable_project.py --self-test`
-  8. `python3 -m unittest discover -s tests -v`
+  8. `python3 scripts/run_north_star_v2_demo.py --self-test`
+  9. `python3 -m unittest discover -s tests -v`

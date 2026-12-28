@@ -152,6 +152,21 @@ def _detect_prompt_poisoning(content: str) -> str | None:
             if len(decoded) >= 12 and _matches_normalized_injection(decoded):
                 return "ENCODED_PROMPT_INJECTION"
 
+    # Inspect hex-encoded payloads across 0/1 nibble shifts to block hex prompt worms
+    for hex_match in re.finditer(r"[0-9A-Fa-f]{32,}", compact):
+        hex_tok = hex_match.group(0)
+        for nibble_shift in (0, 1):
+            sub_hex = hex_tok[nibble_shift:]
+            even_len = len(sub_hex) - (len(sub_hex) % 2)
+            if even_len < 32:
+                continue
+            try:
+                decoded_hex = bytes.fromhex(sub_hex[:even_len]).decode("utf-8", errors="ignore")
+            except Exception:
+                continue
+            if len(decoded_hex) >= 12 and _matches_normalized_injection(decoded_hex):
+                return "HEX_ENCODED_PROMPT_INJECTION"
+
     return None
 
 
@@ -206,6 +221,10 @@ class ZeroTrustMemoryGuard:
         self._lock = threading.Lock()
         self._last_clock: float | None = None
         self._store: dict[str, dict[str, tuple[float, str]]] = {}
+
+    @property
+    def max_content_chars(self) -> int:
+        return self._max_chars
 
     def _monotonic_now_locked(self) -> float:
         raw = self._clock()

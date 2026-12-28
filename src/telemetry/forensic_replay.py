@@ -243,6 +243,17 @@ class DeterministicForensicReplayer:
         cleaned = self._sanitize(raw_tenant_id)
         return cleaned if cleaned else "UNKNOWN"
 
+    def verify_checkpoint_lineage(self, *, seq: int, expected_head_hash: str) -> bool:
+        """Verify `expected_head_hash` matches exact entry `seq` on the verified live audit chain."""
+        if not _is_strict_int(seq) or seq < 0 or not _is_canonical_sha256_hex(expected_head_hash):
+            return False
+        entries = self._audit.snapshot()
+        self._audit.verify_integrity(entries, expected_count=len(entries))
+        if seq > len(entries):
+            return False
+        actual_hash = GENESIS_PREV_HASH if seq == 0 else entries[seq - 1].entry_hash
+        return hmac.compare_digest(actual_hash.encode("ascii"), expected_head_hash.encode("ascii"))
+
     def replay_timeline(
         self,
         *,
