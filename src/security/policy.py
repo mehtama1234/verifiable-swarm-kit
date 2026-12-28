@@ -58,6 +58,12 @@ class PolicyEngine:
         with self._lock:
             self._revoked_token_ids.add(token_id)
 
+    def is_token_revoked(self, token_id: str) -> bool:
+        if not isinstance(token_id, str) or not token_id:
+            raise ValueError("token_id must be a non-empty string.")
+        with self._lock:
+            return token_id in self._revoked_token_ids
+
     def mint_scoped_token(
         self,
         *,
@@ -101,24 +107,20 @@ class PolicyEngine:
         b64_sig = base64.urlsafe_b64encode(sig).rstrip(b"=")
         return f"{b64_payload.decode('ascii')}.{b64_sig.decode('ascii')}"
 
-    def authorize(
+    def authenticate_tenant(
         self,
         *,
         token: str,
         expected_tenant_id: str,
-        required_scope: str,
     ) -> CapabilityClaims:
-        """Deny-by-default verification of signature, TTL, revocation, tenant isolation, and scope."""
+        """Verify HMAC signature, canonical encoding, TTL, revocation, and exact tenant isolation."""
         if (
             not isinstance(token, str)
             or not isinstance(expected_tenant_id, str)
-            or not isinstance(required_scope, str)
             or not token
             or not expected_tenant_id
-            or not required_scope
-            or "*" in required_scope
         ):
-            raise AuthorizationError("Invalid or missing token, tenant context, or required scope.")
+            raise AuthorizationError("Invalid or missing token or tenant context.")
 
         if not token.isascii():
             raise AuthorizationError("Token envelope must be strict ASCII base64url.")
@@ -133,7 +135,6 @@ class PolicyEngine:
         ).digest()
         expected_b64_sig = base64.urlsafe_b64encode(expected_sig).rstrip(b"=")
 
-        # Canonical unpadded base64url comparison prevents padding, garbage-char, and trailing-bit malleability
         if not hmac.compare_digest(expected_b64_sig, b64_sig_str.encode("ascii")):
             raise AuthorizationError("Signature verification failed.")
 
@@ -186,18 +187,28 @@ class PolicyEngine:
         if now >= exp or iat > now + 5:
             raise AuthorizationError("Token expired or not yet valid.")
 
-        # Compare UTF-8 bytes so legitimate Unicode tenant IDs work without TypeError
         if not hmac.compare_digest(tenant_id.encode("utf-8"), expected_tenant_id.encode("utf-8")):
             raise AuthorizationError("Cross-tenant access denied.")
-
-        scopes = frozenset(raw_scopes)
-        if required_scope not in scopes:
-            raise AuthorizationError(f"Missing required scope '{required_scope}'.")
 
         return CapabilityClaims(
             subject=subject,
             tenant_id=tenant_id,
-            scopes=scopes,
+            scopes=frozenset(raw_scopes),
             expires_at=exp,
             token_id=token_id,
         )
+
+    def authorize(
+        self,
+        *,
+        token: str,
+        expected_tenant_id: str,
+        required_scope: str,
+    ) -> CapabilityClaims:
+        """Deny-by-default verification of signature, TTL, revocation, tenant isolation, and scope."""
+        if not isinstance(required_scope, str) or not required_scope or "*" in required_scope:
+            raise AuthorizationError("Invalid or missing required scope.")
+        claims = self.authenticate_tenant(token=token, expected_tenant_id=expected_tenant_id)
+        if required_scope not in claims.scopes:
+            raise AuthorizationError(f"Missing required scope '{required_scope}'.")
+        return claims
