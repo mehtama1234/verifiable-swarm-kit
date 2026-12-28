@@ -427,6 +427,23 @@ class UntrustedOutputFirewall:
                         seen.add(as_text)
                         candidates.append(as_text)
 
+            # Decode candidate hex runs across 0/1 nibble shifts to catch hex-encoded AKIA/ghp_/PEM/JWT patterns
+            for hex_match in re.finditer(r"[0-9A-Fa-f]{32,}", compact):
+                hex_tok = hex_match.group(0)
+                for nibble_shift in (0, 1):
+                    sub_hex = hex_tok[nibble_shift:]
+                    even_len = len(sub_hex) - (len(sub_hex) % 2)
+                    if even_len < 32:
+                        continue
+                    try:
+                        raw_hex = bytes.fromhex(sub_hex[:even_len])
+                        as_hex_text = raw_hex.decode("utf-8", errors="ignore")
+                    except Exception:
+                        continue
+                    if len(as_hex_text) >= 8 and as_hex_text not in seen:
+                        seen.add(as_hex_text)
+                        candidates.append(as_hex_text)
+
         for text in candidates:
             for rule_name, pattern in _SECRET_PATTERNS:
                 if pattern.search(text):
@@ -444,6 +461,16 @@ class UntrustedOutputFirewall:
                     raise FirewallBlockedError(
                         f"Outbound hex-encoded secret exfiltration blocked in field '{field_name}'."
                     )
+
+    def scan_outbound_text(self, value: str, field_name: str = "outbound") -> None:
+        """Thread-safe outbound secret-exfiltration scan sharing registered runtime secrets."""
+        if not isinstance(value, str):
+            raise FirewallBlockedError(f"Outbound field '{field_name}' must be a string.")
+        _validate_clean_utf8(value, f"field '{field_name}'")
+        with self._lock:
+            fingerprints = tuple(self._secret_fingerprints)
+            hex_fingerprints = tuple(self._secret_hex_lower)
+        self._scan_for_secret_exfiltration(value, field_name, fingerprints, hex_fingerprints)
 
     def parse_untrusted_json(self, raw_json: str) -> dict[str, object]:
         """Safely parse untrusted JSON rejecting oversize, duplicate keys, NaN, deep nesting, and dunder keys."""

@@ -123,6 +123,15 @@ class WalletShield:
             else:
                 self._killed_tenants.discard(tenant_id)
 
+    def is_kill_switch_active(self, tenant_id: str | None = None) -> bool:
+        """Return True if global kill-switch or the given tenant's kill-switch is tripped."""
+        with self._lock:
+            if self._global_kill:
+                return True
+            if tenant_id is not None and tenant_id in self._killed_tenants:
+                return True
+            return False
+
     def _evict_expired_for_tenant(self, cutoff: float, tenant_id: str) -> None:
         t_ledger = self._tenant_ledgers.get(tenant_id)
         if t_ledger is not None:
