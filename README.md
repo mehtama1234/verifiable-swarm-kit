@@ -2,7 +2,7 @@
 
 > **North Star:** Never let your speed of *generating* software outpace your ability to *prove how it fails*.
 
-A zero-dependency Python 3.12 reference architecture and CI harness for **Zero-Trust AI-Era Systems & Parallel Swarm Engineering**—hardened across **seven adversarial rounds** by independent **Invariant Verifier** and **Adversarial Red-Team** agent swarms (`175` tests + `6` deterministic CI gates + `78+` uncovered & patched exploit classes/vectors).
+A zero-dependency Python 3.12 reference architecture and CI harness for **Zero-Trust AI-Era Systems & Parallel Swarm Engineering**—hardened across **eight adversarial rounds** by independent **Invariant Verifier** and **Adversarial Red-Team** agent swarms (`197` tests + `7` deterministic CI gates + `91+` uncovered & patched exploit classes/vectors).
 
 ## Architecture Modules
 
@@ -12,6 +12,8 @@ A zero-dependency Python 3.12 reference architecture and CI harness for **Zero-T
 | [`src/runtime/reference_swarm_app.py`](src/runtime/reference_swarm_app.py) | `VerifiableReferenceSwarmApp` (capstone multi-agent coordinator composing planner root grants, Biba memory taint barriers, subagent scope/TTL/budget attenuation, 7-layer gateway execution, DNS-pinned egress, HKDF BFT release quorums, and time-travel forensic replay) |
 | [`src/runtime/secure_gateway.py`](src/runtime/secure_gateway.py) | `ZeroTrustExecutionGateway` (unbypassable 7-layer execution kernel enforcing Auth -> Canary -> Firewall -> Loop -> Pre-Reservation -> Containment -> Audit + single-use `CryptoAgileKeyRing`-sealed receipts) |
 | [`src/runtime/swarm_consensus.py`](src/runtime/swarm_consensus.py) | `AttenuatedDelegationAuthority` (monotonic sub-swarm scope/TTL/budget attenuation + cascading & out-of-band ancestor revocation) & `VerificationQuorumGate` (anti-Sybil BFT Separation-of-Powers release quorum with highest-precedence security veto) |
+| [`src/security/human_approval_gate.py`](src/security/human_approval_gate.py) | `HumanEscalationGate` (isolated human HKDF-SHA512 subkeys, review dwell-time & comprehension-phrase anti-rubber-stamping, 2-person `CRITICAL_IRREVERSIBLE` dual control, atomic `DENY` vetoes, and revocation-checked single-use receipts) |
+| [`src/security/release_attester.py`](src/security/release_attester.py) | `HermeticReleaseBundleAttester` (BFT-quorum-bound deterministic PAX tar release bundling, authenticate-before-parse MAC verification, live tree/Proof-Bundle digest recomputation, and tar-slip/tar-bomb-proof extraction) |
 | [`src/security/agent_identity.py`](src/security/agent_identity.py) | `AgentIdentityBroker` & `AgentSigningCredential` (zero-shared-secret per-agent RFC 5869 HKDF-SHA512 subkey derivation, permanent role binding, one-time ceremony challenge nonces, and authenticated canonical `asig1` envelopes) |
 | [`src/security/egress_broker.py`](src/security/egress_broker.py) | `ZeroTrustEgressBroker` (DNS-rebinding-proof single-resolution IP pinning, RFC 9110 header-smuggling & `;` path-matrix defense, outbound binary/hex/Base64 secret scanning, authenticated redirect re-pinning, and single-use `EgressGrant`s) |
 | [`src/security/memory_guard.py`](src/security/memory_guard.py) | `ZeroTrustMemoryGuard` (sealed tenant-isolated swarm memory enforcing Biba `MemoryTrustTier` taint barriers, finite TTL decay, and NFKC/NFKD/Cf/ChatML/Llama/3-offset-Base64 stored prompt-injection blocking) |
@@ -31,11 +33,12 @@ A zero-dependency Python 3.12 reference architecture and CI harness for **Zero-T
 | [`scripts/run_chaos_drift_hunt.py`](scripts/run_chaos_drift_hunt.py) | Continuous architectural drift & multi-seed chaos hunting CLI checking untracked/symlinked modules, AST gates, Proof-Bundle AST evidence, and multi-seed fault-injection campaigns |
 | [`scripts/verify_release_quorum.py`](scripts/verify_release_quorum.py) | Brokered BFT pre-deploy release quorum gate binding isolated `BUILDER`, `INDEPENDENT_VERIFIER`, and `ADVERSARIAL_REDTEAM` credentials to the live governed repository tree SHA-256 and `PROOF_BUNDLE.json` SHA-256 |
 | [`scripts/run_reference_swarm_demo.py`](scripts/run_reference_swarm_demo.py) | End-to-end Phase 1–7 Reference Swarm live verification CLI (`--self-test`) exercising attenuated multi-agent execution, DNS-rebinding & Biba blocks, Red-Team vetoes, and time-travel forensic replay |
+| [`scripts/scaffold_verifiable_project.py`](scripts/scaffold_verifiable_project.py) | Drop-in commit-zero verifiable project scaffolder CLI (`--target <dir> --project-name <slug>` / `--self-test`) bootstrapping AST, supply-chain, Proof-Bundle, drift, and Verifier/Red-Team test gates |
 | [`scripts/export_proof_cockpit.py`](scripts/export_proof_cockpit.py) | XSS-hardened Competence-Amplification Proof Cockpit HTML exporter compiling verified `PROOF_BUNDLE.json` + live chaos telemetry for human review |
 
 ## Quickstart
 
-Run all deterministic gates, execute the brokered BFT release quorum ceremony and Phase 1–7 Reference Swarm live simulation, export the interactive Proof Cockpit, and run the 175-test Verifier + Red-Team suite:
+Run all deterministic gates, execute the brokered BFT release quorum ceremony, Reference Swarm simulation, and commit-zero project scaffolder self-test, export the interactive Proof Cockpit, and run the 197-test Verifier + Red-Team suite:
 
 ```bash
 python3 scripts/policy_gate.py src scripts tests
@@ -44,6 +47,7 @@ python3 scripts/proof_bundle_gate.py PROOF_BUNDLE.json .
 python3 scripts/run_chaos_drift_hunt.py --seeds 1,7,42,2026,9999 --steps 250
 python3 scripts/verify_release_quorum.py --self-test
 python3 scripts/run_reference_swarm_demo.py --self-test
+python3 scripts/scaffold_verifiable_project.py --self-test
 python3 scripts/export_proof_cockpit.py --output /tmp/north_star_cockpit.html
 python3 -m unittest discover -s tests -v
 ```

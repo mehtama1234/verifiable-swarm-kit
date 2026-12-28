@@ -4,7 +4,7 @@ All AI agents and contributors working in this repository MUST follow these rule
 
 ## 1. Protected Surfaces, Unbypassable Mediation & Sub-Swarm Attenuation
 - **Never author custom cryptography or bespoke auth protocols.** Use standard library/vetted primitives (`hmac.compare_digest`, RFC 5869 HKDF via [`CryptoAgileKeyRing`](src/security/crypto_agility.py), OS/cloud KMS, OIDC/WebAuthn SDKs) and route all agent tool invocations through [`ZeroTrustExecutionGateway`](src/runtime/secure_gateway.py).
-- Subagent spawning MUST attenuate scopes, TTLs, and carved budgets monotonically via [`AttenuatedDelegationAuthority`](src/runtime/swarm_consensus.py); agents sign quorum statements with isolated HKDF subkeys via [`AgentIdentityBroker`](src/security/agent_identity.py) (never sharing a root secret); and critical releases require distinct `BUILDER`, `INDEPENDENT_VERIFIER`, and `ADVERSARIAL_REDTEAM` quorum attestations via [`VerificationQuorumGate`](src/runtime/swarm_consensus.py) and [`verify_release_quorum.py`](scripts/verify_release_quorum.py).
+- Subagent spawning MUST attenuate scopes, TTLs, and carved budgets monotonically via [`AttenuatedDelegationAuthority`](src/runtime/swarm_consensus.py); irreversible/high-blast-radius operations require anti-rubber-stamp human step-up authorization via [`HumanEscalationGate`](src/security/human_approval_gate.py); agents sign quorum statements with isolated HKDF subkeys via [`AgentIdentityBroker`](src/security/agent_identity.py); and critical releases require 3-role BFT quorum attestations via [`VerificationQuorumGate`](src/runtime/swarm_consensus.py), [`verify_release_quorum.py`](scripts/verify_release_quorum.py), and [`HermeticReleaseBundleAttester`](src/security/release_attester.py).
 - Changes under `src/security/`, `src/runtime/`, `src/telemetry/`, `.github/workflows/`, or `scripts/*_gate.py` are **protected surfaces** attested by [`GovernanceProvenanceVerifier`](src/security/provenance.py) and require explicit human architectural review.
 
 ## 2. Mandatory Denial-of-Wallet, Pinned Egress, Memory Taint Barriers & Forensic Replay
@@ -13,11 +13,12 @@ All AI agents and contributors working in this repository MUST follow these rule
 
 ## 3. Parallel Verification, Supply-Chain Hardening & Mechanical Proof-Bundle Gate
 - Do not merge feature code evaluated only by the agent that wrote it.
-- Every `.py` module under `src/` and `scripts/` must be tracked in [`PROOF_BUNDLE.json`](PROOF_BUNDLE.json) with live, disjoint Invariant Verifier and Adversarial Red-Team test references. Verify all seven gates pass before proposing changes:
+- Every `.py` module under `src/` and `scripts/` must be tracked in [`PROOF_BUNDLE.json`](PROOF_BUNDLE.json) with live, disjoint Invariant Verifier and Adversarial Red-Team test references. Verify all eight gates pass before proposing changes:
   1. `python3 scripts/policy_gate.py src scripts tests`
   2. `python3 scripts/supply_chain_gate.py .`
   3. `python3 scripts/proof_bundle_gate.py PROOF_BUNDLE.json .`
   4. `python3 scripts/run_chaos_drift_hunt.py --seeds 1,7,42,2026,9999 --steps 250`
   5. `python3 scripts/verify_release_quorum.py --self-test`
   6. `python3 scripts/run_reference_swarm_demo.py --self-test`
-  7. `python3 -m unittest discover -s tests -v`
+  7. `python3 scripts/scaffold_verifiable_project.py --self-test`
+  8. `python3 -m unittest discover -s tests -v`

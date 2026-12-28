@@ -37,5 +37,8 @@ jobs:
       - name: Run end-to-end Phase 1-7 Reference Swarm live gate
         run: python3 scripts/run_reference_swarm_demo.py --self-test
 
+      - name: Run commit-zero verifiable project scaffolder gate
+        run: python3 scripts/scaffold_verifiable_project.py --self-test
+
       - name: Run Invariant Verifier & Adversarial Red-Team suites
         run: python3 -m unittest discover -s tests -v
