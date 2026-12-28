@@ -7,16 +7,17 @@ All AI agents and contributors working in this repository MUST follow these rule
 - Subagent spawning MUST attenuate scopes, TTLs, and carved budgets monotonically via [`AttenuatedDelegationAuthority`](src/runtime/swarm_consensus.py); agents sign quorum statements with isolated HKDF subkeys via [`AgentIdentityBroker`](src/security/agent_identity.py) (never sharing a root secret); and critical releases require distinct `BUILDER`, `INDEPENDENT_VERIFIER`, and `ADVERSARIAL_REDTEAM` quorum attestations via [`VerificationQuorumGate`](src/runtime/swarm_consensus.py) and [`verify_release_quorum.py`](scripts/verify_release_quorum.py).
 - Changes under `src/security/`, `src/runtime/`, `src/telemetry/`, `.github/workflows/`, or `scripts/*_gate.py` are **protected surfaces** attested by [`GovernanceProvenanceVerifier`](src/security/provenance.py) and require explicit human architectural review.
 
-## 2. Mandatory Denial-of-Wallet, Memory Taint Barriers, Canary & Safe Out-of-Band Self-Healing
-- Every metered, external, shared-memory, or LLM/agent operation MUST enforce [`WalletShield`](src/guards/wallet_shield.py), [`BoundedAgentLoop`](src/guards/wallet_shield.py), [`UntrustedOutputFirewall`](src/security/ai_firewall.py), [`ZeroTrustMemoryGuard`](src/security/memory_guard.py) (`MemoryTrustTier` Biba barriers), and [`SelfHealingCoordinator`](src/resilience/containment.py).
-- Self-healing must use deterministic containment/fallbacks and sanitized [`OfflineIncidentTriager`](src/resilience/offline_triage.py) (`OFFLINE_STAGING_ONLY`) bundles—never hot-patching unverified AI code into live production.
+## 2. Mandatory Denial-of-Wallet, Pinned Egress, Memory Taint Barriers & Forensic Replay
+- Every metered, outbound network, shared-memory, or LLM/agent operation MUST enforce [`WalletShield`](src/guards/wallet_shield.py), [`BoundedAgentLoop`](src/guards/wallet_shield.py), [`UntrustedOutputFirewall`](src/security/ai_firewall.py), [`ZeroTrustEgressBroker`](src/security/egress_broker.py) (DNS-pinned `EgressGrant`s), [`ZeroTrustMemoryGuard`](src/security/memory_guard.py) (`MemoryTrustTier` Biba barriers), and [`SelfHealingCoordinator`](src/resilience/containment.py).
+- Self-healing and post-incident investigation must use deterministic containment/fallbacks, [`DeterministicForensicReplayer`](src/telemetry/forensic_replay.py) (`READ_ONLY_FORENSIC_REPLAY`), and sanitized [`OfflineIncidentTriager`](src/resilience/offline_triage.py) (`OFFLINE_STAGING_ONLY`) bundles—never hot-patching unverified AI code into live production.
 
 ## 3. Parallel Verification, Supply-Chain Hardening & Mechanical Proof-Bundle Gate
 - Do not merge feature code evaluated only by the agent that wrote it.
-- Every `.py` module under `src/` and `scripts/` must be tracked in [`PROOF_BUNDLE.json`](PROOF_BUNDLE.json) with live, disjoint Invariant Verifier and Adversarial Red-Team test references. Verify all six gates pass before proposing changes:
+- Every `.py` module under `src/` and `scripts/` must be tracked in [`PROOF_BUNDLE.json`](PROOF_BUNDLE.json) with live, disjoint Invariant Verifier and Adversarial Red-Team test references. Verify all seven gates pass before proposing changes:
   1. `python3 scripts/policy_gate.py src scripts tests`
   2. `python3 scripts/supply_chain_gate.py .`
   3. `python3 scripts/proof_bundle_gate.py PROOF_BUNDLE.json .`
   4. `python3 scripts/run_chaos_drift_hunt.py --seeds 1,7,42,2026,9999 --steps 250`
   5. `python3 scripts/verify_release_quorum.py --self-test`
-  6. `python3 -m unittest discover -s tests -v`
+  6. `python3 scripts/run_reference_swarm_demo.py --self-test`
+  7. `python3 -m unittest discover -s tests -v`

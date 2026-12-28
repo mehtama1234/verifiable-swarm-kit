@@ -1,19 +1,22 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-6 Zero-Trust Multi-Agent Swarm Architecture: ZeroTrustExecutionGateway (7-layer kernel with sealed receipts), AttenuatedDelegationAuthority (monotonic sub-swarm scope/TTL/budget carving & cascading revocation), AgentIdentityBroker (zero-shared-secret per-agent RFC 5869 HKDF-SHA512 subkeys, permanent role binding, one-time ceremony challenge nonces & authenticated asig1 headers), VerificationQuorumGate & verify_release_quorum (brokered BFT Separation-of-Powers release quorum binding live repository tree digests), ZeroTrustMemoryGuard (Biba taint-barrier sealed swarm memory & multi-layer stored prompt-injection defense), WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, XSS-hardened Proof Cockpit exporter, and deterministic AST/Supply-Chain/Proof-Bundle/Drift-Hunt/Release-Quorum CI gates.",
+    "summary": "Complete Phase 1-7 Zero-Trust Multi-Agent Swarm Architecture: VerifiableReferenceSwarmApp & run_reference_swarm_demo (end-to-end capstone harness), ZeroTrustEgressBroker (single-resolution DNS-pinned connect grants, header smuggling & redirect SSRF defense), DeterministicForensicReplayer (time-travel ledger replay, receipt-to-ledger cross-verification & low-and-slow silent-attacker detection), ZeroTrustExecutionGateway (7-layer kernel with sealed receipts), AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate & verify_release_quorum, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, XSS-hardened Proof Cockpit exporter, and deterministic AST/Supply-Chain/Proof-Bundle/Drift-Hunt/Release-Quorum CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
+      "src/runtime/reference_swarm_app.py",
       "src/runtime/secure_gateway.py",
       "src/runtime/swarm_consensus.py",
       "src/security/agent_identity.py",
+      "src/security/egress_broker.py",
       "src/security/memory_guard.py",
       "src/security/policy.py",
       "src/security/ai_firewall.py",
       "src/security/crypto_agility.py",
       "src/security/provenance.py",
       "src/telemetry/audit_chain.py",
+      "src/telemetry/forensic_replay.py",
       "src/resilience/containment.py",
       "src/resilience/offline_triage.py",
       "src/resilience/chaos_fuzzer.py",
@@ -22,7 +25,8 @@
       "scripts/supply_chain_gate.py",
       "scripts/run_chaos_drift_hunt.py",
       "scripts/export_proof_cockpit.py",
-      "scripts/verify_release_quorum.py"
+      "scripts/verify_release_quorum.py",
+      "scripts/run_reference_swarm_demo.py"
     ]
   },
   "invariants": [
@@ -123,6 +127,19 @@
         "tests/test_phase6_invariants.py::TestZeroTrustMemoryGuardInvariants.test_detects_backing_store_tampering_cross_tenant_cross_key_and_ttl_desync",
         "tests/test_phase6_invariants.py::TestVerifyReleaseQuorumInvariants.test_brokered_quorum_and_verify_repository_release_ceremony_and_rejections"
       ]
+    },
+    {
+      "id": "INV-EGRESS-FORENSICS-CAPSTONE-12",
+      "statement": "ZeroTrustEgressBroker, DeterministicForensicReplayer, and VerifiableReferenceSwarmApp enforce single-resolution DNS-pinned single-use HTTPS connect grants without unauthenticated DNS oracles, time-travel hash-verified ledger replay with silent-attacker & receipt-divergence detection, and end-to-end attenuated swarm orchestration.",
+      "verified_by_tests": [
+        "tests/test_phase7_invariants.py::TestZeroTrustEgressBrokerInvariants.test_tenant_and_scope_authorization_occur_before_dns_resolution",
+        "tests/test_phase7_invariants.py::TestZeroTrustEgressBrokerInvariants.test_single_resolution_dns_pinning_wallet_charge_and_consume_egress_grant",
+        "tests/test_phase7_invariants.py::TestZeroTrustEgressBrokerInvariants.test_validate_redirect_default_block_same_host_hops_header_strip_post_to_get_and_repin",
+        "tests/test_phase7_invariants.py::TestDeterministicForensicReplayerInvariants.test_verifies_audit_integrity_before_replay_and_time_travel_checkpointing",
+        "tests/test_phase7_invariants.py::TestDeterministicForensicReplayerInvariants.test_detects_all_six_causal_anomalies_and_sanitizes_telemetry_details",
+        "tests/test_phase7_invariants.py::TestReferenceSwarmAppAndDemoInvariants.test_reference_swarm_app_end_to_end_multi_agent_composition_and_containment",
+        "tests/test_phase7_invariants.py::TestReferenceSwarmAppAndDemoInvariants.test_run_reference_swarm_demo_simulation_and_cli_exit_codes_on_isolated_repo"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -198,6 +215,22 @@
         "tests/test_phase6_redteam.py::RedTeamZeroTrustMemoryGuardTests.test_backing_store_cell_swaps_purpose_replay_key_revocation_biba_and_40t_quota",
         "tests/test_phase6_redteam.py::RedTeamReleaseQuorumCeremonyTests.test_brokered_quorum_veto_not_suppressed_by_prepended_corrupt_or_stale_attestation",
         "tests/test_phase6_redteam.py::RedTeamReleaseQuorumCeremonyTests.test_post_sign_tampering_of_local_github_actions_requirements_tests_src_or_symlinks_blocked"
+      ]
+    },
+    {
+      "attack_vector": "Unauthenticated validate_redirect cross-tenant anomaly quarantine DoS & redirect_depth=0 dataclass forgery, Tomcat ';'/..; matrix-parameter egress path traversal, 0/1-nibble hex-encoded AKIA/ghp_ pattern exfiltration, pre-minted EgressGrant dial after kill-switch, post-cascade-revocation blocked-probe blind spots, tenant_id log poisoning, session/degraded receipt divergence, and low-privilege worker memory-key enumeration",
+      "mitigation": "Pre-block capability_token & sealed_grant cryptographic field authentication in validate_redirect, ';' path prohibition, 0/1-nibble hex decoding in _scan_for_secret_exfiltration, WalletShield.is_kill_switch_active dial check, per-tenant last_revocation_seq + tenant_id sanitization + full receipt field checks + structural report verification, and pre-memory worker scope enforcement.",
+      "verified_by_tests": [
+        "tests/test_phase7_redteam.py::RedTeamZeroTrustEgressBrokerTests.test_dns_rebinding_round_robin_ipv6_transitions_and_zero_unauth_dns_oracle",
+        "tests/test_phase7_redteam.py::RedTeamZeroTrustEgressBrokerTests.test_path_prefix_encoded_slashes_semicolon_matrix_traversal_and_get_body_smuggling",
+        "tests/test_phase7_redteam.py::RedTeamZeroTrustEgressBrokerTests.test_header_smuggling_bytearray_mutation_binary_nul_and_hex_pattern_exfiltration",
+        "tests/test_phase7_redteam.py::RedTeamZeroTrustEgressBrokerTests.test_grant_revocation_killswitch_clock_rollback_cross_purpose_and_40t_replay_storm",
+        "tests/test_phase7_redteam.py::RedTeamZeroTrustEgressBrokerTests.test_redirect_forgery_unauthenticated_victim_quarantine_dos_and_credential_stripping",
+        "tests/test_phase7_redteam.py::RedTeamForensicReplayerTests.test_ledger_tamper_receipt_divergence_session_degraded_and_time_travel_orphans",
+        "tests/test_phase7_redteam.py::RedTeamForensicReplayerTests.test_post_cascade_revocation_probing_tenant_id_log_poisoning_and_report_validation",
+        "tests/test_phase7_redteam.py::RedTeamReferenceSwarmAppTests.test_missing_worker_scope_cannot_probe_memory_keys_or_trigger_taint_anomalies",
+        "tests/test_phase7_redteam.py::RedTeamReferenceSwarmAppTests.test_registered_runtime_secret_propagates_to_forensic_replayer_redaction",
+        "tests/test_phase7_redteam.py::RedTeamReferenceSwarmAppTests.test_reference_swarm_demo_enforces_supply_chain_gate_symlinks_and_cli_flags"
       ]
     }
   ],
