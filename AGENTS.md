@@ -4,14 +4,17 @@ All AI agents and contributors working in this repository MUST follow these rule
 
 ## 1. Protected Surfaces & Boring Primitives
 - **Never author custom cryptography or bespoke auth protocols.** Use standard library/vetted primitives (`hmac.compare_digest`, OS/cloud KMS, OIDC/WebAuthn SDKs) and route all access decisions through [`PolicyEngine`](src/security/policy.py).
-- Changes under `src/security/` or `scripts/policy_gate.py` are **protected surfaces** and require explicit human architectural review.
+- Changes under `src/security/`, `src/telemetry/`, `scripts/policy_gate.py`, or `scripts/proof_bundle_gate.py` are **protected surfaces** and require explicit human architectural review.
 
-## 2. Mandatory Denial-of-Wallet & Swarm Defenses
-- Every metered, external, or LLM/agent operation MUST wrap execution through [`WalletShield`](src/guards/wallet_shield.py) and [`BoundedAgentLoop`](src/guards/wallet_shield.py):
+## 2. Mandatory Denial-of-Wallet, Canary & Self-Healing Defenses
+- Every metered, external, or LLM/agent operation MUST wrap execution through [`WalletShield`](src/guards/wallet_shield.py), [`BoundedAgentLoop`](src/guards/wallet_shield.py), and [`SelfHealingCoordinator`](src/resilience/containment.py):
   - Pre-reserve estimated maximum cost *before* invoking upstream work (no post-hoc billing checks that allow concurrent TOCTOU bursts).
-  - Enforce bounded in-flight concurrency, per-tenant spend caps, and `max_steps` loop breakers.
+  - Record privileged actions and canary tripwire checks into [`TamperEvidentAuditLog`](src/telemetry/audit_chain.py) & [`CanaryTripwireRegistry`](src/telemetry/audit_chain.py).
+  - Self-healing must use deterministic containment/fallbacks—never hot-patching unverified AI code into live production.
 
-## 3. Parallel Verification & Proof Bundle Gate
+## 3. Parallel Verification & Mechanical Proof-Bundle Gate
 - Do not merge feature code evaluated only by the agent that wrote it.
-- Run `python3 scripts/policy_gate.py src` and the full adversarial test suite (`python3 -m unittest discover -s tests -v`) before proposing changes.
-- Every critical PR must include a **Proof Bundle** (Blast Radius, Invariant Matrix, Adversarial Findings, 60s Rollback Plan).
+- Update [`PROOF_BUNDLE.json`](PROOF_BUNDLE.json) with live, disjoint Invariant Verifier and Adversarial Red-Team test references and verify all three gates pass before proposing changes:
+  1. `python3 scripts/policy_gate.py src scripts tests`
+  2. `python3 scripts/proof_bundle_gate.py PROOF_BUNDLE.json .`
+  3. `python3 -m unittest discover -s tests -v`
