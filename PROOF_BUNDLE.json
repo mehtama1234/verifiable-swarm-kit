@@ -1,0 +1,111 @@
+{
+  "schema_version": "1.0",
+  "blast_radius": {
+    "summary": "Core zero-trust budget circuit breakers, capability authorization, HMAC-SHA256 tamper-evident audit ledger, canary honey-token tripwires, single-flight self-healing containment coordinator, and deterministic AST/Proof-Bundle CI gates. All failures fail closed or shed deterministically without live code mutation.",
+    "fail_mode": "FAIL_CLOSED",
+    "protected_modules": [
+      "src/guards/wallet_shield.py",
+      "src/security/policy.py",
+      "src/telemetry/audit_chain.py",
+      "src/resilience/containment.py",
+      "scripts/policy_gate.py",
+      "scripts/proof_bundle_gate.py"
+    ]
+  },
+  "invariants": [
+    {
+      "id": "INV-WALLET-01",
+      "statement": "Tenant and global micro-dollar spend never exceed configured caps under concurrent bursts or crashes.",
+      "verified_by_tests": [
+        "tests/test_invariants.py::TestWalletShieldBudgetInvariants.test_tenant_and_global_caps_enforced_to_exact_micro_dollar",
+        "tests/test_invariants.py::TestWalletShieldBudgetInvariants.test_unhandled_exception_without_settle_charges_full_reservation_conservatively"
+      ]
+    },
+    {
+      "id": "INV-POLICY-02",
+      "statement": "Capability tokens enforce <=900s short TTLs, ban wildcards, isolate tenants in constant time, and revoke immediately.",
+      "verified_by_tests": [
+        "tests/test_invariants.py::TestPolicyEngineInvariants.test_enforces_exact_tenant_isolation_and_least_privilege_scopes",
+        "tests/test_invariants.py::TestPolicyEngineInvariants.test_revokes_jti_immediately_without_affecting_other_tokens"
+      ]
+    },
+    {
+      "id": "INV-AUDIT-03",
+      "statement": "HMAC-SHA256 hash-chained audit entries detect any payload mutation, deletion, reordering, splicing, or tail truncation, and canary touches trigger immediate containment.",
+      "verified_by_tests": [
+        "tests/test_phase2_invariants.py::TestTamperEvidentAuditLogInvariants.test_verify_integrity_detects_payload_mutation_reorder_deletion_splice_and_truncation",
+        "tests/test_phase2_invariants.py::TestCanaryTripwireRegistryInvariants.test_canary_touch_atomically_revokes_token_isolates_tenant_audits_and_raises"
+      ]
+    },
+    {
+      "id": "INV-HEAL-04",
+      "statement": "SelfHealingCoordinator transitions deterministically across CLOSED/OPEN/HALF_OPEN with single-flight recovery probes and tenant-scoped anomaly quarantine.",
+      "verified_by_tests": [
+        "tests/test_phase2_invariants.py::TestSelfHealingCoordinatorInvariants.test_closed_open_half_open_closed_transitions_and_probe_reopen",
+        "tests/test_phase2_invariants.py::TestSelfHealingCoordinatorInvariants.test_record_tenant_anomaly_quarantines_bad_tenant_while_preserving_healthy_tenants"
+      ]
+    },
+    {
+      "id": "INV-GATE-05",
+      "statement": "Deterministic AST and Proof-Bundle gates reject unsafe primitives, hallucinated/hollow test evidence, and collapsed separation-of-powers suites.",
+      "verified_by_tests": [
+        "tests/test_invariants.py::TestPolicyGateInvariants.test_policy_gate_flags_all_banned_primitives_on_synthetic_ast_fixtures",
+        "tests/test_phase2_invariants.py::TestProofBundleGateInvariants.test_blocks_hollow_tests_nonexistent_symbols_and_path_traversal_refs"
+      ]
+    }
+  ],
+  "adversarial_findings": [
+    {
+      "attack_vector": "40-thread TOCTOU budget burst, duplicate settle() cost downgrade, mid-call clock rollback, and ephemeral-tenant OOM flood",
+      "mitigation": "Atomic pre-reservation lock, single-commit settlement poisoning on abuse, monotonic non-decreasing clock clamping, and post-admission allocation with periodic sweep.",
+      "verified_by_tests": [
+        "tests/test_redteam_attacks.py::RedTeamWalletShieldSwarmTests.test_toctou_40_thread_tenant_budget_burst",
+        "tests/test_redteam_attacks.py::RedTeamWalletShieldSwarmTests.test_settle_multiple_calls_forbidden",
+        "tests/test_redteam_attacks.py::RedTeamWalletShieldSwarmTests.test_clock_rollback_mid_call_cannot_double_spend_budget",
+        "tests/test_redteam_attacks.py::RedTeamWalletShieldSwarmTests.test_ephemeral_tenant_flood_does_not_exhaust_memory"
+      ]
+    },
+    {
+      "attack_vector": "Base64url trailing-bit/padding signature malleability, non-ASCII compare_digest crashes, and aliased/reflective AST import bypasses",
+      "mitigation": "Canonical unpadded base64url digest comparison, UTF-8 byte-level constant-time tenant comparison, and alias/reflection-aware AST tracking.",
+      "verified_by_tests": [
+        "tests/test_redteam_attacks.py::RedTeamPolicyAndLoopTests.test_signature_padding_garbage_and_unused_bit_malleability_rejected",
+        "tests/test_redteam_attacks.py::RedTeamPolicyAndLoopTests.test_non_ascii_confusion_never_leaks_unhandled_exceptions",
+        "tests/test_redteam_attacks.py::RedTeamPolicyGateBypassTests.test_dynamic_import_reflection_and_builtins_bypass_blocked"
+      ]
+    },
+    {
+      "attack_vector": "Lone UTF-16 surrogate monotonic timestamp poisoning and partial-failure canary hook bypass",
+      "mitigation": "Pre-lock UTF-8 surrogate rejection, canonical 64-char hex digest validation, and fault-isolated try/except containment hooks.",
+      "verified_by_tests": [
+        "tests/test_phase2_redteam.py::RedTeamAuditAndCanaryTests.test_lone_surrogate_rejects_cleanly_without_corrupting_monotonic_clock",
+        "tests/test_phase2_redteam.py::RedTeamAuditAndCanaryTests.test_canary_registry_validates_dependencies_and_survives_partial_failures"
+      ]
+    },
+    {
+      "attack_vector": "40-thread HALF_OPEN thundering-herd stampede, BaseException control-flow false trips, and spoofed/quarantined tenant OOM/incident eviction",
+      "mitigation": "Single-flight probe slot, Exception-only fault accounting, 1024-tenant bounded OrderedDict LRU cap, and idempotent quarantine tracking.",
+      "verified_by_tests": [
+        "tests/test_phase2_redteam.py::RedTeamSelfHealingContainmentTests.test_40_thread_half_open_stampede_enforces_single_flight_probe",
+        "tests/test_phase2_redteam.py::RedTeamSelfHealingContainmentTests.test_non_exception_base_exception_does_not_falsely_trip_or_reopen_circuit",
+        "tests/test_phase2_redteam.py::RedTeamSelfHealingContainmentTests.test_already_quarantined_tenant_retry_flood_does_not_spam_incidents_or_audit_log"
+      ]
+    },
+    {
+      "attack_vector": "Symlinked tests/ escape, hardlink inode aliasing, subset-overlap separation-of-powers bypass, and @skip/non-TestCase/tautological test spoofing",
+      "mitigation": "Repo-relative non-symlink containment checks, (st_dev, st_ino) disjointness enforcement, TestCase inheritance checks, and AST call/non-tautological-assert verification.",
+      "verified_by_tests": [
+        "tests/test_phase2_redteam.py::RedTeamProofBundleGateTests.test_path_traversal_symlink_tests_dir_and_absolute_paths_blocked",
+        "tests/test_phase2_redteam.py::RedTeamProofBundleGateTests.test_hollow_and_unexecuted_test_spoofing_blocked",
+        "tests/test_phase2_redteam.py::RedTeamProofBundleGateTests.test_separation_of_powers_overlap_hardlink_and_bool_recovery_blocked"
+      ]
+    }
+  ],
+  "rollback_plan": {
+    "max_recovery_seconds": 30,
+    "commands": [
+      "shield.trip_kill_switch(None)",
+      "git revert --no-edit HEAD"
+    ]
+  }
+}

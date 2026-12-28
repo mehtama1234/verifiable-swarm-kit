@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   verify:
-    name: Deterministic AST Gate & Adversarial Suite
+    name: Deterministic AST Gate, Proof-Bundle Gate & Adversarial Suite
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -24,6 +24,9 @@ jobs:
 
       - name: Run deterministic AST policy gate
         run: python3 scripts/policy_gate.py src scripts tests
+
+      - name: Run mechanical Proof-Bundle AST verification gate
+        run: python3 scripts/proof_bundle_gate.py PROOF_BUNDLE.json .
 
       - name: Run Invariant Verifier & Adversarial Red-Team suites
         run: python3 -m unittest discover -s tests -v
