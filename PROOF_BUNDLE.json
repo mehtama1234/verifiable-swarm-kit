@@ -1,18 +1,22 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete zero-trust AI-era defense stack: WalletShield micro-dollar circuit breakers, PolicyEngine short-TTL capabilities, UntrustedOutputFirewall (SSRF/exfiltration/JSON-DoS sandbox), CryptoAgileKeyRing (HKDF domain separation & anti-downgrade rotation), TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, ChaosCampaignRunner, and deterministic AST/Proof-Bundle/Drift-Hunt CI gates. All failures fail closed or shed deterministically.",
+    "summary": "Complete Phase 1-4 Zero-Trust Swarm Execution Stack: ZeroTrustExecutionGateway (7-layer fail-closed kernel with anti-replay sealed receipts), WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, and deterministic AST/Proof-Bundle/Supply-Chain/Drift-Hunt CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
+      "src/runtime/secure_gateway.py",
       "src/security/policy.py",
       "src/security/ai_firewall.py",
       "src/security/crypto_agility.py",
+      "src/security/provenance.py",
       "src/telemetry/audit_chain.py",
       "src/resilience/containment.py",
+      "src/resilience/offline_triage.py",
       "src/resilience/chaos_fuzzer.py",
       "scripts/policy_gate.py",
       "scripts/proof_bundle_gate.py",
+      "scripts/supply_chain_gate.py",
       "scripts/run_chaos_drift_hunt.py"
     ]
   },
@@ -74,6 +78,24 @@
         "tests/test_phase3_invariants.py::TestDeterministicChaosFuzzerInvariants.test_chaos_campaign_runner_multi_seed_reproducibility_and_invariants",
         "tests/test_phase3_invariants.py::TestRunChaosDriftHuntInvariants.test_detect_untracked_module_drift_in_src_and_scripts"
       ]
+    },
+    {
+      "id": "INV-KERNEL-08",
+      "statement": "ZeroTrustExecutionGateway enforces 7-layer fail-closed mediation order and mints single-use CryptoAgileKeyRing-sealed execution receipts.",
+      "verified_by_tests": [
+        "tests/test_phase4_invariants.py::TestZeroTrustExecutionGatewayInvariants.test_layer1_auth_and_tenant_fail_before_canary_firewall_or_handler",
+        "tests/test_phase4_invariants.py::TestZeroTrustExecutionGatewayInvariants.test_layers5_to_7_budget_settlement_fallback_audit_and_single_use_receipts"
+      ]
+    },
+    {
+      "id": "INV-PROVENANCE-TRIAGE-09",
+      "statement": "GovernanceProvenanceVerifier, supply_chain_gate, and OfflineIncidentTriager enforce SLSA-style SHA-256 governance integrity, workflow/dependency pinning, and audit-verified OFFLINE_STAGING_ONLY sanitized incident bundles.",
+      "verified_by_tests": [
+        "tests/test_phase4_invariants.py::TestGovernanceProvenanceVerifierInvariants.test_detects_byte_tamper_size_change_missing_required_symlinks_and_shadow_files",
+        "tests/test_phase4_invariants.py::TestSupplyChainGateInvariants.test_flags_all_workflow_and_requirements_supply_chain_attack_vectors",
+        "tests/test_phase4_invariants.py::TestOfflineIncidentTriagerInvariants.test_verifies_audit_log_integrity_before_ingesting_incidents",
+        "tests/test_phase4_invariants.py::TestOfflineIncidentTriagerInvariants.test_deterministic_clustering_and_offline_staging_only_safety_invariant"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -107,21 +129,24 @@
       ]
     },
     {
-      "attack_vector": "IDNA fullwidth-dot/NFKC-digit SSRF (127。0。0。1), NAT64/backslash/%-host SSRF, 1/2-byte offset-shifted & split Base64 secret exfiltration, and 10,000-bracket json.loads C-stack RecursionError DoS",
-      "mitigation": "Pre-classification NFKC+IDNA hostname normalization, NAT64/IPv6-compat unwrapping, 3-offset Base64 invariant slicing + multi-unquote token decoding, and O(1)-stack pre-parse JSON depth check.",
+      "attack_vector": "IDNA fullwidth-dot/NFKC-digit SSRF (127。0。0。1), NAT64/backslash/%-host SSRF, 1/2-byte offset-shifted Base64 secret exfiltration, 10,000-bracket json.loads RecursionError DoS, and 40-thread KeyRing rotation race",
+      "mitigation": "Pre-classification NFKC+IDNA hostname normalization, NAT64/IPv6-compat unwrapping, 3-offset Base64 invariant slicing, O(1)-stack pre-parse JSON depth check, and single-lock atomic key rotation.",
       "verified_by_tests": [
         "tests/test_phase3_redteam.py::RedTeamUntrustedOutputFirewallTests.test_ssrf_idna_fullwidth_dots_and_unicode_digits_blocked",
-        "tests/test_phase3_redteam.py::RedTeamUntrustedOutputFirewallTests.test_ssrf_nat64_zone_id_ipv6_compat_cgnat_backslash_and_pct_host_blocked",
         "tests/test_phase3_redteam.py::RedTeamUntrustedOutputFirewallTests.test_secret_exfiltration_double_url_shifted_base64_and_split_base64_blocked",
-        "tests/test_phase3_redteam.py::RedTeamUntrustedOutputFirewallTests.test_deeply_nested_json_rejected_pre_parse_without_recursion_error"
+        "tests/test_phase3_redteam.py::RedTeamUntrustedOutputFirewallTests.test_deeply_nested_json_rejected_pre_parse_without_recursion_error",
+        "tests/test_phase3_redteam.py::RedTeamCryptoAgileKeyRingTests.test_40_thread_concurrent_rotate_active_key_is_strictly_atomic"
       ]
     },
     {
-      "attack_vector": "40-thread CryptoAgileKeyRing.rotate_active_key split-lock TOCTOU race and external/internal symlink drift-audit evasion",
-      "mitigation": "Single-lock atomic key registration/demotion returning exact previous_kid, and non-followlinks symlink rejection with canonical POSIX path matching in detect_untracked_module_drift.",
+      "attack_vector": "Cross-tenant session-eviction loop resets, __pycache__ shadow-script blind spots, flow/quoted YAML & <(curl) workflow bypasses, -r/-c requirement flag spoofing, and NFKC/ZWSP/ANSI-OSC telemetry prompt-injection bypasses",
+      "mitigation": "Per-tenant non-evicting session quotas + pre-handler ACTIVE key check, __pycache__ non-.pyc traversal, flow/continuation/bracket-aware workflow & nested-requirements scanning, and NFKC + Cf-stripped + pre/post multi-encoding secret redaction with length-prefixed cluster IDs.",
       "verified_by_tests": [
-        "tests/test_phase3_redteam.py::RedTeamCryptoAgileKeyRingTests.test_40_thread_concurrent_rotate_active_key_is_strictly_atomic",
-        "tests/test_phase3_redteam.py::RedTeamChaosAndDriftHuntTests.test_drift_hunt_symlink_escapes_internal_symlink_aliases_and_seed_cli_guards"
+        "tests/test_phase4_redteam.py::RedTeamZeroTrustGatewayTests.test_session_eviction_cannot_reset_single_tenant_or_cross_tenant_loop_breakers",
+        "tests/test_phase4_redteam.py::RedTeamZeroTrustGatewayTests.test_handler_arg_mutation_bad_costs_and_missing_active_key_precheck",
+        "tests/test_phase4_redteam.py::RedTeamProvenanceAndSupplyChainTests.test_provenance_shadow_dotfiles_symlinks_pycache_backdoor_and_cross_purpose",
+        "tests/test_phase4_redteam.py::RedTeamProvenanceAndSupplyChainTests.test_supply_chain_gate_workflow_yaml_and_shell_bypasses_blocked",
+        "tests/test_phase4_redteam.py::RedTeamOfflineIncidentTriagerTests.test_sanitize_telemetry_blocks_fullwidth_nfkc_zwsp_osc_c1_and_encoded_secrets"
       ]
     }
   ],
