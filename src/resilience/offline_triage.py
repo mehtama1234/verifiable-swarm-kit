@@ -196,6 +196,16 @@ class OfflineIncidentTriager:
             if secret not in self._registered_secrets:
                 self._registered_secrets.append(secret)
 
+    def sanitize_text(self, text: str, *, max_chars: int = 200) -> str:
+        """Sanitize arbitrary error/telemetry text using all secrets registered on this triager."""
+        if not isinstance(text, str):
+            raise TypeError("text must be a string.")
+        if not _is_strict_int(max_chars) or max_chars <= 0 or max_chars > 2048:
+            raise ValueError("max_chars must be an integer between 1 and 2048.")
+        with self._lock:
+            extra_secrets = tuple(self._registered_secrets)
+        return sanitize_telemetry_text(text, extra_secrets=extra_secrets, max_chars=max_chars)
+
     def build_sealed_triage_bundle(
         self,
         *,

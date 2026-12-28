@@ -61,7 +61,7 @@ _VERSION_RE = re.compile(r"^v?[0-9]+\.[0-9]+\.[0-9]+(?:-[A-Za-z0-9._-]+)?$")
 _ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
 _HEX_DIGITS = frozenset("0123456789abcdef")
 
-_PACKAGED_TOP_FILES = ("AGENTS.md", "PROOF_BUNDLE.json", "README.md")
+_PACKAGED_TOP_FILES = ("AGENTS.md", "LICENSE", "PROOF_BUNDLE.json", "README.md", "SECURITY.md", "pyproject.toml")
 _PACKAGED_GOVERNED_DIRS = (".github", "src", "scripts", "tests", "requirements")
 
 
@@ -667,7 +667,13 @@ def _compute_governed_tree_sha256_from_extracted(extracted_files: Mapping[str, b
     records: list[tuple[str, str]] = []
     for rel_posix, raw_bytes in extracted_files.items():
         if "/" not in rel_posix:
-            is_gov = rel_posix in ("AGENTS.md", "README.md") or (
+            is_gov = rel_posix in (
+                "AGENTS.md",
+                "LICENSE",
+                "README.md",
+                "SECURITY.md",
+                "pyproject.toml",
+            ) or (
                 rel_posix.startswith("requirements") and rel_posix.endswith(".txt")
             )
             if is_gov:

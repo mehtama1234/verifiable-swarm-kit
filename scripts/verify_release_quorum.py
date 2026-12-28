@@ -74,9 +74,15 @@ def compute_governed_tree_sha256(repo_root: Path) -> str:
 
     file_records: list[tuple[str, str]] = []
 
-    # Top-level governed files (`AGENTS.md`, `README.md`, and `requirements*.txt`)
+    # Top-level governed files (`AGENTS.md`, `LICENSE`, `README.md`, `SECURITY.md`, `pyproject.toml`, and `requirements*.txt`)
     for top_item in sorted(resolved_root.iterdir()):
-        is_governed_top = top_item.name in ("AGENTS.md", "README.md") or (
+        is_governed_top = top_item.name in (
+            "AGENTS.md",
+            "LICENSE",
+            "README.md",
+            "SECURITY.md",
+            "pyproject.toml",
+        ) or (
             top_item.name.startswith("requirements") and top_item.suffix == ".txt"
         )
         if not is_governed_top:

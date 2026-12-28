@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-10 (North Star 1.0 + North Star 2.0 Sovereign Capstone) Zero-Trust Multi-Agent Swarm Architecture: SovereignSwarmOrchestrator (7-subsystem secret sync, Layer-6 atomic human receipt consumption, sub-swarm budget attenuation, handler-started canary classification, and closed-loop post-incident immunity), LiveShadowInvariantVerifier (alias-normalized cross-tenant bleed, multi-chunk secret/prompt-worm interception, dual-execution shadow equivalence, automatic canary rollback, and single-use shadow proofs), FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 9 deterministic CI gates.",
+    "summary": "Complete Phase 1-11 (North Star 1.0 + North Star 2.0 Sovereign Production & Release Line) Zero-Trust Multi-Agent Swarm Architecture: SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard (MCP JSON-RPC 2.0 + replay-protected whsig1 HTTP middleware), DurableAppendOnlyAuditSink (0o600 fsync-durable JSONL ledger with cold-start chain hydration and mid-run truncation/unlink detection), vsk_cli & pep517_backend (zero-dependency reproducible wheel/sdist/release packaging & pre-push hooks), SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 10 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
+      "src/runtime/mcp_http_adapter.py",
       "src/runtime/reference_swarm_app.py",
       "src/runtime/secure_gateway.py",
       "src/runtime/shadow_verifier.py",
@@ -21,12 +22,14 @@
       "src/security/provenance.py",
       "src/security/release_attester.py",
       "src/telemetry/audit_chain.py",
+      "src/telemetry/durable_sink.py",
       "src/telemetry/forensic_replay.py",
       "src/resilience/canary_drift_sentinel.py",
       "src/resilience/containment.py",
       "src/resilience/immunity_synthesizer.py",
       "src/resilience/offline_triage.py",
       "src/resilience/chaos_fuzzer.py",
+      "scripts/pep517_backend.py",
       "scripts/policy_gate.py",
       "scripts/proof_bundle_gate.py",
       "scripts/supply_chain_gate.py",
@@ -36,7 +39,8 @@
       "scripts/verify_sovereign_capstone.py",
       "scripts/run_reference_swarm_demo.py",
       "scripts/run_north_star_v2_demo.py",
-      "scripts/scaffold_verifiable_project.py"
+      "scripts/scaffold_verifiable_project.py",
+      "scripts/vsk_cli.py"
     ]
   },
   "invariants": [
@@ -194,6 +198,22 @@
         "tests/test_phase10_invariants.py::TestSovereignSwarmOrchestratorInvariants.test_federated_biba_quarantine_forensic_accounting_and_post_incident_immunity",
         "tests/test_phase10_invariants.py::TestVerifySovereignCapstoneCliInvariants.test_sovereign_capstone_self_test_gate_enforcement_and_cli_exit_codes"
       ]
+    },
+    {
+      "id": "INV-PRODUCTION-MCP-RELEASE-16",
+      "statement": "DurableAppendOnlyAuditSink, SovereignMcpJsonRpcAdapter, SovereignHttpWebhookGuard, pep517_backend, and vsk_cli enforce 0o600 fsync-durable hash-chained audit persistence with cold-start hydration, symmetric transport-to-MCP auth binding & scope-filtered tool discovery, replay-protected whsig1 HTTP webhooks, zero-dependency reproducible wheel/sdist/release builds, and CODEOWNERS/pyproject supply-chain pinning.",
+      "verified_by_tests": [
+        "tests/test_phase11_invariants.py::TestDurableAppendOnlyAuditSinkInvariants.test_owner_only_0600_creation_symlink_rejection_and_group_world_mode_rejection",
+        "tests/test_phase11_invariants.py::TestDurableAppendOnlyAuditSinkInvariants.test_cold_start_hydration_continues_monotonic_seq_timestamp_and_hash_chain",
+        "tests/test_phase11_invariants.py::TestDurableAppendOnlyAuditSinkInvariants.test_torn_write_truncation_duplicate_key_hmac_tamper_and_split_brain_detection",
+        "tests/test_phase11_invariants.py::TestSovereignMcpJsonRpcAndHttpGuardInvariants.test_jsonrpc_frame_caps_nesting_dup_keys_proto_pollution_batch_and_notification_blocking",
+        "tests/test_phase11_invariants.py::TestSovereignMcpJsonRpcAndHttpGuardInvariants.test_transport_to_meta_constant_time_binding_and_scope_filtered_tools_list",
+        "tests/test_phase11_invariants.py::TestSovereignMcpJsonRpcAndHttpGuardInvariants.test_tools_call_end_to_end_verifiable_proof_durable_fsync_and_secret_redacted_errors",
+        "tests/test_phase11_invariants.py::TestSovereignMcpJsonRpcAndHttpGuardInvariants.test_http_webhook_guard_headers_whsig1_hmac_and_skew_bounded_replay_protection",
+        "tests/test_phase11_invariants.py::TestPep517BackendVskCliAndGovernanceSupplyChainInvariants.test_pep517_reproducible_wheel_editable_and_sdist_builds_and_symlink_rejection",
+        "tests/test_phase11_invariants.py::TestPep517BackendVskCliAndGovernanceSupplyChainInvariants.test_supply_chain_gate_codeowners_and_pyproject_pinning_enforcement",
+        "tests/test_phase11_invariants.py::TestPep517BackendVskCliAndGovernanceSupplyChainInvariants.test_vsk_cli_verify_hooks_scaffold_cockpit_and_attested_release_ceremony"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -331,6 +351,22 @@
         "tests/test_phase10_redteam.py::RedTeamSovereignOrchestratorTests.test_exploit_subswarm_delegated_budget_enforced_and_zero_cost_session_dos_vs_handler_loop_crash",
         "tests/test_phase10_redteam.py::RedTeamSovereignOrchestratorTests.test_exploit_concurrent_canary_rollback_never_crashes_healthy_inflight_sibling_and_7subsystem_redaction",
         "tests/test_phase10_redteam.py::RedTeamSovereignOrchestratorTests.test_exploit_verify_sovereign_capstone_rejects_poisoned_or_symlinked_template_root"
+      ]
+    },
+    {
+      "attack_vector": "Future-skewed HTTP webhook 298s replay window, Unicode digit/leading-zero timestamp & Content-Length malleability, cross-tenant webhook nonce-cache exhaustion, unpersisted durable-sink overflow success receipts, whitespace-padded session_id loop splitting & partial HTTP header smuggling, mid-run durable ledger truncation/unlink & deep-bracket RecursionError, orphaned cold-start forensic executions, PEP 735/dynamic/tool.* pyproject bypasses, unowned CODEOWNERS fallthrough, and PEP 517 METADATA header injection & AST-backdoored wheel builds",
+      "mitigation": "max(now, ts) + skew + 1s nonce retention + canonical ASCII integer headers + pre-cache tenant token auth, pre-return fail-closed durable fsync, strict session_id regex & symmetric transport header binding, 0o600 + (st_dev, st_ino)/byte-size/chain re-verification & O(1) depth guards, UNATTESTED_EXECUTION_MISSING_RECEIPT cold-start forensic checks, PEP 735/dynamic/tool.* & global-* CODEOWNERS enforcement, and O_NOFOLLOW gate-checked reproducible PEP 517 builds.",
+      "verified_by_tests": [
+        "tests/test_phase11_redteam.py::RedTeamMcpHttpGuardTests.test_exploit_future_skew_webhook_replay_unicode_digits_leading_zeros_and_nan_clock_blocked",
+        "tests/test_phase11_redteam.py::RedTeamMcpHttpGuardTests.test_exploit_cross_tenant_webhook_nonce_cache_exhaustion_blocked_before_allocation",
+        "tests/test_phase11_redteam.py::RedTeamMcpHttpGuardTests.test_exploit_durable_sink_overflow_never_crashes_transport_or_returns_unpersisted_success",
+        "tests/test_phase11_redteam.py::RedTeamMcpHttpGuardTests.test_exploit_whitespace_padded_session_id_and_partial_transport_header_smuggling_blocked",
+        "tests/test_phase11_redteam.py::RedTeamDurableAuditAndForensicsTests.test_exploit_midrun_disk_truncation_corruption_or_unlink_detected_on_sync",
+        "tests/test_phase11_redteam.py::RedTeamDurableAuditAndForensicsTests.test_exploit_deep_bracket_recursion_dos_and_nan_details_json_blocked",
+        "tests/test_phase11_redteam.py::RedTeamDurableAuditAndForensicsTests.test_exploit_cold_start_audit_recovery_without_receipts_flagged_by_forensic_audit",
+        "tests/test_phase11_redteam.py::RedTeamPackagingVskCliAndGovernanceTests.test_exploit_pyproject_dependency_groups_dynamic_and_shadow_tool_tables_blocked",
+        "tests/test_phase11_redteam.py::RedTeamPackagingVskCliAndGovernanceTests.test_exploit_codeowners_missing_catchall_negation_and_root_docs_locations_blocked",
+        "tests/test_phase11_redteam.py::RedTeamPackagingVskCliAndGovernanceTests.test_exploit_pep517_header_injection_dotdot_version_pycache_backdoor_ast_backdoor_and_symlink_bundle_blocked"
       ]
     }
   ],

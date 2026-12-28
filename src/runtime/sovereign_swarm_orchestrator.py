@@ -401,6 +401,11 @@ class SovereignSwarmOrchestrator:
         with self._lock:
             self._governed_tools[tool_name] = wrapped_reg
 
+    def list_governed_tools(self) -> tuple[GovernedToolRegistration, ...]:
+        """Return a deterministic sorted snapshot of registered governed tool bindings."""
+        with self._lock:
+            return tuple(self._governed_tools[name] for name in sorted(self._governed_tools.keys()))
+
     def execute_governed_tool(
         self,
         *,
@@ -617,14 +622,70 @@ class SovereignSwarmOrchestrator:
         assert ingress.trust_tier == MemoryTrustTier.UNTRUSTED_EXTERNAL
         return ingress
 
-    def run_forensic_audit(self, *, up_to_seq: int | None = None) -> ForensicTimelineReport:
+    def export_gateway_receipts(self) -> tuple[tuple[int, str], ...]:
+        """Export collected `(gateway_audit_seq, sealed_receipt)` pairs for durable checkpointing."""
+        with self._lock:
+            return tuple(self._collected_gateway_receipts)
+
+    def restore_gateway_receipts(self, receipts: Sequence[tuple[int, str]]) -> int:
+        """Verify and restore historical `(gateway_audit_seq, sealed_receipt)` pairs after cold-start recovery."""
+        if not isinstance(receipts, Sequence) or isinstance(receipts, (str, bytes)):
+            raise TypeError("receipts must be a Sequence of (audit_seq, sealed_receipt) pairs.")
+        entries = self.audit.snapshot()
+        self.audit.verify_integrity(entries, expected_count=len(entries))
+
+        validated: list[tuple[int, str]] = []
+        seen_seqs: set[int] = set()
+        for pair in receipts:
+            if (
+                not isinstance(pair, tuple)
+                or len(pair) != 2
+                or not isinstance(pair[0], int)
+                or isinstance(pair[0], bool)
+                or not isinstance(pair[1], str)
+                or not pair[1]
+            ):
+                raise ValueError("Each receipt entry must be (int, non-empty str).")
+            seq, sealed = pair
+            if seq <= 0 or seq > len(entries) or seq in seen_seqs:
+                raise ValueError(f"Invalid or duplicate receipt audit_seq {seq} during restore.")
+            raw_doc = json.loads(
+                self.keyring.open(envelope=sealed, expected_purpose="gateway:execution-receipt-v1").decode("utf-8")
+            )
+            if not isinstance(raw_doc, dict) or raw_doc.get("audit_seq") != seq:
+                raise ValueError(f"Restored receipt audit_seq mismatch at seq {seq}.")
+            if raw_doc.get("audit_entry_hash") != entries[seq - 1].entry_hash:
+                raise ValueError(f"Restored receipt audit_entry_hash mismatch against recovered ledger at seq {seq}.")
+            seen_seqs.add(seq)
+            validated.append((seq, sealed))
+
+        with self._lock:
+            existing = {s for s, _ in self._collected_gateway_receipts}
+            added = 0
+            for seq, sealed in sorted(validated, key=lambda item: item[0]):
+                if seq not in existing:
+                    self._collected_gateway_receipts.append((seq, sealed))
+                    existing.add(seq)
+                    added += 1
+            return added
+
+    def run_forensic_audit(
+        self,
+        *,
+        up_to_seq: int | None = None,
+        require_receipt_for_every_execution: bool = True,
+    ) -> ForensicTimelineReport:
         """Run read-only causal forensic replay cross-verifying all collected gateway receipts."""
         with self._lock:
             if up_to_seq is None:
                 receipts = tuple(r for _, r in self._collected_gateway_receipts)
             else:
                 receipts = tuple(r for seq, r in self._collected_gateway_receipts if seq <= up_to_seq)
-        return self.forensics.replay_timeline(up_to_seq=up_to_seq, sealed_receipts=receipts)
+        return self.forensics.replay_timeline(
+            up_to_seq=up_to_seq,
+            sealed_receipts=receipts,
+            require_receipt_for_every_execution=require_receipt_for_every_execution,
+        )
 
     def synthesize_post_incident_immunity(self) -> ImmunityPatchContract:
         """Compile verified containment incidents + forensic anomalies into an `OFFLINE_STAGING_ONLY` contract."""
