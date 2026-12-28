@@ -2,7 +2,7 @@
 
 > **North Star:** Never let your speed of *generating* software outpace your ability to *prove how it fails*.
 
-A zero-dependency Python 3.12 reference architecture and CI harness for **Zero-Trust AI-Era Systems & Parallel Swarm Engineering**—hardened across **five adversarial rounds** by independent **Invariant Verifier** and **Adversarial Red-Team** agent swarms (`141` tests + `4` deterministic CI gates + `60` uncovered & patched exploit classes).
+A zero-dependency Python 3.12 reference architecture and CI harness for **Zero-Trust AI-Era Systems & Parallel Swarm Engineering**—hardened across **six adversarial rounds** by independent **Invariant Verifier** and **Adversarial Red-Team** agent swarms (`156` tests + `5` deterministic CI gates + `66+` uncovered & patched exploit classes/vectors).
 
 ## Architecture Modules
 
@@ -11,6 +11,8 @@ A zero-dependency Python 3.12 reference architecture and CI harness for **Zero-T
 | [`AGENTS.md`](AGENTS.md) | Drop-in multi-agent rules locking protected security surfaces, banning custom crypto/auth, and requiring AST-verified Proof Bundles |
 | [`src/runtime/secure_gateway.py`](src/runtime/secure_gateway.py) | `ZeroTrustExecutionGateway` (unbypassable 7-layer execution kernel enforcing Auth -> Canary -> Firewall -> Loop -> Pre-Reservation -> Containment -> Audit + single-use `CryptoAgileKeyRing`-sealed receipts) |
 | [`src/runtime/swarm_consensus.py`](src/runtime/swarm_consensus.py) | `AttenuatedDelegationAuthority` (monotonic sub-swarm scope/TTL/budget attenuation + cascading & out-of-band ancestor revocation) & `VerificationQuorumGate` (anti-Sybil BFT Separation-of-Powers release quorum with highest-precedence security veto) |
+| [`src/security/agent_identity.py`](src/security/agent_identity.py) | `AgentIdentityBroker` & `AgentSigningCredential` (zero-shared-secret per-agent RFC 5869 HKDF-SHA512 subkey derivation, permanent role binding, one-time ceremony challenge nonces, and authenticated canonical `asig1` envelopes) |
+| [`src/security/memory_guard.py`](src/security/memory_guard.py) | `ZeroTrustMemoryGuard` (sealed tenant-isolated swarm memory enforcing Biba `MemoryTrustTier` taint barriers, finite TTL decay, and NFKC/NFKD/Cf/ChatML/Llama/3-offset-Base64 stored prompt-injection blocking) |
 | [`src/guards/wallet_shield.py`](src/guards/wallet_shield.py) | `WalletShield` (TOCTOU-proof pre-reservation micro-dollar spend caps, concurrency limits, per-tenant/global kill-switches, monotonic clock clamping, ephemeral-tenant pruning) & `BoundedAgentLoop` (length-prefixed oscillation & `max_steps` breaker) |
 | [`src/security/policy.py`](src/security/policy.py) | `PolicyEngine` (centralized deny-by-default short-TTL capability tokens, wildcard bans, immediate `jti` revocation, canonical base64url constant-time verification) |
 | [`src/security/ai_firewall.py`](src/security/ai_firewall.py) | `UntrustedOutputFirewall` (O(1)-stack pre-parse JSON depth guard, duplicate-key & prototype-pollution rejection, IDNA/NAT64-aware HTTPS SSRF blocking, multi-decoded path/flag-injection blocking, and 3-offset Base64/hex/URL secret-exfiltration blocking) |
@@ -24,17 +26,19 @@ A zero-dependency Python 3.12 reference architecture and CI harness for **Zero-T
 | [`scripts/supply_chain_gate.py`](scripts/supply_chain_gate.py) | Supply-chain & workflow CI gate blocking `pull_request_target`, `write-all` / `*: write`, floating action refs, `curl \| bash` / `<(curl)` remote execution, `${{ github.event.* }}` script injection, and unpinned requirements |
 | [`scripts/proof_bundle_gate.py`](scripts/proof_bundle_gate.py) | Mechanical Proof-Bundle CI gate validating [`PROOF_BUNDLE.json`](PROOF_BUNDLE.json) against live Python AST symbols in `tests/`, blocking hallucinated/skipped/hollow tests and enforcing `(st_dev, st_ino)` Separation of Powers |
 | [`scripts/run_chaos_drift_hunt.py`](scripts/run_chaos_drift_hunt.py) | Continuous architectural drift & multi-seed chaos hunting CLI checking untracked/symlinked modules, AST gates, Proof-Bundle AST evidence, and multi-seed fault-injection campaigns |
+| [`scripts/verify_release_quorum.py`](scripts/verify_release_quorum.py) | Brokered BFT pre-deploy release quorum gate binding isolated `BUILDER`, `INDEPENDENT_VERIFIER`, and `ADVERSARIAL_REDTEAM` credentials to the live governed repository tree SHA-256 and `PROOF_BUNDLE.json` SHA-256 |
 | [`scripts/export_proof_cockpit.py`](scripts/export_proof_cockpit.py) | XSS-hardened Competence-Amplification Proof Cockpit HTML exporter compiling verified `PROOF_BUNDLE.json` + live chaos telemetry for human review |
 
 ## Quickstart
 
-Run all deterministic gates, export the interactive Proof Cockpit, and execute the 141-test Verifier + Red-Team suite:
+Run all deterministic gates, execute the brokered BFT release quorum ceremony, export the interactive Proof Cockpit, and run the 156-test Verifier + Red-Team suite:
 
 ```bash
 python3 scripts/policy_gate.py src scripts tests
 python3 scripts/supply_chain_gate.py .
 python3 scripts/proof_bundle_gate.py PROOF_BUNDLE.json .
 python3 scripts/run_chaos_drift_hunt.py --seeds 1,7,42,2026,9999 --steps 250
+python3 scripts/verify_release_quorum.py --self-test
 python3 scripts/export_proof_cockpit.py --output /tmp/north_star_cockpit.html
 python3 -m unittest discover -s tests -v
 ```

@@ -31,5 +31,8 @@ jobs:
       - name: Run mechanical Proof-Bundle AST verification gate
         run: python3 scripts/proof_bundle_gate.py PROOF_BUNDLE.json .
 
+      - name: Run brokered BFT release quorum ceremony gate
+        run: python3 scripts/verify_release_quorum.py --self-test
+
       - name: Run Invariant Verifier & Adversarial Red-Team suites
         run: python3 -m unittest discover -s tests -v

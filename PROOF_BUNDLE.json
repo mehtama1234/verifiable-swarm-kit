@@ -1,12 +1,14 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-5 Zero-Trust Multi-Agent Swarm Architecture: ZeroTrustExecutionGateway (7-layer kernel with sealed receipts), AttenuatedDelegationAuthority (monotonic sub-swarm scope/TTL/budget carving & cascading revocation), VerificationQuorumGate (BFT Separation-of-Powers release quorum), WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, XSS-hardened Proof Cockpit exporter, and deterministic AST/Supply-Chain/Proof-Bundle/Drift-Hunt CI gates.",
+    "summary": "Complete Phase 1-6 Zero-Trust Multi-Agent Swarm Architecture: ZeroTrustExecutionGateway (7-layer kernel with sealed receipts), AttenuatedDelegationAuthority (monotonic sub-swarm scope/TTL/budget carving & cascading revocation), AgentIdentityBroker (zero-shared-secret per-agent RFC 5869 HKDF-SHA512 subkeys, permanent role binding, one-time ceremony challenge nonces & authenticated asig1 headers), VerificationQuorumGate & verify_release_quorum (brokered BFT Separation-of-Powers release quorum binding live repository tree digests), ZeroTrustMemoryGuard (Biba taint-barrier sealed swarm memory & multi-layer stored prompt-injection defense), WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, XSS-hardened Proof Cockpit exporter, and deterministic AST/Supply-Chain/Proof-Bundle/Drift-Hunt/Release-Quorum CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
       "src/runtime/secure_gateway.py",
       "src/runtime/swarm_consensus.py",
+      "src/security/agent_identity.py",
+      "src/security/memory_guard.py",
       "src/security/policy.py",
       "src/security/ai_firewall.py",
       "src/security/crypto_agility.py",
@@ -19,7 +21,8 @@
       "scripts/proof_bundle_gate.py",
       "scripts/supply_chain_gate.py",
       "scripts/run_chaos_drift_hunt.py",
-      "scripts/export_proof_cockpit.py"
+      "scripts/export_proof_cockpit.py",
+      "scripts/verify_release_quorum.py"
     ]
   },
   "invariants": [
@@ -108,6 +111,18 @@
         "tests/test_phase5_invariants.py::TestVerificationQuorumGateInvariants.test_enforces_unconditional_security_veto_and_appends_veto_audit_entry",
         "tests/test_phase5_invariants.py::TestExportProofCockpitInvariants.test_exports_valid_html_and_blocks_tamper_drift_symlinks_and_bad_cli_args"
       ]
+    },
+    {
+      "id": "INV-IDENTITY-MEMORY-QUORUM-11",
+      "statement": "AgentIdentityBroker, ZeroTrustMemoryGuard, and verify_release_quorum enforce per-agent RFC 5869 HKDF-SHA512 subkey isolation, permanent role binding, one-time ceremony challenge nonces, Biba taint-barrier sealed swarm memory with multi-layer stored prompt-injection defense, and live repository tree digest quorum binding.",
+      "verified_by_tests": [
+        "tests/test_phase6_invariants.py::TestAgentIdentityBrokerInvariants.test_hkdf_subkey_isolation_prevents_cross_agent_and_cross_role_forgery",
+        "tests/test_phase6_invariants.py::TestAgentIdentityBrokerInvariants.test_permanent_role_binding_nonce_and_credential_expiry_revocation_and_epoch_rotation",
+        "tests/test_phase6_invariants.py::TestZeroTrustMemoryGuardInvariants.test_tenant_isolation_finite_ttl_decay_and_biba_taint_barriers",
+        "tests/test_phase6_invariants.py::TestZeroTrustMemoryGuardInvariants.test_blocks_poisoned_writes_records_anomalies_and_appends_audit_entries",
+        "tests/test_phase6_invariants.py::TestZeroTrustMemoryGuardInvariants.test_detects_backing_store_tampering_cross_tenant_cross_key_and_ttl_desync",
+        "tests/test_phase6_invariants.py::TestVerifyReleaseQuorumInvariants.test_brokered_quorum_and_verify_repository_release_ceremony_and_rejections"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -171,6 +186,19 @@
         "tests/test_phase5_redteam.py::RedTeamProofCockpitExporterTests.test_stored_xss_script_breakout_neutralized_and_json_roundtrips",
         "tests/test_phase5_redteam.py::RedTeamProofCockpitExporterTests.test_symlinks_dangling_parents_bool_args_drift_and_ast_policy_violations_blocked"
       ]
+    },
+    {
+      "attack_vector": "Expired-agent role rebinding after TTL pruning, ceremony challenge-nonce replay & FIFO flood eviction, unauthenticated asig1 header JSON smuggling, NFKD/C0/ChatML/Llama/markdown/3-offset-Base64 stored memory poisoning, brokered veto suppression, and unhashed local .github/tests/requirements tampering",
+      "mitigation": "Immutable _permanent_roles registry decoupled from credential TTL, fail-closed active challenge cap + one-time consume_challenge_nonce, HMAC-bound canonical duplicate-key-free asig1 headers, C0/DEL rejection + NFKD/Cf/separator-collapsed + 3-offset-Base64 memory scanning, target-veto preservation, and full governed tree SHA-256 hashing.",
+      "verified_by_tests": [
+        "tests/test_phase6_redteam.py::RedTeamAgentIdentityBrokerTests.test_expired_agent_cannot_rebind_to_different_swarm_role",
+        "tests/test_phase6_redteam.py::RedTeamAgentIdentityBrokerTests.test_challenge_nonce_one_time_ceremony_consumption_and_flood_eviction_resistance",
+        "tests/test_phase6_redteam.py::RedTeamAgentIdentityBrokerTests.test_asig1_header_smuggling_malleability_bytearray_and_type_attacks_blocked",
+        "tests/test_phase6_redteam.py::RedTeamZeroTrustMemoryGuardTests.test_prompt_injection_obfuscation_bypasses_blocked_on_write",
+        "tests/test_phase6_redteam.py::RedTeamZeroTrustMemoryGuardTests.test_backing_store_cell_swaps_purpose_replay_key_revocation_biba_and_40t_quota",
+        "tests/test_phase6_redteam.py::RedTeamReleaseQuorumCeremonyTests.test_brokered_quorum_veto_not_suppressed_by_prepended_corrupt_or_stale_attestation",
+        "tests/test_phase6_redteam.py::RedTeamReleaseQuorumCeremonyTests.test_post_sign_tampering_of_local_github_actions_requirements_tests_src_or_symlinks_blocked"
+      ]
     }
   ],
   "rollback_plan": {
@@ -178,6 +206,7 @@
     "commands": [
       "shield.trip_kill_switch(None)",
       "authority.revoke_cascade(root_token_id)",
+      "broker.rotate_epoch(invalidate_previous_epochs=True)",
       "git revert --no-edit HEAD"
     ]
   }
