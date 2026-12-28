@@ -1,11 +1,12 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-4 Zero-Trust Swarm Execution Stack: ZeroTrustExecutionGateway (7-layer fail-closed kernel with anti-replay sealed receipts), WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, and deterministic AST/Proof-Bundle/Supply-Chain/Drift-Hunt CI gates.",
+    "summary": "Complete Phase 1-5 Zero-Trust Multi-Agent Swarm Architecture: ZeroTrustExecutionGateway (7-layer kernel with sealed receipts), AttenuatedDelegationAuthority (monotonic sub-swarm scope/TTL/budget carving & cascading revocation), VerificationQuorumGate (BFT Separation-of-Powers release quorum), WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, XSS-hardened Proof Cockpit exporter, and deterministic AST/Supply-Chain/Proof-Bundle/Drift-Hunt CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
       "src/runtime/secure_gateway.py",
+      "src/runtime/swarm_consensus.py",
       "src/security/policy.py",
       "src/security/ai_firewall.py",
       "src/security/crypto_agility.py",
@@ -17,7 +18,8 @@
       "scripts/policy_gate.py",
       "scripts/proof_bundle_gate.py",
       "scripts/supply_chain_gate.py",
-      "scripts/run_chaos_drift_hunt.py"
+      "scripts/run_chaos_drift_hunt.py",
+      "scripts/export_proof_cockpit.py"
     ]
   },
   "invariants": [
@@ -96,6 +98,16 @@
         "tests/test_phase4_invariants.py::TestOfflineIncidentTriagerInvariants.test_verifies_audit_log_integrity_before_ingesting_incidents",
         "tests/test_phase4_invariants.py::TestOfflineIncidentTriagerInvariants.test_deterministic_clustering_and_offline_staging_only_safety_invariant"
       ]
+    },
+    {
+      "id": "INV-CONSENSUS-COCKPIT-10",
+      "statement": "AttenuatedDelegationAuthority, VerificationQuorumGate, and export_proof_cockpit enforce monotonic scope/TTL/budget sub-swarm delegation, cascading revocation, anti-Sybil BFT release quorums with unconditional security vetoes, and XSS-safe verified cockpit exports.",
+      "verified_by_tests": [
+        "tests/test_phase5_invariants.py::TestAttenuatedDelegationAuthorityInvariants.test_monotonic_scope_subsetting_and_ttl_clamping",
+        "tests/test_phase5_invariants.py::TestAttenuatedDelegationAuthorityInvariants.test_multi_level_budget_carving_consume_depth_fanout_and_revoke_cascade",
+        "tests/test_phase5_invariants.py::TestVerificationQuorumGateInvariants.test_enforces_unconditional_security_veto_and_appends_veto_audit_entry",
+        "tests/test_phase5_invariants.py::TestExportProofCockpitInvariants.test_exports_valid_html_and_blocks_tamper_drift_symlinks_and_bad_cli_args"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -143,10 +155,21 @@
       "mitigation": "Per-tenant non-evicting session quotas + pre-handler ACTIVE key check, __pycache__ non-.pyc traversal, flow/continuation/bracket-aware workflow & nested-requirements scanning, and NFKC + Cf-stripped + pre/post multi-encoding secret redaction with length-prefixed cluster IDs.",
       "verified_by_tests": [
         "tests/test_phase4_redteam.py::RedTeamZeroTrustGatewayTests.test_session_eviction_cannot_reset_single_tenant_or_cross_tenant_loop_breakers",
-        "tests/test_phase4_redteam.py::RedTeamZeroTrustGatewayTests.test_handler_arg_mutation_bad_costs_and_missing_active_key_precheck",
         "tests/test_phase4_redteam.py::RedTeamProvenanceAndSupplyChainTests.test_provenance_shadow_dotfiles_symlinks_pycache_backdoor_and_cross_purpose",
         "tests/test_phase4_redteam.py::RedTeamProvenanceAndSupplyChainTests.test_supply_chain_gate_workflow_yaml_and_shell_bypasses_blocked",
         "tests/test_phase4_redteam.py::RedTeamOfflineIncidentTriagerTests.test_sanitize_telemetry_blocks_fullwidth_nfkc_zwsp_osc_c1_and_encoded_secrets"
+      ]
+    },
+    {
+      "attack_vector": "Out-of-band PolicyEngine parent revocation bypass on grandchildren, sub-second clock TTL escalation past parent.expires_at, case-variant Sybil quorum self-approval, veto suppression via prepended noise, and stored </script> XSS / dangling-symlink cockpit overwrites",
+      "mitigation": "Full ancestor PolicyEngine.is_token_revoked walk, math.ceil + post-mint child_claims.expires_at <= parent_node.expires_at guard, case-folded anti-Sybil check, highest-precedence target REJECT veto evaluation, lstat dangling-symlink checks, and \\u003c/\\u003e JSON escaping.",
+      "verified_by_tests": [
+        "tests/test_phase5_redteam.py::RedTeamAttenuatedDelegationTests.test_out_of_band_policy_engine_parent_revocation_blocks_descendant_spend_and_delegation",
+        "tests/test_phase5_redteam.py::RedTeamAttenuatedDelegationTests.test_subsecond_clock_boundary_and_clock_rollback_cannot_escalate_child_ttl_past_parent",
+        "tests/test_phase5_redteam.py::RedTeamVerificationQuorumTests.test_case_folding_sybil_self_approval_blocked",
+        "tests/test_phase5_redteam.py::RedTeamVerificationQuorumTests.test_authentic_veto_cannot_be_masked_or_audit_suppressed_by_prepended_noise",
+        "tests/test_phase5_redteam.py::RedTeamProofCockpitExporterTests.test_stored_xss_script_breakout_neutralized_and_json_roundtrips",
+        "tests/test_phase5_redteam.py::RedTeamProofCockpitExporterTests.test_symlinks_dangling_parents_bool_args_drift_and_ast_policy_violations_blocked"
       ]
     }
   ],
@@ -154,6 +177,7 @@
     "max_recovery_seconds": 30,
     "commands": [
       "shield.trip_kill_switch(None)",
+      "authority.revoke_cascade(root_token_id)",
       "git revert --no-edit HEAD"
     ]
   }

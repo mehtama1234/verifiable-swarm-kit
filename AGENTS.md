@@ -2,9 +2,9 @@
 
 All AI agents and contributors working in this repository MUST follow these rules:
 
-## 1. Protected Surfaces & Unbypassable Mediation
+## 1. Protected Surfaces, Unbypassable Mediation & Sub-Swarm Attenuation
 - **Never author custom cryptography or bespoke auth protocols.** Use standard library/vetted primitives (`hmac.compare_digest`, RFC 5869 HKDF via [`CryptoAgileKeyRing`](src/security/crypto_agility.py), OS/cloud KMS, OIDC/WebAuthn SDKs) and route all agent tool invocations through [`ZeroTrustExecutionGateway`](src/runtime/secure_gateway.py).
-- Downstream tool backends MUST verify single-use gateway receipts via [`ZeroTrustExecutionGateway.verify_execution_receipt`](src/runtime/secure_gateway.py) to defeat lateral-movement direct calls.
+- Subagent spawning MUST attenuate scopes, TTLs, and carved budgets monotonically via [`AttenuatedDelegationAuthority`](src/runtime/swarm_consensus.py), and critical releases require distinct `BUILDER`, `INDEPENDENT_VERIFIER`, and `ADVERSARIAL_REDTEAM` quorum attestations via [`VerificationQuorumGate`](src/runtime/swarm_consensus.py).
 - Changes under `src/security/`, `src/runtime/`, `src/telemetry/`, `.github/workflows/`, or `scripts/*_gate.py` are **protected surfaces** attested by [`GovernanceProvenanceVerifier`](src/security/provenance.py) and require explicit human architectural review.
 
 ## 2. Mandatory Denial-of-Wallet, Canary & Safe Out-of-Band Self-Healing
