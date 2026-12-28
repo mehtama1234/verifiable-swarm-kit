@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-7 Zero-Trust Multi-Agent Swarm Architecture: VerifiableReferenceSwarmApp & run_reference_swarm_demo (end-to-end capstone harness), ZeroTrustEgressBroker (single-resolution DNS-pinned connect grants, header smuggling & redirect SSRF defense), DeterministicForensicReplayer (time-travel ledger replay, receipt-to-ledger cross-verification & low-and-slow silent-attacker detection), ZeroTrustExecutionGateway (7-layer kernel with sealed receipts), AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate & verify_release_quorum, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, XSS-hardened Proof Cockpit exporter, and deterministic AST/Supply-Chain/Proof-Bundle/Drift-Hunt/Release-Quorum CI gates.",
+    "summary": "Complete Phase 1-8 Zero-Trust Multi-Agent Swarm Architecture: HumanEscalationGate (anti-rubber-stamp dwell-time & comprehension-phrase dual-human control with isolated HKDF subkeys), HermeticReleaseBundleAttester (BFT-quorum-bound deterministic PAX tar bundling & authenticate-before-parse tar-slip-proof verifier), scaffold_verifiable_project (commit-zero verifiable repository scaffolder), VerifiableReferenceSwarmApp & run_reference_swarm_demo, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate & verify_release_quorum, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, XSS-hardened Proof Cockpit exporter, and deterministic AST/Supply-Chain/Proof-Bundle/Drift-Hunt/Release-Quorum CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
@@ -10,11 +10,13 @@
       "src/runtime/swarm_consensus.py",
       "src/security/agent_identity.py",
       "src/security/egress_broker.py",
+      "src/security/human_approval_gate.py",
       "src/security/memory_guard.py",
       "src/security/policy.py",
       "src/security/ai_firewall.py",
       "src/security/crypto_agility.py",
       "src/security/provenance.py",
+      "src/security/release_attester.py",
       "src/telemetry/audit_chain.py",
       "src/telemetry/forensic_replay.py",
       "src/resilience/containment.py",
@@ -26,7 +28,8 @@
       "scripts/run_chaos_drift_hunt.py",
       "scripts/export_proof_cockpit.py",
       "scripts/verify_release_quorum.py",
-      "scripts/run_reference_swarm_demo.py"
+      "scripts/run_reference_swarm_demo.py",
+      "scripts/scaffold_verifiable_project.py"
     ]
   },
   "invariants": [
@@ -140,6 +143,19 @@
         "tests/test_phase7_invariants.py::TestReferenceSwarmAppAndDemoInvariants.test_reference_swarm_app_end_to_end_multi_agent_composition_and_containment",
         "tests/test_phase7_invariants.py::TestReferenceSwarmAppAndDemoInvariants.test_run_reference_swarm_demo_simulation_and_cli_exit_codes_on_isolated_repo"
       ]
+    },
+    {
+      "id": "INV-HUMAN-RELEASE-SCAFFOLD-13",
+      "statement": "HumanEscalationGate, HermeticReleaseBundleAttester, and scaffold_verifiable_project enforce isolated human HKDF-SHA512 subkeys with anti-rubber-stamp dwell/comprehension-phrase dual control, BFT-quorum-bound deterministic PAX tar bundling with authenticate-before-parse tar-slip-proof verification, and commit-zero verifiable project scaffolding.",
+      "verified_by_tests": [
+        "tests/test_phase8_invariants.py::TestHumanEscalationGateInvariants.test_hkdf_domain_separation_approver_revocation_and_epoch_rotation",
+        "tests/test_phase8_invariants.py::TestHumanEscalationGateInvariants.test_issue_challenge_auth_killswitch_sanitization_payload_binding_and_ttl_clamping",
+        "tests/test_phase8_invariants.py::TestHumanEscalationGateInvariants.test_dwell_ack_sod_dual_control_unconditional_veto_and_single_use_receipt",
+        "tests/test_phase8_invariants.py::TestHermeticReleaseBundleAttesterInvariants.test_pre_packaging_gates_quorum_binding_and_bit_exact_deterministic_pax_tar",
+        "tests/test_phase8_invariants.py::TestHermeticReleaseBundleAttesterInvariants.test_authenticate_before_parse_per_file_bijection_and_exclusive_extraction",
+        "tests/test_phase8_invariants.py::TestScaffoldVerifiableProjectInvariants.test_validates_project_slugs_and_rejects_symlinks_or_nonempty_targets",
+        "tests/test_phase8_invariants.py::TestScaffoldVerifiableProjectInvariants.test_scaffolds_compliant_commit_zero_skeleton_and_verifies_all_gates_and_cli"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -232,6 +248,23 @@
         "tests/test_phase7_redteam.py::RedTeamReferenceSwarmAppTests.test_registered_runtime_secret_propagates_to_forensic_replayer_redaction",
         "tests/test_phase7_redteam.py::RedTeamReferenceSwarmAppTests.test_reference_swarm_demo_enforces_supply_chain_gate_symlinks_and_cli_flags"
       ]
+    },
+    {
+      "attack_vector": "Post-ceremony human approver/epoch/agent-token revocation bypass on unconsumed HumanApprovalReceipts, prepended control-char ValueError veto suppression, delegate self-DENY & 40-thread DENY audit floods, nested-list NUL & non-string dict key collisions, ZWSP summary padding, post-quorum README.md tar injection, falsified bundle tree digests & file/dir collisions, stdlib package shadowing, and scaffolded drift_gate symlink/__pycache__ blind spots",
+      "mitigation": "Receipt-bound approver/epoch/token revocation checks + broker expires_at ceilings, HumanApprovalError normalization + atomic single-pop DENY veto + caller/requester SoD, recursive strict-key/NUL payload tree validation + post-sanitization lengths, README.md governed-tree hashing + live extracted tree/bundle SHA-256 recomputation + ancestor-prefix collision checks, sys.stdlib_module_names blocking, and lstat/__pycache__ scaffolded drift inspection.",
+      "verified_by_tests": [
+        "tests/test_phase8_redteam.py::RedTeamHumanEscalationGateTests.test_blocks_rubber_stamp_sub_dwell_clock_rollback_and_ack_phrase_tricks",
+        "tests/test_phase8_redteam.py::RedTeamHumanEscalationGateTests.test_blocks_sybil_sod_cross_domain_forgery_hsig_smuggling_and_tier_downgrade",
+        "tests/test_phase8_redteam.py::RedTeamHumanEscalationGateTests.test_exploit_post_ceremony_revocation_and_epoch_rotation_must_invalidate_unconsumed_receipt",
+        "tests/test_phase8_redteam.py::RedTeamHumanEscalationGateTests.test_exploit_veto_suppression_via_prepended_signed_control_char_or_short_ack_hsig",
+        "tests/test_phase8_redteam.py::RedTeamHumanEscalationGateTests.test_exploit_40_thread_concurrent_deny_storm_and_delegate_self_deny_burn",
+        "tests/test_phase8_redteam.py::RedTeamHumanEscalationGateTests.test_exploit_action_payload_nested_list_nul_byte_nonstring_keys_and_zwsp_summary_padding",
+        "tests/test_phase8_redteam.py::RedTeamHermeticReleaseAttesterTests.test_blocks_tar_slip_tar_bomb_duplicate_shadowing_special_entries_and_unsafe_extract_targets",
+        "tests/test_phase8_redteam.py::RedTeamHermeticReleaseAttesterTests.test_exploit_post_quorum_readme_tampering_packaged_into_attested_release_bundle",
+        "tests/test_phase8_redteam.py::RedTeamHermeticReleaseAttesterTests.test_exploit_verify_release_bundle_accepts_falsified_tree_and_proof_bundle_digests_and_path_collision",
+        "tests/test_phase8_redteam.py::RedTeamProjectScaffolderTests.test_exploit_scaffolded_drift_gate_misses_symlinked_subdirs_and_pycache_python_backdoors",
+        "tests/test_phase8_redteam.py::RedTeamProjectScaffolderTests.test_exploit_scaffolder_allows_stdlib_shadow_package_names_outside_small_hardcoded_set"
+      ]
     }
   ],
   "rollback_plan": {
@@ -240,6 +273,7 @@
       "shield.trip_kill_switch(None)",
       "authority.revoke_cascade(root_token_id)",
       "broker.rotate_epoch(invalidate_previous_epochs=True)",
+      "human_gate.rotate_approver_epoch(invalidate_previous_epochs=True)",
       "git revert --no-edit HEAD"
     ]
   }
