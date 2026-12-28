@@ -149,6 +149,13 @@ class AttenuatedDelegationAuthority:
         self._nodes: dict[str, _GrantNode] = {}
         self._root_counts: dict[str, int] = {}
 
+    def is_delegated_token(self, token_id: str) -> bool:
+        """Return True if `token_id` is tracked in this attenuated delegation authority."""
+        if not isinstance(token_id, str) or not token_id:
+            return False
+        with self._lock:
+            return token_id in self._nodes
+
     def _monotonic_now_locked(self) -> float:
         raw = self._clock()
         if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not math.isfinite(raw):

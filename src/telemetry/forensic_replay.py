@@ -67,6 +67,10 @@ BLOCKED_PROBE_ACTIONS = frozenset(
         "EGRESS_BLOCKED",
         "QUORUM_RELEASE_VETOED",
         "AUTH_FAILED",
+        "SHADOW_INVARIANT_VIOLATION_BLOCKED",
+        "FEDERATED_INBOUND_POISON_BLOCKED",
+        "FEDERATED_OUTBOUND_EXFIL_BLOCKED",
+        "HUMAN_ESCALATION_DENIED",
     }
 )
 
@@ -75,6 +79,10 @@ ADMITTED_SIDE_EFFECT_ACTIONS = frozenset(
         "GATEWAY_TOOL_EXECUTED",
         "EGRESS_CONNECT_GRANTED",
         "MEMORY_CELL_WRITTEN",
+        "FEDERATED_OUTBOUND_ISSUED",
+        "FEDERATED_INBOUND_ACCEPTED",
+        "HUMAN_ESCALATION_APPROVED",
+        "SHADOW_INVARIANT_VERIFIED",
     }
 )
 
@@ -414,6 +422,66 @@ class DeterministicForensicReplayer:
                 else:
                     assert isinstance(cost, int)
                     st.cumulative_cost_micros += cost
+
+            elif action in ("SHADOW_INVARIANT_VERIFIED", "FEDERATED_OUTBOUND_ISSUED", "FEDERATED_INBOUND_ACCEPTED"):
+                extra_cost = details.get("charged_cost_micros", details.get("cost_micros", 0))
+                if _is_strict_int(extra_cost) and extra_cost >= 0:  # type: ignore[operator]
+                    assert isinstance(extra_cost, int)
+                    st.cumulative_cost_micros += extra_cost
+
+            # 3b. First-class Phase 8–10 runtime invariant, canary rollback, federated & human veto anomalies
+            if action == "SHADOW_INVARIANT_VIOLATION_BLOCKED":
+                anomalies.append(
+                    CausalAnomalyFinding(
+                        anomaly_code="RUNTIME_SHADOW_INVARIANT_BREACH",
+                        severity="CRITICAL",
+                        tenant_id=safe_tid,
+                        seq_range=(entry.seq, entry.seq),
+                        sanitized_detail=self._sanitize(
+                            f"Shadow verifier blocked '{details.get('tool_name', 'tool')}' "
+                            f"({details.get('violation_type', 'ShadowVerificationError')}): "
+                            f"{details.get('reason', '')}"
+                        ),
+                    )
+                )
+            elif action == "CANARY_DRIFT_AUTO_ROLLBACK":
+                anomalies.append(
+                    CausalAnomalyFinding(
+                        anomaly_code="CANARY_AUTO_ROLLBACK_TRIGGERED",
+                        severity="HIGH",
+                        tenant_id=safe_tid,
+                        seq_range=(entry.seq, entry.seq),
+                        sanitized_detail=self._sanitize(
+                            f"Canary rollout '{details.get('rollout_id', '')}' auto-rolled back to "
+                            f"'{details.get('active_version', '')}': {details.get('rollback_reason', '')}"
+                        ),
+                    )
+                )
+            elif action in ("FEDERATED_INBOUND_POISON_BLOCKED", "FEDERATED_OUTBOUND_EXFIL_BLOCKED"):
+                anomalies.append(
+                    CausalAnomalyFinding(
+                        anomaly_code="FEDERATED_BOUNDARY_VIOLATION",
+                        severity="HIGH",
+                        tenant_id=safe_tid,
+                        seq_range=(entry.seq, entry.seq),
+                        sanitized_detail=self._sanitize(
+                            f"Federated boundary block ({action}) peer='{details.get('peer_domain', '')}': "
+                            f"{details.get('reason', '')}"
+                        ),
+                    )
+                )
+            elif action == "HUMAN_ESCALATION_DENIED":
+                anomalies.append(
+                    CausalAnomalyFinding(
+                        anomaly_code="HUMAN_STEPUP_VETOED",
+                        severity="HIGH",
+                        tenant_id=safe_tid,
+                        seq_range=(entry.seq, entry.seq),
+                        sanitized_detail=self._sanitize(
+                            f"Human approver '{entry.actor}' vetoed '{details.get('action_name', '')}'."
+                        ),
+                    )
+                )
 
             # 4. Sliding-window low-and-slow & multi-surface lateral reconnaissance detection
             if action in BLOCKED_PROBE_ACTIONS:

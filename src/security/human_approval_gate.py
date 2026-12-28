@@ -1053,6 +1053,7 @@ class HumanEscalationGate:
         expected_action_name: str,
         expected_action_payload: Mapping[str, object],
         min_blast_radius_tier: BlastRadiusTier = BlastRadiusTier.HIGH_BLAST_RADIUS,
+        expected_requesting_subject: str | None = None,
         consume_once: bool = True,
     ) -> dict[str, object]:
         """Downstream protected-surface verification checking revocations, epochs, payload, and single use."""
@@ -1060,6 +1061,10 @@ class HumanEscalationGate:
             raise ValueError("consume_once must be a bool.")
         if not isinstance(min_blast_radius_tier, BlastRadiusTier):
             raise TypeError("min_blast_radius_tier must be a BlastRadiusTier.")
+        if expected_requesting_subject is not None and (
+            not isinstance(expected_requesting_subject, str) or not expected_requesting_subject
+        ):
+            raise HumanReceiptVerificationError("expected_requesting_subject must be a non-empty string when provided.")
         if (
             not isinstance(sealed_receipt, str)
             or not sealed_receipt
@@ -1096,6 +1101,7 @@ class HumanEscalationGate:
         r_min_ep = doc.get("min_approver_epoch")
         r_req_tok = doc.get("requesting_token_id")
         r_cal_tok = doc.get("caller_token_id")
+        r_subj = doc.get("requesting_subject")
 
         if (
             not isinstance(r_tid, str)
@@ -1113,6 +1119,8 @@ class HumanEscalationGate:
             or not r_req_tok
             or not isinstance(r_cal_tok, str)
             or not r_cal_tok
+            or not isinstance(r_subj, str)
+            or not r_subj
         ):
             raise HumanReceiptVerificationError("Invalid claim types inside human approval receipt.")
         assert (
@@ -1151,6 +1159,11 @@ class HumanEscalationGate:
         try:
             tid_ok = hmac.compare_digest(r_tid.encode("utf-8"), expected_tenant_id.encode("utf-8"))
             act_ok = hmac.compare_digest(r_act.encode("utf-8"), expected_action_name.encode("utf-8"))
+            subj_ok = (
+                True
+                if expected_requesting_subject is None
+                else hmac.compare_digest(r_subj.encode("utf-8"), expected_requesting_subject.encode("utf-8"))
+            )
         except UnicodeEncodeError as exc:
             raise HumanReceiptVerificationError("Invalid UTF-8 in expected parameters.") from exc
 
@@ -1158,6 +1171,8 @@ class HumanEscalationGate:
             raise HumanReceiptVerificationError("Human receipt tenant_id mismatch.")
         if not act_ok:
             raise HumanReceiptVerificationError("Human receipt action_name mismatch.")
+        if not subj_ok:
+            raise HumanReceiptVerificationError("Human receipt requesting_subject mismatch.")
         if not hmac.compare_digest(r_sha.encode("ascii"), expected_sha256.encode("ascii")):
             raise HumanReceiptVerificationError("Human receipt action_payload SHA-256 mismatch.")
 

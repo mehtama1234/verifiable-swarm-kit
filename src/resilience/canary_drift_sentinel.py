@@ -322,6 +322,15 @@ class RuntimeCanaryDriftSentinel:
         self._pending_canary_tickets: dict[str, tuple[str, int, str, str, ReleaseCohort, str]] = {}
         self._pending_baseline_tickets: dict[str, tuple[str, int, str, str, ReleaseCohort, str]] = {}
         self._pending_by_tenant: dict[str, int] = {}
+        self._rollout_issued_tickets: dict[str, tuple[str, int, str, str, ReleaseCohort, str]] = {}
+        self._extra_secrets: set[str] = set()
+
+    def register_sensitive_value(self, secret: str) -> None:
+        """Register a runtime secret so canary rollback reasons and decision receipts redact it."""
+        if not isinstance(secret, str) or len(secret) < 8:
+            raise ValueError("Sensitive secret must be a string of at least 8 characters.")
+        with self._lock:
+            self._extra_secrets.add(secret)
 
     def _monotonic_now_locked(self) -> float:
         raw = self._clock()
@@ -413,6 +422,7 @@ class RuntimeCanaryDriftSentinel:
             self._stage_baseline_samples = 0
             self._stage_canary_samples = 0
             self._clear_pending_tickets_locked()
+            self._rollout_issued_tickets.clear()
             snap = self._build_snapshot_locked()
 
         self._audit.append(
@@ -453,6 +463,42 @@ class RuntimeCanaryDriftSentinel:
         )
         framed = "|".join(f"{len(f)}:{f}" for f in fields).encode("utf-8")
         return hmac.new(self._routing_secret, framed, hashlib.sha256).hexdigest()
+
+    def _validate_and_verify_ticket_mac(self, ticket: CanaryRoutingTicket) -> None:
+        if not isinstance(ticket, CanaryRoutingTicket):
+            raise TypeError("ticket must be a CanaryRoutingTicket.")
+        try:
+            _validate_identifier(ticket.ticket_id, "ticket_id")
+            _validate_identifier(ticket.rollout_id, "rollout_id")
+            _validate_clean_tenant_id(ticket.tenant_id)
+            _validate_identifier(ticket.request_id, "request_id")
+        except ValueError as exc:
+            raise CanaryTicketVerificationError(f"Malformed CanaryRoutingTicket field: {exc}") from exc
+
+        if (
+            not _is_strict_int(ticket.stage_index)
+            or ticket.stage_index < 0
+            or not isinstance(ticket.cohort, ReleaseCohort)
+            or not _is_canonical_sha256_hex(ticket.active_archive_sha256)
+            or not isinstance(ticket.ticket_mac, str)
+        ):
+            raise CanaryTicketVerificationError("Invalid claim types in CanaryRoutingTicket.")
+
+        expected_mac = self._compute_ticket_mac(
+            ticket_id=ticket.ticket_id,
+            rollout_id=ticket.rollout_id,
+            stage_index=ticket.stage_index,
+            tenant_id=ticket.tenant_id,
+            request_id=ticket.request_id,
+            cohort=ticket.cohort,
+            archive_sha256=ticket.active_archive_sha256,
+        )
+        try:
+            mac_ok = hmac.compare_digest(ticket.ticket_mac.encode("ascii"), expected_mac.encode("ascii"))
+        except UnicodeEncodeError as exc:
+            raise CanaryTicketVerificationError("Non-ASCII ticket_mac rejected.") from exc
+        if not mac_ok:
+            raise CanaryTicketVerificationError("CanaryRoutingTicket HMAC verification failed.")
 
     def route_request(
         self,
@@ -532,7 +578,7 @@ class RuntimeCanaryDriftSentinel:
                     if cohort == ReleaseCohort.CANARY
                     else self._pending_baseline_tickets
                 )
-                cohort_map[ticket_id] = (
+                meta = (
                     rollout_id,
                     stage_idx,
                     tenant_id,
@@ -540,6 +586,11 @@ class RuntimeCanaryDriftSentinel:
                     cohort,
                     chosen.archive_sha256,
                 )
+                cohort_map[ticket_id] = meta
+                if len(self._rollout_issued_tickets) >= (self.MAX_PENDING_TICKETS_PER_COHORT * 4):
+                    oldest_issued = next(iter(self._rollout_issued_tickets))
+                    del self._rollout_issued_tickets[oldest_issued]
+                self._rollout_issued_tickets[ticket_id] = meta
                 self._pending_by_tenant[tenant_id] = self._pending_by_tenant.get(tenant_id, 0) + 1
 
             return CanaryRoutingTicket(
@@ -554,6 +605,51 @@ class RuntimeCanaryDriftSentinel:
                 ticket_mac=t_mac,
             )
 
+    @property
+    def has_active_canary_rollout(self) -> bool:
+        with self._lock:
+            return self._state == RolloutState.ACTIVE_CANARY
+
+    def cancel_unrecorded_ticket(self, ticket: CanaryRoutingTicket) -> bool:
+        """Release a MAC-authenticated pending ticket if pre-execution admission fails before handler runs."""
+        self._validate_and_verify_ticket_mac(ticket)
+        expected_tuple = (
+            ticket.rollout_id,
+            ticket.stage_index,
+            ticket.tenant_id,
+            ticket.request_id,
+            ticket.cohort,
+            ticket.active_archive_sha256,
+        )
+
+        with self._lock:
+            if (
+                self._state != RolloutState.ACTIVE_CANARY
+                or self._rollout_id != ticket.rollout_id
+                or self._stage_index != ticket.stage_index
+            ):
+                self._rollout_issued_tickets.pop(ticket.ticket_id, None)
+                return False
+
+            cohort_map = (
+                self._pending_canary_tickets
+                if ticket.cohort == ReleaseCohort.CANARY
+                else self._pending_baseline_tickets
+            )
+            existing = cohort_map.get(ticket.ticket_id)
+            if existing is None:
+                return False
+            if existing != expected_tuple:
+                raise CanaryTicketVerificationError("Ticket metadata mismatch on cancel.")
+            del cohort_map[ticket.ticket_id]
+            self._rollout_issued_tickets.pop(ticket.ticket_id, None)
+            rem = self._pending_by_tenant.get(ticket.tenant_id, 0) - 1
+            if rem <= 0:
+                self._pending_by_tenant.pop(ticket.tenant_id, None)
+            else:
+                self._pending_by_tenant[ticket.tenant_id] = rem
+            return True
+
     def record_observation(
         self,
         *,
@@ -565,8 +661,7 @@ class RuntimeCanaryDriftSentinel:
         anomaly_detail: str = "",
     ) -> RolloutDecisionSnapshot:
         """Consume a single-use `CanaryRoutingTicket` and trigger instant rollback if drift/invariants breach."""
-        if not isinstance(ticket, CanaryRoutingTicket):
-            raise TypeError("ticket must be a CanaryRoutingTicket.")
+        self._validate_and_verify_ticket_mac(ticket)
         if not _is_strict_int(cost_micros) or cost_micros < 0:
             raise ValueError("cost_micros must be a non-negative integer.")
         if not _is_strict_int(latency_ms) or latency_ms < 0:
@@ -576,33 +671,6 @@ class RuntimeCanaryDriftSentinel:
         if not isinstance(anomaly_detail, str):
             raise TypeError("anomaly_detail must be a string.")
 
-        try:
-            _validate_identifier(ticket.ticket_id, "ticket_id")
-            _validate_identifier(ticket.rollout_id, "rollout_id")
-            _validate_clean_tenant_id(ticket.tenant_id)
-            _validate_identifier(ticket.request_id, "request_id")
-        except ValueError as exc:
-            raise CanaryTicketVerificationError(f"Malformed CanaryRoutingTicket field: {exc}") from exc
-
-        if not _is_strict_int(ticket.stage_index) or ticket.stage_index < 0 or not isinstance(
-            ticket.cohort, ReleaseCohort
-        ):
-            raise CanaryTicketVerificationError("Invalid stage_index or cohort in CanaryRoutingTicket.")
-
-        expected_mac = self._compute_ticket_mac(
-            ticket_id=ticket.ticket_id,
-            rollout_id=ticket.rollout_id,
-            stage_index=ticket.stage_index,
-            tenant_id=ticket.tenant_id,
-            request_id=ticket.request_id,
-            cohort=ticket.cohort,
-            archive_sha256=ticket.active_archive_sha256,
-        )
-        if not isinstance(ticket.ticket_mac, str) or not hmac.compare_digest(
-            ticket.ticket_mac.encode("utf-8"), expected_mac.encode("ascii")
-        ):
-            raise CanaryTicketVerificationError("CanaryRoutingTicket HMAC verification failed.")
-
         if self._shield is not None and self._shield.is_kill_switch_active(ticket.tenant_id):
             raise CanarySentinelError(
                 f"Observation rejected from kill-switched tenant '{ticket.tenant_id}' (anti-poisoning)."
@@ -611,6 +679,14 @@ class RuntimeCanaryDriftSentinel:
         self._ensure_active_signing_key()
         rollback_triggered_reason: str | None = None
         audit_payload: dict[str, object] | None = None
+        expected_tuple = (
+            ticket.rollout_id,
+            ticket.stage_index,
+            ticket.tenant_id,
+            ticket.request_id,
+            ticket.cohort,
+            ticket.active_archive_sha256,
+        )
 
         with self._lock:
             now = self._monotonic_now_locked()
@@ -625,40 +701,32 @@ class RuntimeCanaryDriftSentinel:
             if self._rollout_id != ticket.rollout_id:
                 raise CanaryTicketVerificationError("Ticket rollout_id does not match active rollout.")
 
-            if self._state != RolloutState.ACTIVE_CANARY:
+            # Single-use anti-replay check across the entire rollout lifetime
+            issued_meta = self._rollout_issued_tickets.pop(ticket.ticket_id, None)
+            if issued_meta is None:
                 raise CanaryTicketVerificationError(
-                    f"Cannot record canary observations when rollout state is '{self._state.value}'."
+                    "CanaryRoutingTicket is unknown, already consumed (replay), or cancelled."
                 )
+            if issued_meta != expected_tuple:
+                raise CanaryTicketVerificationError("Ticket identity fields diverge from issued record.")
 
             cohort_map = (
                 self._pending_canary_tickets
                 if ticket.cohort == ReleaseCohort.CANARY
                 else self._pending_baseline_tickets
             )
-            pending = cohort_map.pop(ticket.ticket_id, None)
-            if pending is None:
-                raise CanaryTicketVerificationError(
-                    "CanaryRoutingTicket is unknown, already consumed (replay), or expired."
-                )
-            rem = self._pending_by_tenant.get(ticket.tenant_id, 0) - 1
-            if rem <= 0:
-                self._pending_by_tenant.pop(ticket.tenant_id, None)
-            else:
-                self._pending_by_tenant[ticket.tenant_id] = rem
+            popped_stage = cohort_map.pop(ticket.ticket_id, None)
+            if popped_stage is not None:
+                rem = self._pending_by_tenant.get(ticket.tenant_id, 0) - 1
+                if rem <= 0:
+                    self._pending_by_tenant.pop(ticket.tenant_id, None)
+                else:
+                    self._pending_by_tenant[ticket.tenant_id] = rem
 
-            p_rollout, p_stage, p_tenant, p_req, p_cohort, p_sha = pending
-            if (
-                p_rollout != ticket.rollout_id
-                or p_stage != self._stage_index
-                or p_stage != ticket.stage_index
-                or p_tenant != ticket.tenant_id
-                or p_req != ticket.request_id
-                or p_cohort != ticket.cohort
-                or p_sha != ticket.active_archive_sha256
-            ):
-                raise CanaryTicketVerificationError(
-                    "Ticket stage or identity fields do not match current active stage."
-                )
+            # If a concurrent sibling thread ALREADY rolled back or promoted/advanced the stage while this
+            # authentic request was executing, complete gracefully once without crashing the healthy caller!
+            if self._state != RolloutState.ACTIVE_CANARY or ticket.stage_index != self._stage_index:
+                return self._build_snapshot_locked()
 
             sample = _ObservationSample(
                 cost_micros=cost_micros,
@@ -760,7 +828,12 @@ class RuntimeCanaryDriftSentinel:
         if c_count == 0:
             return None
 
-        sanitized_note = sanitize_telemetry_text(anomaly_detail, max_chars=96) if anomaly_detail else ""
+        secrets_snap = tuple(self._extra_secrets)
+        sanitized_note = (
+            sanitize_telemetry_text(anomaly_detail, extra_secrets=secrets_snap, max_chars=96)
+            if anomaly_detail
+            else ""
+        )
         suffix = f" ({sanitized_note})" if sanitized_note else ""
 
         # 1. Zero-tolerance hard runtime invariant breach on CANARY -> instant 1-sample rollback

@@ -1,0 +1,642 @@
+"""Unified Phase 1–10 Sovereign North Star Swarm Orchestrator.
+
+Composes every build-time and run-time Zero-Trust layer across Phases 1–10 into
+a single unbypassable control plane:
+1. Atomic 7-Subsystem Secret Synchronization (`register_runtime_secret`):
+   propagates sensitive runtime credentials simultaneously across
+   `UntrustedOutputFirewall`, `DeterministicForensicReplayer`,
+   `HumanEscalationGate`, `OfflineIncidentTriager`,
+   `CounterexampleImmunitySynthesizer`, `LiveShadowInvariantVerifier`, and
+   `RuntimeCanaryDriftSentinel` — eliminating secret-redaction drift.
+2. Pre-Handler Admission Before Atomic `HumanApprovalReceipt` Consumption &
+   Sub-Swarm Carved Budget Enforcement:
+   - Validates `session_id`, `request_id`, `resource_id`, active signing key,
+     capability token, tool scope, canary honey-tokens, firewall argument
+     schema, and `AttenuatedDelegationAuthority` carved sub-swarm budgets
+     *before* executing.
+   - Pre-checks `HumanApprovalReceipt` (`consume_once=False`, binding
+     `expected_requesting_subject`) upfront, and atomically consumes it
+     (`consume_once=True`) inside Layer 6 right before the tool handler runs —
+     so transient pre-handler budget/loop/ticket rejections NEVER burn a valid
+     human dual-control receipt!
+3. Exact Handler-Started Canary Telemetry + Live Shadow Postcondition Proof:
+   distinguishes pre-handler admission rejections (`cancel_unrecorded_ticket`,
+   preventing zero-cost `session_id=""` canary rollback DoS) from genuine
+   handler crashes (including inner `RunawayLoopError`/`BudgetExceededError`,
+   eliminating canary survivorship bias), and proves postconditions/bleed/shadow
+   equivalence via `LiveShadowInvariantVerifier`.
+"""
+
+from __future__ import annotations
+
+from collections import deque
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+import json
+import re
+import secrets
+import threading
+import time
+from typing import Callable
+
+from src.guards.wallet_shield import (
+    KillSwitchTrippedError,
+    ShieldConfig,
+    WalletShield,
+)
+from src.resilience.canary_drift_sentinel import (
+    CanaryDriftPolicy,
+    CanaryRoutingTicket,
+    CanarySentinelError,
+    ReleaseCohort,
+    RolloutDecisionSnapshot,
+    RuntimeCanaryDriftSentinel,
+)
+from src.resilience.containment import ContainmentConfig, SelfHealingCoordinator
+from src.resilience.immunity_synthesizer import (
+    CounterexampleImmunitySynthesizer,
+    ImmunityPatchContract,
+)
+from src.resilience.offline_triage import OfflineIncidentTriager
+from src.runtime.secure_gateway import (
+    GatewayExecutionResult,
+    RegisteredToolBinding,
+    ZeroTrustExecutionGateway,
+)
+from src.runtime.shadow_verifier import (
+    LiveShadowInvariantVerifier,
+    ShadowInvariantSpec,
+    ShadowVerifiedResult,
+)
+from src.runtime.swarm_consensus import (
+    AttenuatedDelegationAuthority,
+    VerificationQuorumGate,
+)
+from src.security.agent_identity import AgentIdentityBroker
+from src.security.ai_firewall import UntrustedOutputFirewall
+from src.security.crypto_agility import (
+    CryptoAgileKeyRing,
+    KeyLifecycleError,
+    KeyState,
+)
+from src.security.egress_broker import ZeroTrustEgressBroker
+from src.security.federated_handshake import (
+    FederatedSwarmTrustBroker,
+    VerifiedFederatedIngress,
+)
+from src.security.human_approval_gate import (
+    BlastRadiusTier,
+    HumanEscalationGate,
+    HumanReceiptVerificationError,
+)
+from src.security.memory_guard import MemoryTrustTier, ZeroTrustMemoryGuard
+from src.security.policy import AuthorizationError, PolicyEngine
+from src.security.release_attester import HermeticReleaseBundleAttester
+from src.telemetry.audit_chain import CanaryTripwireRegistry, TamperEvidentAuditLog
+from src.telemetry.forensic_replay import (
+    DeterministicForensicReplayer,
+    ForensicTimelineReport,
+)
+
+
+_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
+
+
+def _validate_clean_nonempty_str(value: object, label: str, *, max_len: int = 128) -> str:
+    if not isinstance(value, str) or not value or len(value) > max_len:
+        raise ValueError(f"{label} must be a non-empty string <= {max_len} chars.")
+    if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in value):
+        raise ValueError(f"{label} cannot contain ASCII control characters.")
+    try:
+        value.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise ValueError(f"{label} contains invalid UTF-8 surrogates.") from exc
+    return value
+
+
+@dataclass(frozen=True)
+class GovernedToolRegistration:
+    """Binds a gateway tool handler to its BlastRadiusTier and ShadowInvariantSpec."""
+
+    binding: RegisteredToolBinding
+    blast_radius_tier: BlastRadiusTier
+    shadow_spec: ShadowInvariantSpec
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.binding, RegisteredToolBinding):
+            raise TypeError("binding must be a RegisteredToolBinding.")
+        if not isinstance(self.blast_radius_tier, BlastRadiusTier):
+            raise TypeError("blast_radius_tier must be a BlastRadiusTier.")
+        if not isinstance(self.shadow_spec, ShadowInvariantSpec):
+            raise TypeError("shadow_spec must be a ShadowInvariantSpec.")
+        if self.binding.spec.name != self.shadow_spec.tool_name:
+            raise ValueError("binding.spec.name must match shadow_spec.tool_name.")
+        if (
+            self.blast_radius_tier == BlastRadiusTier.CRITICAL_IRREVERSIBLE
+            and self.shadow_spec.allow_degraded_fallback
+        ):
+            raise ValueError(
+                "CRITICAL_IRREVERSIBLE tools must set shadow_spec.allow_degraded_fallback=False."
+            )
+
+
+@dataclass(frozen=True)
+class SovereignExecutionOutcome:
+    """End-to-end cryptographically proven execution outcome across Phases 1–10."""
+
+    tool_name: str
+    tenant_id: str
+    actor_subject: str
+    blast_radius_tier: BlastRadiusTier
+    routed_cohort: ReleaseCohort | None
+    routed_release_version: str | None
+    frozen_output: Mapping[str, object]
+    charged_cost_micros: int
+    gateway_result: GatewayExecutionResult
+    shadow_result: ShadowVerifiedResult
+    verified_gateway_receipt: Mapping[str, object]
+    verified_shadow_proof: Mapping[str, object]
+    canary_snapshot: RolloutDecisionSnapshot | None
+
+
+class _ExecutionInvocationContext(threading.local):
+    def __init__(self) -> None:
+        super().__init__()
+        self.active_frame: dict[str, object] | None = None
+
+
+class SovereignSwarmOrchestrator:
+    """Unified Phase 1–10 Zero-Trust Sovereign Swarm Runtime."""
+
+    MAX_COLLECTED_RECEIPTS = 4_096
+
+    def __init__(
+        self,
+        *,
+        local_federation_domain: str,
+        local_proof_bundle_sha256: str,
+        local_invariant_count: int,
+        local_redteam_suite_count: int,
+        policy_secret: bytes,
+        keyring_secret_512: bytes,
+        audit_secret: bytes,
+        agent_identity_secret_512: bytes,
+        human_root_secret_512: bytes,
+        dns_resolver: Callable[[str, int], Sequence[str]],
+        clock: Callable[[], float] = time.time,
+        per_tenant_budget_micros: int = 100_000,
+        global_budget_micros: int = 500_000,
+        canary_policy: CanaryDriftPolicy | None = None,
+        canary_routing_secret: bytes | None = None,
+        min_human_review_dwell_seconds: float = 2.0,
+    ) -> None:
+        if not callable(dns_resolver):
+            raise TypeError("dns_resolver must be callable.")
+        if not callable(clock):
+            raise TypeError("clock must be callable.")
+
+        self.clock = clock
+        self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
+        self.keyring.add_key(
+            kid="sovereign-root-k1",
+            key_material=keyring_secret_512,
+            algorithm="HMAC-SHA512",
+            make_active=True,
+        )
+
+        self.policy = PolicyEngine(signing_key=policy_secret, clock=clock)
+        self.shield = WalletShield(
+            ShieldConfig(
+                tenant_budget_micros=per_tenant_budget_micros,
+                global_budget_micros=global_budget_micros,
+                window_seconds=60.0,
+                max_in_flight_per_tenant=16,
+            ),
+            clock=clock,
+        )
+        self.audit = TamperEvidentAuditLog(integrity_key=audit_secret, clock=clock)
+        self.canaries = CanaryTripwireRegistry(
+            audit_log=self.audit,
+            wallet_shield=self.shield,
+            policy_engine=self.policy,
+        )
+        self.canaries.register_canary("secret/sovereign-root-hsm-seed", "Decoy Sovereign HSM Seed")
+
+        self.containment = SelfHealingCoordinator(
+            ContainmentConfig(
+                component_name="sovereign-swarm-kernel",
+                failure_threshold=3,
+                window_seconds=60.0,
+                cooldown_seconds=15.0,
+                recovery_success_threshold=2,
+                tenant_anomaly_threshold=4,
+            ),
+            audit_log=self.audit,
+            wallet_shield=self.shield,
+            clock=clock,
+        )
+        self.firewall = UntrustedOutputFirewall()
+        self.gateway = ZeroTrustExecutionGateway(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            firewall=self.firewall,
+            audit_log=self.audit,
+            canary_registry=self.canaries,
+            containment=self.containment,
+            keyring=self.keyring,
+        )
+        self.delegation = AttenuatedDelegationAuthority(
+            policy_engine=self.policy,
+            clock=clock,
+        )
+        self.memory = ZeroTrustMemoryGuard(
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
+        self.egress = ZeroTrustEgressBroker(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            firewall=self.firewall,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            dns_resolver=dns_resolver,
+            clock=clock,
+        )
+        self.identity_broker = AgentIdentityBroker(
+            root_secret=agent_identity_secret_512,
+            clock=clock,
+        )
+        self.quorum_gate = VerificationQuorumGate(
+            keyring=self.keyring,
+            audit_log=self.audit,
+        )
+        self.human_gate = HumanEscalationGate(
+            human_root_secret=human_root_secret_512,
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            clock=clock,
+            default_min_review_dwell_seconds=min_human_review_dwell_seconds,
+        )
+        self.release_attester = HermeticReleaseBundleAttester(
+            keyring=self.keyring,
+            quorum_gate=self.quorum_gate,
+            audit_log=self.audit,
+        )
+        self.federation = FederatedSwarmTrustBroker(
+            local_domain=local_federation_domain,
+            local_proof_bundle_sha256=local_proof_bundle_sha256,
+            local_invariant_count=local_invariant_count,
+            local_redteam_suite_count=local_redteam_suite_count,
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            firewall=self.firewall,
+            audit_log=self.audit,
+            memory_guard=self.memory,
+            clock=clock,
+        )
+        self.canary_sentinel = RuntimeCanaryDriftSentinel(
+            release_attester=self.release_attester,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            wallet_shield=self.shield,
+            containment=self.containment,
+            policy=canary_policy,
+            routing_secret=canary_routing_secret or secrets.token_bytes(32),
+            clock=clock,
+        )
+        self.forensics = DeterministicForensicReplayer(
+            audit_log=self.audit,
+            keyring=self.keyring,
+            low_and_slow_threshold=3,
+        )
+        self.triager = OfflineIncidentTriager(keyring=self.keyring)
+        self.immunity_synthesizer = CounterexampleImmunitySynthesizer(
+            keyring=self.keyring,
+            triager=self.triager,
+            forensic_replayer=self.forensics,
+            quorum_gate=self.quorum_gate,
+            audit_log=self.audit,
+        )
+        self.shadow_verifier = LiveShadowInvariantVerifier(
+            firewall=self.firewall,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            wallet_shield=self.shield,
+            containment=self.containment,
+            require_registered_contract=True,
+        )
+
+        self._lock = threading.Lock()
+        self._tls = _ExecutionInvocationContext()
+        self._governed_tools: dict[str, GovernedToolRegistration] = {}
+        self._collected_gateway_receipts: deque[tuple[int, str]] = deque(maxlen=self.MAX_COLLECTED_RECEIPTS)
+
+    def _ensure_active_signing_key(self) -> None:
+        active_kid = self.keyring.active_kid
+        if active_kid is None or self.keyring.key_state(active_kid) != KeyState.ACTIVE:
+            raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
+
+    def register_runtime_secret(self, secret_value: str) -> None:
+        """Atomically register a sensitive runtime secret across ALL 7 redacting/blocking engines."""
+        self.firewall.register_sensitive_value(secret_value)
+        self.forensics.register_sensitive_value(secret_value)
+        self.human_gate.register_sensitive_value(secret_value)
+        self.triager.register_sensitive_value(secret_value)
+        self.immunity_synthesizer.register_sensitive_value(secret_value)
+        self.shadow_verifier.register_sensitive_value(secret_value)
+        self.canary_sentinel.register_sensitive_value(secret_value)
+
+    def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
+        """Wrap handler for Layer-6 atomic human-receipt consumption & handler-start tracking, then register."""
+        if not isinstance(registration, GovernedToolRegistration):
+            raise TypeError("registration must be a GovernedToolRegistration.")
+
+        orig_handler = registration.binding.handler
+        orig_fallback = registration.binding.fallback_handler
+        tool_name = registration.binding.spec.name
+        tier = registration.blast_radius_tier
+
+        def _wrapped_handler(args: Mapping[str, object], tenant_id: str) -> tuple[object, int]:
+            frame = self._tls.active_frame
+            if self.human_gate.requires_human_escalation(tier):
+                if frame is None or not frame.get("human_receipt_verified_precheck"):
+                    raise HumanReceiptVerificationError(
+                        f"Direct unmediated invocation of '{tool_name}' ({tier.value}) blocked!"
+                    )
+                if not frame.get("human_receipt_consumed"):
+                    # Atomically consume single-use HumanApprovalReceipt AFTER all pre-handler admission gates passed!
+                    self.human_gate.verify_human_approval_receipt(
+                        sealed_receipt=str(frame["sealed_human_receipt"]),
+                        expected_tenant_id=tenant_id,
+                        expected_action_name=tool_name,
+                        expected_action_payload=args,
+                        min_blast_radius_tier=tier,
+                        expected_requesting_subject=str(frame["caller_subject"]),
+                        consume_once=True,
+                    )
+                    frame["human_receipt_consumed"] = True
+            if frame is not None:
+                frame["handler_started"] = True
+            return orig_handler(args, tenant_id)
+
+        wrapped_binding = RegisteredToolBinding(
+            spec=registration.binding.spec,
+            required_scope=registration.binding.required_scope,
+            max_cost_micros=registration.binding.max_cost_micros,
+            handler=_wrapped_handler,
+            fallback_handler=orig_fallback,
+        )
+        wrapped_reg = GovernedToolRegistration(
+            binding=wrapped_binding,
+            blast_radius_tier=registration.blast_radius_tier,
+            shadow_spec=registration.shadow_spec,
+        )
+        self.gateway.register_tool_binding(wrapped_binding)
+        self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
+        with self._lock:
+            self._governed_tools[tool_name] = wrapped_reg
+
+    def execute_governed_tool(
+        self,
+        *,
+        capability_token: str,
+        expected_tenant_id: str,
+        session_id: str,
+        request_id: str,
+        tool_name: str,
+        arguments: Mapping[str, object],
+        sealed_human_receipt: str | None = None,
+        resource_id: str | None = None,
+        observed_latency_ms: int = 10,
+    ) -> SovereignExecutionOutcome:
+        """Execute a governed tool with human step-up, sub-swarm budget, canary routing, gateway & shadow proof."""
+        _validate_clean_nonempty_str(expected_tenant_id, "expected_tenant_id", max_len=128)
+        _validate_clean_nonempty_str(session_id, "session_id", max_len=128)
+        if not isinstance(request_id, str) or not _ID_RE.match(request_id):
+            raise ValueError("request_id must match ^[A-Za-z0-9._:-]{1,64}$.")
+        if resource_id is not None:
+            _validate_clean_nonempty_str(resource_id, "resource_id", max_len=128)
+        if not isinstance(tool_name, str) or not tool_name:
+            raise ValueError("tool_name must be a non-empty string.")
+        if not isinstance(arguments, Mapping):
+            raise TypeError("arguments must be a mapping.")
+        if not isinstance(observed_latency_ms, int) or isinstance(observed_latency_ms, bool) or observed_latency_ms < 0:
+            raise ValueError("observed_latency_ms must be a non-negative integer.")
+
+        self._ensure_active_signing_key()
+
+        # 1. Authenticate caller capability & tenant FIRST (zero unauthenticated tool/receipt/canary oracle!)
+        caller_claims = self.policy.authorize(
+            token=capability_token,
+            expected_tenant_id=expected_tenant_id,
+            required_scope="gateway:invoke",
+        )
+        if self.shield.is_kill_switch_active(caller_claims.tenant_id):
+            raise KillSwitchTrippedError(f"Emergency kill-switch active for tenant '{caller_claims.tenant_id}'.")
+
+        # 2. Check canary honey-token tripwire BEFORE touching tool table, human receipts, or canary tickets
+        if resource_id is not None:
+            self.canaries.check_resource_access(
+                resource_id=resource_id,
+                tenant_id=caller_claims.tenant_id,
+                actor=caller_claims.subject,
+                token_id=caller_claims.token_id,
+            )
+
+        with self._lock:
+            reg = self._governed_tools.get(tool_name)
+        if reg is None:
+            raise AuthorizationError(f"Tool '{tool_name}' is not registered on SovereignSwarmOrchestrator.")
+
+        # 3. Verify caller holds the specific tool scope BEFORE validating arguments or touching human receipts
+        if reg.binding.required_scope not in caller_claims.scopes:
+            raise AuthorizationError(
+                f"Caller token lacks required tool scope '{reg.binding.required_scope}' for '{tool_name}'."
+            )
+
+        # 4. Pre-validate tool JSON against UntrustedOutputFirewall
+        raw_tool_json = json.dumps(
+            {"arguments": dict(arguments), "tool": tool_name},
+            separators=(",", ":"),
+            sort_keys=True,
+            allow_nan=False,
+        )
+        validated_call = self.firewall.validate_tool_call_json(raw_tool_json)
+
+        # 5. Non-destructive pre-check (`consume_once=False`) of HumanApprovalReceipt + subject binding!
+        needs_human = self.human_gate.requires_human_escalation(reg.blast_radius_tier)
+        if needs_human:
+            if not isinstance(sealed_human_receipt, str) or not sealed_human_receipt:
+                raise HumanReceiptVerificationError(
+                    f"Tool '{tool_name}' ({reg.blast_radius_tier.value}) requires a valid HumanApprovalReceipt."
+                )
+            self.human_gate.verify_human_approval_receipt(
+                sealed_receipt=sealed_human_receipt,
+                expected_tenant_id=caller_claims.tenant_id,
+                expected_action_name=tool_name,
+                expected_action_payload=validated_call.arguments,
+                min_blast_radius_tier=reg.blast_radius_tier,
+                expected_requesting_subject=caller_claims.subject,
+                consume_once=False,
+            )
+
+        # 6. Enforce AttenuatedDelegationAuthority carved sub-swarm budget & ancestor lineage when delegated!
+        if self.delegation.is_delegated_token(caller_claims.token_id):
+            total_max_cost = reg.binding.max_cost_micros + reg.shadow_spec.shadow_cost_micros
+            self.delegation.consume_grant_budget(
+                token=capability_token,
+                expected_tenant_id=caller_claims.tenant_id,
+                required_scope=reg.binding.required_scope,
+                cost_micros=total_max_cost,
+            )
+
+        # 7. Acquire CanaryRoutingTicket when an ACTIVE_CANARY rollout is running
+        canary_ticket: CanaryRoutingTicket | None = None
+        if self.canary_sentinel.has_active_canary_rollout:
+            canary_ticket = self.canary_sentinel.route_request(
+                tenant_id=caller_claims.tenant_id,
+                request_id=request_id,
+            )
+
+        # 8. Execute through 7-layer ZeroTrustExecutionGateway with Layer-6 atomic human receipt consumption
+        frame: dict[str, object] = {
+            "caller_subject": caller_claims.subject,
+            "handler_started": False,
+            "human_receipt_consumed": False,
+            "human_receipt_verified_precheck": needs_human,
+            "sealed_human_receipt": sealed_human_receipt,
+        }
+        prev_frame = getattr(self._tls, "active_frame", None)
+        self._tls.active_frame = frame
+        try:
+            gw_result = self.gateway.execute_tool_call(
+                token=capability_token,
+                expected_tenant_id=caller_claims.tenant_id,
+                session_id=session_id,
+                raw_tool_call_json=raw_tool_json,
+                resource_id=resource_id,
+            )
+        except Exception as exc:
+            if canary_ticket is not None:
+                if bool(frame.get("handler_started")):
+                    # Genuine handler crash (including inner RunawayLoopError/BudgetExceededError) -> record failure!
+                    try:
+                        self.canary_sentinel.record_observation(
+                            ticket=canary_ticket,
+                            cost_micros=0,
+                            latency_ms=observed_latency_ms,
+                            failed_or_blocked=True,
+                            invariant_violation=False,
+                            anomaly_detail=f"HandlerRuntimeError:{type(exc).__name__}",
+                        )
+                    except CanarySentinelError:
+                        pass
+                else:
+                    # Pre-handler admission rejection -> cancel ticket cleanly without poisoning canary error rates!
+                    try:
+                        self.canary_sentinel.cancel_unrecorded_ticket(canary_ticket)
+                    except CanarySentinelError:
+                        pass
+            raise
+        finally:
+            self._tls.active_frame = prev_frame
+
+        # 9. Prove runtime postconditions, cross-tenant bleed & shadow equivalence via LiveShadowInvariantVerifier
+        shadow_res = self.shadow_verifier.verify_execution_output(
+            tool_name=tool_name,
+            expected_tenant_id=caller_claims.tenant_id,
+            actor_subject=caller_claims.subject,
+            validated_inputs=validated_call.arguments,
+            raw_output=gw_result.output,
+            gateway_audit_seq=gw_result.audit_seq,
+            degraded_fallback_used=gw_result.degraded_fallback_used,
+            observed_cost_micros=gw_result.charged_cost_micros,
+            observed_latency_ms=observed_latency_ms,
+            canary_sentinel=self.canary_sentinel if canary_ticket is not None else None,
+            canary_ticket=canary_ticket,
+        )
+
+        # 10. Verify & consume single-use gateway receipt and input/fallback-bound shadow proof receipt
+        verified_gw_doc = self.gateway.verify_execution_receipt(
+            sealed_receipt=gw_result.sealed_receipt,
+            expected_tenant_id=caller_claims.tenant_id,
+            expected_tool_name=tool_name,
+            expected_arguments=validated_call.arguments,
+            consume_once=True,
+        )
+        verified_sh_doc = self.shadow_verifier.verify_shadow_proof(
+            sealed_shadow_proof=shadow_res.sealed_shadow_proof,
+            expected_tenant_id=caller_claims.tenant_id,
+            expected_tool_name=tool_name,
+            expected_output_sha256=shadow_res.output_sha256,
+            expected_inputs=validated_call.arguments,
+            expected_gateway_audit_seq=gw_result.audit_seq,
+            allow_degraded_fallback=reg.shadow_spec.allow_degraded_fallback,
+            consume_once=True,
+        )
+
+        with self._lock:
+            self._collected_gateway_receipts.append((gw_result.audit_seq, gw_result.sealed_receipt))
+
+        return SovereignExecutionOutcome(
+            tool_name=tool_name,
+            tenant_id=caller_claims.tenant_id,
+            actor_subject=caller_claims.subject,
+            blast_radius_tier=reg.blast_radius_tier,
+            routed_cohort=canary_ticket.cohort if canary_ticket is not None else None,
+            routed_release_version=canary_ticket.active_release_version if canary_ticket is not None else None,
+            frozen_output=shadow_res.frozen_output,
+            charged_cost_micros=gw_result.charged_cost_micros + shadow_res.shadow_cost_charged_micros,
+            gateway_result=gw_result,
+            shadow_result=shadow_res,
+            verified_gateway_receipt=verified_gw_doc,
+            verified_shadow_proof=verified_sh_doc,
+            canary_snapshot=shadow_res.canary_snapshot,
+        )
+
+    def ingest_federated_partner_envelope(
+        self,
+        *,
+        envelope: str,
+        expected_tenant_id: str,
+        expected_scope: str,
+        quarantine_ttl_seconds: int = 300,
+    ) -> VerifiedFederatedIngress:
+        """Verify inbound cross-org/MCP `fed1` envelope and quarantine in `UNTRUSTED_EXTERNAL` memory."""
+        ingress = self.federation.verify_inbound_federation_envelope(
+            envelope=envelope,
+            expected_tenant_id=expected_tenant_id,
+            expected_scope=expected_scope,
+            quarantine_ttl_seconds=quarantine_ttl_seconds,
+        )
+        assert ingress.trust_tier == MemoryTrustTier.UNTRUSTED_EXTERNAL
+        return ingress
+
+    def run_forensic_audit(self, *, up_to_seq: int | None = None) -> ForensicTimelineReport:
+        """Run read-only causal forensic replay cross-verifying all collected gateway receipts."""
+        with self._lock:
+            if up_to_seq is None:
+                receipts = tuple(r for _, r in self._collected_gateway_receipts)
+            else:
+                receipts = tuple(r for seq, r in self._collected_gateway_receipts if seq <= up_to_seq)
+        return self.forensics.replay_timeline(up_to_seq=up_to_seq, sealed_receipts=receipts)
+
+    def synthesize_post_incident_immunity(self) -> ImmunityPatchContract:
+        """Compile verified containment incidents + forensic anomalies into an `OFFLINE_STAGING_ONLY` contract."""
+        forensic_report = self.run_forensic_audit()
+        incidents = self.containment.incidents()
+        sealed_triage = (
+            self.triager.build_sealed_triage_bundle(incidents=incidents, audit_log=self.audit)
+            if incidents
+            else None
+        )
+        return self.immunity_synthesizer.synthesize_counterexample_contract(
+            sealed_triage_bundle=sealed_triage,
+            sealed_forensic_report=forensic_report.sealed_report,
+            target_environment="OFFLINE_STAGING_ONLY",
+        )

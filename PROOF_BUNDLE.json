@@ -1,12 +1,14 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-9 (North Star 1.0 + North Star 2.0) Zero-Trust Multi-Agent Swarm Architecture: FederatedSwarmTrustBroker (directional HKDF-SHA512 cross-org/MCP handshakes, remote Proof-Bundle posture pinning, per-peer anti-replay, prompt-worm auto-revocation, and deep Biba UNTRUSTED_EXTERNAL quarantine), RuntimeCanaryDriftSentinel (SemVer 2.0.0 §11 anti-downgrade, quota-guarded single-use routing tickets, Winsorized exact integer sum drift detection, stage-local window isolation, and 0ms atomic rollback), CounterexampleImmunitySynthesizer (split-brain-proof triage/forensic lineage checks, AST-whitelisted regression synthesis, and live-executed 3-role BFT immunity closure), HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 8 deterministic CI gates.",
+    "summary": "Complete Phase 1-10 (North Star 1.0 + North Star 2.0 Sovereign Capstone) Zero-Trust Multi-Agent Swarm Architecture: SovereignSwarmOrchestrator (7-subsystem secret sync, Layer-6 atomic human receipt consumption, sub-swarm budget attenuation, handler-started canary classification, and closed-loop post-incident immunity), LiveShadowInvariantVerifier (alias-normalized cross-tenant bleed, multi-chunk secret/prompt-worm interception, dual-execution shadow equivalence, automatic canary rollback, and single-use shadow proofs), FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 9 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
       "src/runtime/reference_swarm_app.py",
       "src/runtime/secure_gateway.py",
+      "src/runtime/shadow_verifier.py",
+      "src/runtime/sovereign_swarm_orchestrator.py",
       "src/runtime/swarm_consensus.py",
       "src/security/agent_identity.py",
       "src/security/egress_broker.py",
@@ -31,6 +33,7 @@
       "scripts/run_chaos_drift_hunt.py",
       "scripts/export_proof_cockpit.py",
       "scripts/verify_release_quorum.py",
+      "scripts/verify_sovereign_capstone.py",
       "scripts/run_reference_swarm_demo.py",
       "scripts/run_north_star_v2_demo.py",
       "scripts/scaffold_verifiable_project.py"
@@ -177,6 +180,20 @@
         "tests/test_phase9_invariants.py::TestCounterexampleImmunitySynthesizerInvariants.test_ast_clean_injection_proof_synthesis_and_end_to_end_bft_closure",
         "tests/test_phase9_invariants.py::TestNorthStarV2EndToEndDemoInvariants.test_north_star_v2_self_test_and_cli_contract"
       ]
+    },
+    {
+      "id": "INV-SHADOW-SOVEREIGN-15",
+      "statement": "LiveShadowInvariantVerifier, SovereignSwarmOrchestrator, and verify_sovereign_capstone enforce runtime postcondition & shadow-reference equivalence, alias-normalized cross-tenant output bleed & multi-chunk secret/worm blocking, Layer-6 atomic human step-up consumption, sub-swarm budget attenuation, 0ms shadow-triggered canary rollback, and direct forensic counterexample synthesis.",
+      "verified_by_tests": [
+        "tests/test_phase10_invariants.py::TestLiveShadowInvariantVerifierInvariants.test_fail_closed_unregistered_contract_and_deep_immutable_output_freezing",
+        "tests/test_phase10_invariants.py::TestLiveShadowInvariantVerifierInvariants.test_nested_cross_tenant_bleed_secret_leak_and_indirect_prompt_poisoning_interception",
+        "tests/test_phase10_invariants.py::TestLiveShadowInvariantVerifierInvariants.test_fault_isolated_postconditions_dual_execution_shadow_equivalence_and_fallback_rules",
+        "tests/test_phase10_invariants.py::TestLiveShadowInvariantVerifierInvariants.test_single_use_shadow_proof_receipt_binding_and_input_fallback_checks",
+        "tests/test_phase10_invariants.py::TestCanarySentinelTicketLifecycleExtensionsInvariants.test_has_active_canary_rollout_and_cancel_unrecorded_ticket_quota_restoration",
+        "tests/test_phase10_invariants.py::TestSovereignSwarmOrchestratorInvariants.test_execute_governed_tool_fail_closed_ordering_and_human_receipt_subject_binding",
+        "tests/test_phase10_invariants.py::TestSovereignSwarmOrchestratorInvariants.test_federated_biba_quarantine_forensic_accounting_and_post_incident_immunity",
+        "tests/test_phase10_invariants.py::TestVerifySovereignCapstoneCliInvariants.test_sovereign_capstone_self_test_gate_enforcement_and_cli_exit_codes"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -301,6 +318,19 @@
         "tests/test_phase9_redteam.py::RedTeamImmunitySynthesizerAndDemoTests.test_exploit_split_brain_ledger_splicing_at_unequal_seqs_rejected",
         "tests/test_phase9_redteam.py::RedTeamImmunitySynthesizerAndDemoTests.test_exploit_forged_sealed_contract_with_malicious_ast_blocked_before_disk_write",
         "tests/test_phase9_redteam.py::RedTeamImmunitySynthesizerAndDemoTests.test_exploit_north_star_v2_demo_blocks_poisoned_or_symlinked_template_root"
+      ]
+    },
+    {
+      "attack_vector": "Stale/forged canary ticket suppressing SHADOW_INVARIANT_VIOLATION_BLOCKED audit, tenantId/tid cross-tenant bleed aliases, MappingProxyType nested shadow_reference_fn crash & NaN/empty reference bypass, multi-chunk split output secret/worm evasion, shadow_cost_micros budget exhaustion rolling back healthy canary, pre-handler budget burn of 2-human receipts, bypassed sub-swarm carved budgets, session_id='' zero-cost canary rollback DoS vs handler RunawayLoopError survivorship bias, concurrent sibling rollback crashes, and 7-engine secret-redaction drift",
+      "mitigation": "Unconditional audit/containment before fault-isolated record_observation, normalized *tenantid/tid bleed checks, recursive _thaw_for_json + non-empty validated shadow references, key-free space/concat multi-chunk output scanning, CircuitTrippedError ticket cancellation, Layer-6 atomic human receipt consumption, is_delegated_token budget enforcement, handler_started canary failure tracking, _rollout_issued_tickets graceful sibling completion, and 7-engine secret propagation + Phase 8-10 forensic anomaly tracking.",
+      "verified_by_tests": [
+        "tests/test_phase10_redteam.py::RedTeamLiveShadowVerifierTests.test_exploit_forged_canary_ticket_cannot_suppress_shadow_violation_audit_or_mask_exception",
+        "tests/test_phase10_redteam.py::RedTeamLiveShadowVerifierTests.test_exploit_multichunk_secret_split_interleaved_worm_and_nan_empty_shadow_ref_blocked",
+        "tests/test_phase10_redteam.py::RedTeamLiveShadowVerifierTests.test_exploit_shadow_cost_budget_exhaustion_does_not_rollback_healthy_canary",
+        "tests/test_phase10_redteam.py::RedTeamSovereignOrchestratorTests.test_exploit_prehandler_budget_failure_never_burns_2human_critical_receipt",
+        "tests/test_phase10_redteam.py::RedTeamSovereignOrchestratorTests.test_exploit_subswarm_delegated_budget_enforced_and_zero_cost_session_dos_vs_handler_loop_crash",
+        "tests/test_phase10_redteam.py::RedTeamSovereignOrchestratorTests.test_exploit_concurrent_canary_rollback_never_crashes_healthy_inflight_sibling_and_7subsystem_redaction",
+        "tests/test_phase10_redteam.py::RedTeamSovereignOrchestratorTests.test_exploit_verify_sovereign_capstone_rejects_poisoned_or_symlinked_template_root"
       ]
     }
   ],
