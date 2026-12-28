@@ -40,5 +40,8 @@ jobs:
       - name: Run commit-zero verifiable project scaffolder gate
         run: python3 scripts/scaffold_verifiable_project.py --self-test
 
+      - name: Run North Star 2.0 federated, canary-drift & immunity-loop gate
+        run: python3 scripts/run_north_star_v2_demo.py --self-test
+
       - name: Run Invariant Verifier & Adversarial Red-Team suites
         run: python3 -m unittest discover -s tests -v

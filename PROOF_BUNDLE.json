@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-8 Zero-Trust Multi-Agent Swarm Architecture: HumanEscalationGate (anti-rubber-stamp dwell-time & comprehension-phrase dual-human control with isolated HKDF subkeys), HermeticReleaseBundleAttester (BFT-quorum-bound deterministic PAX tar bundling & authenticate-before-parse tar-slip-proof verifier), scaffold_verifiable_project (commit-zero verifiable repository scaffolder), VerifiableReferenceSwarmApp & run_reference_swarm_demo, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate & verify_release_quorum, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, XSS-hardened Proof Cockpit exporter, and deterministic AST/Supply-Chain/Proof-Bundle/Drift-Hunt/Release-Quorum CI gates.",
+    "summary": "Complete Phase 1-9 (North Star 1.0 + North Star 2.0) Zero-Trust Multi-Agent Swarm Architecture: FederatedSwarmTrustBroker (directional HKDF-SHA512 cross-org/MCP handshakes, remote Proof-Bundle posture pinning, per-peer anti-replay, prompt-worm auto-revocation, and deep Biba UNTRUSTED_EXTERNAL quarantine), RuntimeCanaryDriftSentinel (SemVer 2.0.0 §11 anti-downgrade, quota-guarded single-use routing tickets, Winsorized exact integer sum drift detection, stage-local window isolation, and 0ms atomic rollback), CounterexampleImmunitySynthesizer (split-brain-proof triage/forensic lineage checks, AST-whitelisted regression synthesis, and live-executed 3-role BFT immunity closure), HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 8 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
@@ -10,6 +10,7 @@
       "src/runtime/swarm_consensus.py",
       "src/security/agent_identity.py",
       "src/security/egress_broker.py",
+      "src/security/federated_handshake.py",
       "src/security/human_approval_gate.py",
       "src/security/memory_guard.py",
       "src/security/policy.py",
@@ -19,7 +20,9 @@
       "src/security/release_attester.py",
       "src/telemetry/audit_chain.py",
       "src/telemetry/forensic_replay.py",
+      "src/resilience/canary_drift_sentinel.py",
       "src/resilience/containment.py",
+      "src/resilience/immunity_synthesizer.py",
       "src/resilience/offline_triage.py",
       "src/resilience/chaos_fuzzer.py",
       "scripts/policy_gate.py",
@@ -29,6 +32,7 @@
       "scripts/export_proof_cockpit.py",
       "scripts/verify_release_quorum.py",
       "scripts/run_reference_swarm_demo.py",
+      "scripts/run_north_star_v2_demo.py",
       "scripts/scaffold_verifiable_project.py"
     ]
   },
@@ -156,6 +160,23 @@
         "tests/test_phase8_invariants.py::TestScaffoldVerifiableProjectInvariants.test_validates_project_slugs_and_rejects_symlinks_or_nonempty_targets",
         "tests/test_phase8_invariants.py::TestScaffoldVerifiableProjectInvariants.test_scaffolds_compliant_commit_zero_skeleton_and_verifies_all_gates_and_cli"
       ]
+    },
+    {
+      "id": "INV-FEDERATED-CANARY-IMMUNITY-14",
+      "statement": "FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, and run_north_star_v2_demo enforce directional HKDF-SHA512 cross-org trust & Biba UNTRUSTED_EXTERNAL quarantine, SemVer 2.0.0 §11 anti-downgrade & exact zero-float canary drift auto-rollback, and split-brain-proof AST-whitelisted offline counterexample immunity attested by 3-role BFT quorum.",
+      "verified_by_tests": [
+        "tests/test_phase9_invariants.py::TestFederatedSwarmTrustBrokerInvariants.test_directional_hkdf_domain_separation_and_reflection_rejection",
+        "tests/test_phase9_invariants.py::TestFederatedSwarmTrustBrokerInvariants.test_peer_key_rotation_grace_window_vs_immediate_revocation_and_manual_revoke",
+        "tests/test_phase9_invariants.py::TestFederatedSwarmTrustBrokerInvariants.test_authenticate_before_side_effects_posture_floors_clock_rollback_and_anti_replay",
+        "tests/test_phase9_invariants.py::TestFederatedSwarmTrustBrokerInvariants.test_outbound_exfil_block_long_domain_biba_quarantine_and_deep_immutability",
+        "tests/test_phase9_invariants.py::TestRuntimeCanaryDriftSentinelInvariants.test_hermetic_bundle_attestation_and_semver_anti_downgrade_ordering",
+        "tests/test_phase9_invariants.py::TestRuntimeCanaryDriftSentinelInvariants.test_deterministic_hmac_cohort_routing_single_use_tickets_and_killswitch_enforcement",
+        "tests/test_phase9_invariants.py::TestRuntimeCanaryDriftSentinelInvariants.test_zero_tolerance_invariant_breach_and_exact_integer_drift_auto_rollbacks",
+        "tests/test_phase9_invariants.py::TestRuntimeCanaryDriftSentinelInvariants.test_multi_stage_promotion_window_isolation_and_terminal_promoted_receipt",
+        "tests/test_phase9_invariants.py::TestCounterexampleImmunitySynthesizerInvariants.test_offline_staging_guard_empty_rejection_and_secret_redaction",
+        "tests/test_phase9_invariants.py::TestCounterexampleImmunitySynthesizerInvariants.test_ast_clean_injection_proof_synthesis_and_end_to_end_bft_closure",
+        "tests/test_phase9_invariants.py::TestNorthStarV2EndToEndDemoInvariants.test_north_star_v2_self_test_and_cli_contract"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -265,6 +286,22 @@
         "tests/test_phase8_redteam.py::RedTeamProjectScaffolderTests.test_exploit_scaffolded_drift_gate_misses_symlinked_subdirs_and_pycache_python_backdoors",
         "tests/test_phase8_redteam.py::RedTeamProjectScaffolderTests.test_exploit_scaffolder_allows_stdlib_shadow_package_names_outside_small_hardcoded_set"
       ]
+    },
+    {
+      "attack_vector": "109-char federated domain memory_key overflow & 48-char author collision, transient budget nonce burn, multi-chunk/hex prompt worms & inbound secret echo, replay-amplified peer auto-revocation & cross-peer nonce saturation, SemVer alpha.10->alpha.2 downgrade, route_request floodcanary ticket eviction, baseline outlier poisoning & Stage-1 window dilution, unequal-seq split-brain ledger splicing, key-compromised AST contract injection, and poisoned template_root demo bypass",
+      "mitigation": "SHA-256-suffixed <=45-char peer tags + per-peer in-flight nonce reservation before worm/policy checks + joined/hex worm & inbound secret scanning + deep MappingProxyType/tuple freezing, SemVer 2.0.0 §11 numeric dot comparison + per-tenant/cohort ticket caps + Winsorized exact sum cross-multiplication + stage-local windows, verify_checkpoint_lineage + strict AST node whitelist on contract open, and 4-gate pre-ceremony template_root enforcement.",
+      "verified_by_tests": [
+        "tests/test_phase9_redteam.py::RedTeamFederatedHandshakeTests.test_exploit_109_char_domain_memory_key_overflow_and_48_char_author_prefix_collision",
+        "tests/test_phase9_redteam.py::RedTeamFederatedHandshakeTests.test_exploit_transient_budget_exhaustion_does_not_burn_nonce_and_oversized_memory_fails_cleanly",
+        "tests/test_phase9_redteam.py::RedTeamFederatedHandshakeTests.test_exploit_split_array_hex_worm_secret_echo_replay_revoke_dos_and_nested_mutability",
+        "tests/test_phase9_redteam.py::RedTeamFederatedHandshakeTests.test_exploit_per_peer_nonce_cache_saturation_cannot_starve_other_peers",
+        "tests/test_phase9_redteam.py::RedTeamCanaryDriftSentinelTests.test_exploit_semver_prerelease_alpha10_to_alpha2_downgrade_blocked",
+        "tests/test_phase9_redteam.py::RedTeamCanaryDriftSentinelTests.test_exploit_route_request_flood_cannot_evict_inflight_canary_invariant_breach_ticket",
+        "tests/test_phase9_redteam.py::RedTeamCanaryDriftSentinelTests.test_exploit_baseline_outlier_poisoning_and_stage1_window_dilution_blocked",
+        "tests/test_phase9_redteam.py::RedTeamImmunitySynthesizerAndDemoTests.test_exploit_split_brain_ledger_splicing_at_unequal_seqs_rejected",
+        "tests/test_phase9_redteam.py::RedTeamImmunitySynthesizerAndDemoTests.test_exploit_forged_sealed_contract_with_malicious_ast_blocked_before_disk_write",
+        "tests/test_phase9_redteam.py::RedTeamImmunitySynthesizerAndDemoTests.test_exploit_north_star_v2_demo_blocks_poisoned_or_symlinked_template_root"
+      ]
     }
   ],
   "rollback_plan": {
@@ -274,6 +311,7 @@
       "authority.revoke_cascade(root_token_id)",
       "broker.rotate_epoch(invalidate_previous_epochs=True)",
       "human_gate.rotate_approver_epoch(invalidate_previous_epochs=True)",
+      "fed_broker.revoke_peer(peer_domain)",
       "git revert --no-edit HEAD"
     ]
   }
