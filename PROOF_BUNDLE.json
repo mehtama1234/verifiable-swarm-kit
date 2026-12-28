@@ -1,15 +1,19 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Core zero-trust budget circuit breakers, capability authorization, HMAC-SHA256 tamper-evident audit ledger, canary honey-token tripwires, single-flight self-healing containment coordinator, and deterministic AST/Proof-Bundle CI gates. All failures fail closed or shed deterministically without live code mutation.",
+    "summary": "Complete zero-trust AI-era defense stack: WalletShield micro-dollar circuit breakers, PolicyEngine short-TTL capabilities, UntrustedOutputFirewall (SSRF/exfiltration/JSON-DoS sandbox), CryptoAgileKeyRing (HKDF domain separation & anti-downgrade rotation), TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, ChaosCampaignRunner, and deterministic AST/Proof-Bundle/Drift-Hunt CI gates. All failures fail closed or shed deterministically.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
       "src/security/policy.py",
+      "src/security/ai_firewall.py",
+      "src/security/crypto_agility.py",
       "src/telemetry/audit_chain.py",
       "src/resilience/containment.py",
+      "src/resilience/chaos_fuzzer.py",
       "scripts/policy_gate.py",
-      "scripts/proof_bundle_gate.py"
+      "scripts/proof_bundle_gate.py",
+      "scripts/run_chaos_drift_hunt.py"
     ]
   },
   "invariants": [
@@ -46,11 +50,29 @@
       ]
     },
     {
-      "id": "INV-GATE-05",
-      "statement": "Deterministic AST and Proof-Bundle gates reject unsafe primitives, hallucinated/hollow test evidence, and collapsed separation-of-powers suites.",
+      "id": "INV-FIREWALL-05",
+      "statement": "UntrustedOutputFirewall enforces strict tool allowlists, typed bounds, duplicate-key/prototype-pollution rejection, HTTPS-only SSRF blocking, and raw/encoded secret-exfiltration blocking.",
+      "verified_by_tests": [
+        "tests/test_phase3_invariants.py::TestUntrustedOutputFirewallInvariants.test_https_only_ssrf_and_allowed_hosts_blocking",
+        "tests/test_phase3_invariants.py::TestUntrustedOutputFirewallInvariants.test_pattern_and_registered_secret_exfiltration_blocking"
+      ]
+    },
+    {
+      "id": "INV-CRYPTO-06",
+      "statement": "CryptoAgileKeyRing enforces RFC 5869 HKDF domain separation, ACTIVE/VERIFY_ONLY/REVOKED rotation, and monotonic anti-downgrade algorithm floors.",
+      "verified_by_tests": [
+        "tests/test_phase3_invariants.py::TestCryptoAgileKeyRingInvariants.test_active_verify_only_revoked_lifecycle_and_zero_downtime_rotation",
+        "tests/test_phase3_invariants.py::TestCryptoAgileKeyRingInvariants.test_monotonic_minimum_algorithm_anti_downgrade_floor"
+      ]
+    },
+    {
+      "id": "INV-CHAOS-GATE-07",
+      "statement": "Deterministic AST, Proof-Bundle, and Drift/Chaos Hunt gates detect unsafe primitives, hollow/spoofed tests, untracked module drift, and multi-seed cross-module fault invariants.",
       "verified_by_tests": [
         "tests/test_invariants.py::TestPolicyGateInvariants.test_policy_gate_flags_all_banned_primitives_on_synthetic_ast_fixtures",
-        "tests/test_phase2_invariants.py::TestProofBundleGateInvariants.test_blocks_hollow_tests_nonexistent_symbols_and_path_traversal_refs"
+        "tests/test_phase2_invariants.py::TestProofBundleGateInvariants.test_blocks_hollow_tests_nonexistent_symbols_and_path_traversal_refs",
+        "tests/test_phase3_invariants.py::TestDeterministicChaosFuzzerInvariants.test_chaos_campaign_runner_multi_seed_reproducibility_and_invariants",
+        "tests/test_phase3_invariants.py::TestRunChaosDriftHuntInvariants.test_detect_untracked_module_drift_in_src_and_scripts"
       ]
     }
   ],
@@ -75,29 +97,31 @@
       ]
     },
     {
-      "attack_vector": "Lone UTF-16 surrogate monotonic timestamp poisoning and partial-failure canary hook bypass",
-      "mitigation": "Pre-lock UTF-8 surrogate rejection, canonical 64-char hex digest validation, and fault-isolated try/except containment hooks.",
+      "attack_vector": "Lone UTF-16 surrogate monotonic timestamp poisoning, partial-failure canary hook bypass, 40-thread HALF_OPEN stampede, and hardlink/skip Proof-Bundle spoofing",
+      "mitigation": "Pre-lock UTF-8 surrogate rejection, fault-isolated containment hooks, single-flight probe slot, Exception-only fault accounting, and (st_dev, st_ino) disjointness with AST verification checks.",
       "verified_by_tests": [
         "tests/test_phase2_redteam.py::RedTeamAuditAndCanaryTests.test_lone_surrogate_rejects_cleanly_without_corrupting_monotonic_clock",
-        "tests/test_phase2_redteam.py::RedTeamAuditAndCanaryTests.test_canary_registry_validates_dependencies_and_survives_partial_failures"
-      ]
-    },
-    {
-      "attack_vector": "40-thread HALF_OPEN thundering-herd stampede, BaseException control-flow false trips, and spoofed/quarantined tenant OOM/incident eviction",
-      "mitigation": "Single-flight probe slot, Exception-only fault accounting, 1024-tenant bounded OrderedDict LRU cap, and idempotent quarantine tracking.",
-      "verified_by_tests": [
+        "tests/test_phase2_redteam.py::RedTeamAuditAndCanaryTests.test_canary_registry_validates_dependencies_and_survives_partial_failures",
         "tests/test_phase2_redteam.py::RedTeamSelfHealingContainmentTests.test_40_thread_half_open_stampede_enforces_single_flight_probe",
-        "tests/test_phase2_redteam.py::RedTeamSelfHealingContainmentTests.test_non_exception_base_exception_does_not_falsely_trip_or_reopen_circuit",
-        "tests/test_phase2_redteam.py::RedTeamSelfHealingContainmentTests.test_already_quarantined_tenant_retry_flood_does_not_spam_incidents_or_audit_log"
+        "tests/test_phase2_redteam.py::RedTeamProofBundleGateTests.test_separation_of_powers_overlap_hardlink_and_bool_recovery_blocked"
       ]
     },
     {
-      "attack_vector": "Symlinked tests/ escape, hardlink inode aliasing, subset-overlap separation-of-powers bypass, and @skip/non-TestCase/tautological test spoofing",
-      "mitigation": "Repo-relative non-symlink containment checks, (st_dev, st_ino) disjointness enforcement, TestCase inheritance checks, and AST call/non-tautological-assert verification.",
+      "attack_vector": "IDNA fullwidth-dot/NFKC-digit SSRF (127。0。0。1), NAT64/backslash/%-host SSRF, 1/2-byte offset-shifted & split Base64 secret exfiltration, and 10,000-bracket json.loads C-stack RecursionError DoS",
+      "mitigation": "Pre-classification NFKC+IDNA hostname normalization, NAT64/IPv6-compat unwrapping, 3-offset Base64 invariant slicing + multi-unquote token decoding, and O(1)-stack pre-parse JSON depth check.",
       "verified_by_tests": [
-        "tests/test_phase2_redteam.py::RedTeamProofBundleGateTests.test_path_traversal_symlink_tests_dir_and_absolute_paths_blocked",
-        "tests/test_phase2_redteam.py::RedTeamProofBundleGateTests.test_hollow_and_unexecuted_test_spoofing_blocked",
-        "tests/test_phase2_redteam.py::RedTeamProofBundleGateTests.test_separation_of_powers_overlap_hardlink_and_bool_recovery_blocked"
+        "tests/test_phase3_redteam.py::RedTeamUntrustedOutputFirewallTests.test_ssrf_idna_fullwidth_dots_and_unicode_digits_blocked",
+        "tests/test_phase3_redteam.py::RedTeamUntrustedOutputFirewallTests.test_ssrf_nat64_zone_id_ipv6_compat_cgnat_backslash_and_pct_host_blocked",
+        "tests/test_phase3_redteam.py::RedTeamUntrustedOutputFirewallTests.test_secret_exfiltration_double_url_shifted_base64_and_split_base64_blocked",
+        "tests/test_phase3_redteam.py::RedTeamUntrustedOutputFirewallTests.test_deeply_nested_json_rejected_pre_parse_without_recursion_error"
+      ]
+    },
+    {
+      "attack_vector": "40-thread CryptoAgileKeyRing.rotate_active_key split-lock TOCTOU race and external/internal symlink drift-audit evasion",
+      "mitigation": "Single-lock atomic key registration/demotion returning exact previous_kid, and non-followlinks symlink rejection with canonical POSIX path matching in detect_untracked_module_drift.",
+      "verified_by_tests": [
+        "tests/test_phase3_redteam.py::RedTeamCryptoAgileKeyRingTests.test_40_thread_concurrent_rotate_active_key_is_strictly_atomic",
+        "tests/test_phase3_redteam.py::RedTeamChaosAndDriftHuntTests.test_drift_hunt_symlink_escapes_internal_symlink_aliases_and_seed_cli_guards"
       ]
     }
   ],

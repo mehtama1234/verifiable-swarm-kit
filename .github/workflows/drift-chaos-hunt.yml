@@ -1,0 +1,29 @@
+name: Scheduled Chaos & Architectural Drift Hunt
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: ["**"]
+
+permissions:
+  contents: read
+
+jobs:
+  chaos-drift-hunt:
+    name: Multi-Seed Chaos Fuzzing & Untracked Drift Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Execute Drift Audit & Multi-Seed Chaos Campaign
+        run: python3 scripts/run_chaos_drift_hunt.py --seeds 1,7,42,2026,9999 --steps 250 --include-daily-seed
