@@ -1,0 +1,15 @@
+# North Star Separation-of-Powers & Protected Governance Surfaces
+# Every security, guard, runtime, gate, workflow, and proof-bundle mutation requires owner sign-off.
+
+*                       @mehtama1234
+/.github/               @mehtama1234
+/src/security/          @mehtama1234
+/src/guards/            @mehtama1234
+/src/runtime/           @mehtama1234
+/src/resilience/        @mehtama1234
+/src/telemetry/         @mehtama1234
+/scripts/               @mehtama1234
+/AGENTS.md              @mehtama1234
+/PROOF_BUNDLE.json      @mehtama1234
+/SECURITY.md            @mehtama1234
+/pyproject.toml         @mehtama1234

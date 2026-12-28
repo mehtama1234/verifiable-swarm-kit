@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import tomllib
 
 
 @dataclass(frozen=True)
@@ -388,6 +389,357 @@ def scan_supply_chain(repo_root: Path) -> list[SupplyChainViolation]:
                     )
                 elif fp.is_file():
                     violations.extend(_scan_requirements_file(fp))
+
+    # All 3 GitHub-honored `CODEOWNERS` locations (`CODEOWNERS`, `.github/CODEOWNERS`, `docs/CODEOWNERS`)
+    docs_dir = resolved_root / "docs"
+    if docs_dir.is_symlink():
+        violations.append(
+            SupplyChainViolation(docs_dir, 1, "NO_SYMLINK_MANIFEST", "'docs/' must not be a symlink.")
+        )
+
+    for co_rel in ("CODEOWNERS", ".github/CODEOWNERS", "docs/CODEOWNERS"):
+        parent_rel = Path(co_rel).parent
+        if str(parent_rel) != ".":
+            parent_abs = resolved_root / parent_rel
+            if parent_abs.is_symlink() or not parent_abs.exists():
+                continue
+        codeowners_path = resolved_root / co_rel
+        if codeowners_path.is_symlink():
+            violations.append(
+                SupplyChainViolation(codeowners_path, 1, "NO_SYMLINK_MANIFEST", f"'{co_rel}' must not be a symlink.")
+            )
+        elif codeowners_path.exists():
+            if not codeowners_path.resolve().is_relative_to(resolved_root) or not codeowners_path.is_file():
+                violations.append(
+                    SupplyChainViolation(
+                        codeowners_path,
+                        1,
+                        "NO_SYMLINK_MANIFEST",
+                        f"'{co_rel}' must be a regular file inside repo.",
+                    )
+                )
+            else:
+                violations.extend(_scan_codeowners_file(codeowners_path))
+
+    # Top-level `pyproject.toml` symlink & dependency pinning validation (when present)
+    pyproject_path = resolved_root / "pyproject.toml"
+    if pyproject_path.is_symlink():
+        violations.append(
+            SupplyChainViolation(pyproject_path, 1, "NO_SYMLINK_MANIFEST", "'pyproject.toml' must not be a symlink.")
+        )
+    elif pyproject_path.exists():
+        if not pyproject_path.resolve().is_relative_to(resolved_root) or not pyproject_path.is_file():
+            violations.append(
+                SupplyChainViolation(pyproject_path, 1, "NO_SYMLINK_MANIFEST", "'pyproject.toml' must be a regular file inside repo.")
+            )
+        else:
+            violations.extend(_scan_pyproject_toml(pyproject_path))
+
+    return violations
+
+
+_CODEOWNER_TOKEN_RE = re.compile(r"^(?:@[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?|[A-Za-z0-9_.+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})$")
+
+
+def _strip_codeowners_inline_comment(line: str) -> str:
+    """Strip unescaped `# ...` comments in CODEOWNERS lines."""
+    for idx, ch in enumerate(line):
+        if ch == "#" and (idx == 0 or line[idx - 1] != "\\"):
+            if idx == 0 or line[idx - 1].isspace():
+                return line[:idx]
+    return line
+
+
+def _scan_codeowners_file(codeowners_path: Path) -> list[SupplyChainViolation]:
+    violations: list[SupplyChainViolation] = []
+    raw_lines = codeowners_path.read_text(encoding="utf-8").splitlines()
+    rule_count = 0
+    has_global_catchall = False
+
+    for lineno, line in enumerate(raw_lines, start=1):
+        if any(ord(ch) < 0x20 and ch != "\t" for ch in line):
+            violations.append(
+                SupplyChainViolation(codeowners_path, lineno, "INVALID_CODEOWNERS", "Control characters forbidden in CODEOWNERS.")
+            )
+            continue
+        cleaned = _strip_codeowners_inline_comment(line).strip()
+        if not cleaned:
+            continue
+        parts = cleaned.split()
+        pattern = parts[0]
+        if pattern.startswith("!"):
+            violations.append(
+                SupplyChainViolation(
+                    codeowners_path,
+                    lineno,
+                    "INVALID_CODEOWNERS",
+                    f"Negated CODEOWNERS pattern '{pattern}' is forbidden.",
+                )
+            )
+            continue
+        if len(parts) < 2:
+            violations.append(
+                SupplyChainViolation(
+                    codeowners_path,
+                    lineno,
+                    "INVALID_CODEOWNERS",
+                    f"CODEOWNERS pattern '{pattern}' has no assigned owner (silent unowned-path bypass).",
+                )
+            )
+            continue
+        owners = parts[1:]
+        valid_owners = True
+        for owner in owners:
+            if not _CODEOWNER_TOKEN_RE.match(owner):
+                valid_owners = False
+                violations.append(
+                    SupplyChainViolation(
+                        codeowners_path,
+                        lineno,
+                        "INVALID_CODEOWNERS",
+                        f"Invalid CODEOWNERS handle '{owner}' (expected @user, @org/team, or email).",
+                    )
+                )
+        if pattern == "*" and valid_owners:
+            has_global_catchall = True
+        rule_count += 1
+
+    if rule_count == 0:
+        violations.append(
+            SupplyChainViolation(codeowners_path, 1, "INVALID_CODEOWNERS", "CODEOWNERS must define at least one ownership rule.")
+        )
+    elif not has_global_catchall:
+        violations.append(
+            SupplyChainViolation(
+                codeowners_path,
+                1,
+                "INVALID_CODEOWNERS",
+                "CODEOWNERS must define a global '*' catch-all ownership rule so no governed path falls through unowned.",
+            )
+        )
+    return violations
+
+
+def _validate_pyproject_dep_list(
+    pyproject_path: Path,
+    section_label: str,
+    raw_list: object,
+) -> list[SupplyChainViolation]:
+    violations: list[SupplyChainViolation] = []
+    if not isinstance(raw_list, list):
+        violations.append(
+            SupplyChainViolation(
+                pyproject_path,
+                1,
+                "NO_UNPINNED_DEPENDENCY",
+                f"'{section_label}' in pyproject.toml must be a list of pinned requirement strings.",
+            )
+        )
+        return violations
+    for item in raw_list:
+        if not isinstance(item, str):
+            violations.append(
+                SupplyChainViolation(
+                    pyproject_path,
+                    1,
+                    "NO_UNPINNED_DEPENDENCY",
+                    f"Non-string dependency entry in '{section_label}'.",
+                )
+            )
+            continue
+        spec = item.strip()
+        if not spec or spec.startswith("-") or ";" in spec or "://" in spec or spec.startswith("git+") or "@" in spec:
+            violations.append(
+                SupplyChainViolation(
+                    pyproject_path,
+                    1,
+                    "NO_UNPINNED_DEPENDENCY",
+                    f"Direct URL/VCS/marker/flag dependency forbidden in '{section_label}': '{item}'.",
+                )
+            )
+            continue
+        if not _PINNED_REQ_RE.match(spec):
+            violations.append(
+                SupplyChainViolation(
+                    pyproject_path,
+                    1,
+                    "NO_UNPINNED_DEPENDENCY",
+                    f"Dependency in '{section_label}' must use exact 'package==version' pinning: '{item}'.",
+                )
+            )
+    return violations
+
+
+def _scan_pyproject_toml(pyproject_path: Path) -> list[SupplyChainViolation]:
+    violations: list[SupplyChainViolation] = []
+    try:
+        doc = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
+    except (UnicodeDecodeError, tomllib.TOMLDecodeError) as exc:
+        violations.append(
+            SupplyChainViolation(pyproject_path, 1, "INVALID_PYPROJECT", f"Malformed pyproject.toml: {exc}")
+        )
+        return violations
+
+    build_sys = doc.get("build-system")
+    if build_sys is not None:
+        if not isinstance(build_sys, dict):
+            violations.append(
+                SupplyChainViolation(pyproject_path, 1, "INVALID_PYPROJECT", "[build-system] must be a TOML table.")
+            )
+        elif "requires" in build_sys:
+            violations.extend(
+                _validate_pyproject_dep_list(pyproject_path, "build-system.requires", build_sys["requires"])
+            )
+
+    project = doc.get("project")
+    if project is not None:
+        if not isinstance(project, dict):
+            violations.append(
+                SupplyChainViolation(pyproject_path, 1, "INVALID_PYPROJECT", "[project] must be a TOML table.")
+            )
+        else:
+            dynamic_fields = project.get("dynamic")
+            if dynamic_fields is not None:
+                if not isinstance(dynamic_fields, list) or any(not isinstance(x, str) for x in dynamic_fields):
+                    violations.append(
+                        SupplyChainViolation(
+                            pyproject_path,
+                            1,
+                            "INVALID_PYPROJECT",
+                            "[project].dynamic must be a list of field name strings.",
+                        )
+                    )
+                elif any(f in ("dependencies", "optional-dependencies") for f in dynamic_fields):
+                    violations.append(
+                        SupplyChainViolation(
+                            pyproject_path,
+                            1,
+                            "NO_UNPINNED_DEPENDENCY",
+                            "Dynamic 'dependencies' or 'optional-dependencies' in [project].dynamic are forbidden.",
+                        )
+                    )
+
+            if "dependencies" in project:
+                violations.extend(
+                    _validate_pyproject_dep_list(pyproject_path, "project.dependencies", project["dependencies"])
+                )
+            opt_deps = project.get("optional-dependencies")
+            if opt_deps is not None:
+                if not isinstance(opt_deps, dict):
+                    violations.append(
+                        SupplyChainViolation(
+                            pyproject_path,
+                            1,
+                            "INVALID_PYPROJECT",
+                            "[project.optional-dependencies] must be a TOML table.",
+                        )
+                    )
+                else:
+                    for group_name, group_reqs in sorted(opt_deps.items()):
+                        violations.extend(
+                            _validate_pyproject_dep_list(
+                                pyproject_path,
+                                f"project.optional-dependencies.{group_name}",
+                                group_reqs,
+                            )
+                        )
+
+    # PEP 735 `[dependency-groups]`
+    dep_groups = doc.get("dependency-groups")
+    if dep_groups is not None:
+        if not isinstance(dep_groups, dict):
+            violations.append(
+                SupplyChainViolation(
+                    pyproject_path,
+                    1,
+                    "INVALID_PYPROJECT",
+                    "[dependency-groups] must be a TOML table.",
+                )
+            )
+        else:
+            known_groups = set(dep_groups.keys())
+            for gname, items in sorted(dep_groups.items()):
+                label = f"dependency-groups.{gname}"
+                if not isinstance(items, list):
+                    violations.append(
+                        SupplyChainViolation(
+                            pyproject_path,
+                            1,
+                            "NO_UNPINNED_DEPENDENCY",
+                            f"'{label}' must be a list of pinned requirements or include-group tables.",
+                        )
+                    )
+                    continue
+                str_reqs: list[object] = []
+                for entry in items:
+                    if isinstance(entry, dict) and set(entry.keys()) == {"include-group"}:
+                        target_grp = entry.get("include-group")
+                        if not isinstance(target_grp, str) or target_grp not in known_groups or target_grp == gname:
+                            violations.append(
+                                SupplyChainViolation(
+                                    pyproject_path,
+                                    1,
+                                    "INVALID_PYPROJECT",
+                                    f"Invalid or self-referential include-group '{target_grp}' in '{label}'.",
+                                )
+                            )
+                    else:
+                        str_reqs.append(entry)
+                violations.extend(_validate_pyproject_dep_list(pyproject_path, label, str_reqs))
+
+    # Block shadow tool-specific dependency tables (`[tool.poetry.*dependencies]`, `[tool.uv.sources]`, `[tool.pdm]`, `[tool.hatch]`, `[tool.setuptools.dynamic]`)
+    tool_tbl = doc.get("tool")
+    if isinstance(tool_tbl, dict):
+        poetry_tbl = tool_tbl.get("poetry")
+        if isinstance(poetry_tbl, dict) and any("dependencies" in k for k in poetry_tbl.keys()):
+            violations.append(
+                SupplyChainViolation(
+                    pyproject_path,
+                    1,
+                    "NO_UNPINNED_DEPENDENCY",
+                    "Tool-specific [tool.poetry.*dependencies] are forbidden; declare exact '==' pins in [project].dependencies.",
+                )
+            )
+        uv_tbl = tool_tbl.get("uv")
+        if isinstance(uv_tbl, dict) and ("sources" in uv_tbl or "dev-dependencies" in uv_tbl):
+            violations.append(
+                SupplyChainViolation(
+                    pyproject_path,
+                    1,
+                    "NO_UNPINNED_DEPENDENCY",
+                    "[tool.uv.sources] / [tool.uv.dev-dependencies] are forbidden; use exact '==' pins in [project].",
+                )
+            )
+        pdm_tbl = tool_tbl.get("pdm")
+        if isinstance(pdm_tbl, dict) and "dev-dependencies" in pdm_tbl:
+            violations.append(
+                SupplyChainViolation(
+                    pyproject_path,
+                    1,
+                    "NO_UNPINNED_DEPENDENCY",
+                    "[tool.pdm.dev-dependencies] is forbidden; use exact '==' pins in [project].",
+                )
+            )
+        hatch_tbl = tool_tbl.get("hatch")
+        if isinstance(hatch_tbl, dict) and "envs" in hatch_tbl:
+            violations.append(
+                SupplyChainViolation(
+                    pyproject_path,
+                    1,
+                    "NO_UNPINNED_DEPENDENCY",
+                    "[tool.hatch.envs] shadow dependencies are forbidden; use exact '==' pins in [project].",
+                )
+            )
+        setuptools_tbl = tool_tbl.get("setuptools")
+        if isinstance(setuptools_tbl, dict) and "dynamic" in setuptools_tbl:
+            violations.append(
+                SupplyChainViolation(
+                    pyproject_path,
+                    1,
+                    "NO_UNPINNED_DEPENDENCY",
+                    "[tool.setuptools.dynamic] dependency indirection is forbidden.",
+                )
+            )
 
     return violations
 

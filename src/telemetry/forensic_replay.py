@@ -179,6 +179,10 @@ class ForensicTimelineReport:
     safety_mode: str
     sealed_report: str
 
+    @property
+    def is_clean(self) -> bool:
+        return len(self.anomalies) == 0
+
 
 class _MutableTenantState:
     def __init__(self, tenant_id: str) -> None:
@@ -268,8 +272,11 @@ class DeterministicForensicReplayer:
         up_to_seq: int | None = None,
         sealed_receipts: Sequence[str] = (),
         expected_full_head_hash: str | None = None,
+        require_receipt_for_every_execution: bool = False,
     ) -> ForensicTimelineReport:
         """Verify full chain integrity, then replay deterministically through `up_to_seq`."""
+        if not isinstance(require_receipt_for_every_execution, bool):
+            raise TypeError("require_receipt_for_every_execution must be a bool.")
         if not isinstance(sealed_receipts, Sequence) or isinstance(sealed_receipts, (str, bytes, bytearray)):
             raise TypeError("sealed_receipts must be a sequence of sealed receipt strings.")
         if len(sealed_receipts) > self.MAX_RECEIPT_BATCH:
@@ -663,6 +670,33 @@ class DeterministicForensicReplayer:
                 )
             else:
                 verified_seqs.append(r_seq)
+
+        if require_receipt_for_every_execution:
+            verified_seq_set = set(verified_seqs)
+            shadow_blocked_gw_seqs: set[int] = set()
+            for entry in replayed_slice:
+                if entry.action == "SHADOW_INVARIANT_VIOLATION_BLOCKED":
+                    gw_s = parsed_details_by_seq[entry.seq].get("gateway_audit_seq")
+                    if _is_strict_int(gw_s) and int(gw_s) > 0:  # type: ignore[arg-type]
+                        shadow_blocked_gw_seqs.add(int(gw_s))  # type: ignore[arg-type]
+
+            for entry in replayed_slice:
+                if (
+                    entry.action == "GATEWAY_TOOL_EXECUTED"
+                    and entry.seq not in verified_seq_set
+                    and entry.seq not in shadow_blocked_gw_seqs
+                ):
+                    anomalies.append(
+                        CausalAnomalyFinding(
+                            anomaly_code="UNATTESTED_EXECUTION_MISSING_RECEIPT",
+                            severity="CRITICAL",
+                            tenant_id=self._sanitize_tenant_id(entry.tenant_id),
+                            seq_range=(entry.seq, entry.seq),
+                            sanitized_detail=self._sanitize(
+                                f"Admitted GATEWAY_TOOL_EXECUTED at seq {entry.seq} has no verified execution receipt."
+                            ),
+                        )
+                    )
 
         snapshots_dict: dict[str, TenantForensicSnapshot] = {}
         for tid in sorted(tenant_states):

@@ -6,7 +6,7 @@ or attempting to erase/alter audit logs after privilege escalation.
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import hashlib
 import hmac
@@ -266,6 +266,75 @@ class TamperEvidentAuditLog:
             raise AuditTamperError("Tail truncation detected: head hash mismatch.")
 
         return True
+
+    def restore_verified_entries(self, entries: Sequence[AuditEntry]) -> int:
+        """Atomically hydrate a fresh empty audit log from cryptographically verified disk entries."""
+        if not isinstance(entries, Sequence) or isinstance(entries, (str, bytes)):
+            raise TypeError("entries must be a Sequence of AuditEntry records.")
+        candidate = tuple(entries)
+        self.verify_integrity(candidate)
+
+        def _no_dup_pairs(pairs: list[tuple[str, object]]) -> dict[str, object]:
+            out: dict[str, object] = {}
+            for k, v in pairs:
+                if k in out:
+                    raise AuditTamperError(f"Duplicate JSON key '{k}' in restored details_json.")
+                out[k] = v
+            return out
+
+        def _no_constants(token: str) -> object:
+            raise AuditTamperError(f"Non-finite JSON constant '{token}' forbidden in restored details_json.")
+
+        for item in candidate:
+            depth = 0
+            in_str = False
+            esc = False
+            for ch in item.details_json:
+                if in_str:
+                    if esc:
+                        esc = False
+                    elif ch == "\\":
+                        esc = True
+                    elif ch == '"':
+                        in_str = False
+                    continue
+                if ch == '"':
+                    in_str = True
+                elif ch in ("{", "["):
+                    depth += 1
+                    if depth > 64:
+                        raise AuditTamperError(f"Excessive JSON nesting depth (>64) in details_json at seq {item.seq}.")
+                elif ch in ("}", "]"):
+                    depth -= 1
+                    if depth < 0:
+                        raise AuditTamperError(f"Unbalanced JSON brackets in details_json at seq {item.seq}.")
+            try:
+                parsed_details = json.loads(
+                    item.details_json,
+                    object_pairs_hook=_no_dup_pairs,
+                    parse_constant=_no_constants,
+                )
+            except AuditTamperError:
+                raise
+            except (json.JSONDecodeError, ValueError) as exc:
+                raise AuditTamperError(f"Non-JSON details_json at seq {item.seq}.") from exc
+            if not isinstance(parsed_details, dict):
+                raise AuditTamperError(f"details_json must decode to a JSON object at seq {item.seq}.")
+            try:
+                canonical = _canonical_details_json(parsed_details)
+            except (TypeError, ValueError) as exc:
+                raise AuditTamperError(f"Invalid JSON value in details_json at seq {item.seq}.") from exc
+            if canonical != item.details_json:
+                raise AuditTamperError(f"Non-canonical details_json ordering/spacing at seq {item.seq}.")
+
+        with self._lock:
+            if self._entries:
+                raise AuditTamperError("Cannot restore entries into a non-empty TamperEvidentAuditLog.")
+            if not candidate:
+                return 0
+            self._entries = list(candidate)
+            self._last_ts_ms = max(self._last_ts_ms, candidate[-1].timestamp_ms)
+            return len(self._entries)
 
 
 class CanaryTripwireRegistry:
