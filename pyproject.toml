@@ -5,8 +5,8 @@ backend-path = ["scripts"]
 
 [project]
 name = "verifiable-swarm-kit"
-version = "4.0.0"
-description = "Zero-dependency zero-trust multi-agent swarm verification, fencing-token leases, Byzantine semantic consensus, hybrid PQC hash anchors, confidential context, saga DAGs, RFC 6962 Merkle transparency, and MCP/HTTP guard."
+version = "5.0.0"
+description = "Zero-dependency zero-trust multi-agent swarm verification, LTL temporal sequence monitors, Shamir (k,n) threshold custody, OS-rlimit enclave sandboxes, fencing-token leases, Byzantine semantic consensus, hybrid PQC hash anchors, confidential context, saga DAGs, and RFC 6962 Merkle transparency."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { file = "LICENSE" }
