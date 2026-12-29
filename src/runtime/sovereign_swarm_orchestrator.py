@@ -68,6 +68,7 @@ from src.runtime.distributed_lease_guard import (
     FencingTokenLeaseCoordinator,
 )
 from src.runtime.enclave_sandbox import HermeticSubprocessSandbox
+from src.runtime.fair_swarm_scheduler import ByzantineFairSwarmScheduler
 from src.runtime.semantic_quorum_verifier import ByzantineSemanticQuorumVerifier
 from src.runtime.shadow_verifier import (
     LiveShadowInvariantVerifier,
@@ -89,6 +90,7 @@ from src.security.ai_firewall import (
     UntrustedOutputFirewall,
     _precheck_json_nesting_depth,
 )
+from src.security.commit_reveal_ceremony import CommitRevealAntiCollusionCoordinator
 from src.security.confidential_context_broker import ConfidentialContextBroker
 from src.security.crypto_agility import (
     CryptoAgileKeyRing,
@@ -106,6 +108,7 @@ from src.security.human_approval_gate import (
     HumanEscalationGate,
     HumanReceiptVerificationError,
 )
+from src.security.ifc_taint_lattice import DynamicIfcFlowGuard
 from src.security.memory_guard import MemoryTrustTier, ZeroTrustMemoryGuard
 from src.security.policy import AuthorizationError, PolicyEngine
 from src.security.pqc_hash_anchor import HashBasedPostQuantumAnchor
@@ -474,6 +477,32 @@ class SovereignSwarmOrchestrator:
             audit_log=self.audit,
             containment=self.containment,
         )
+        self.ifc_guard = DynamicIfcFlowGuard(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.commit_reveal = CommitRevealAntiCollusionCoordinator(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
+        self.fair_scheduler = ByzantineFairSwarmScheduler(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -486,7 +515,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 14 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 17 redacting/blocking engines."""
         self.firewall.register_sensitive_value(secret_value)
         self.forensics.register_sensitive_value(secret_value)
         self.human_gate.register_sensitive_value(secret_value)
@@ -501,6 +530,9 @@ class SovereignSwarmOrchestrator:
         self.temporal_monitor.register_sensitive_value(secret_value)
         self.threshold_custody.register_sensitive_value(secret_value)
         self.enclave_sandbox.register_sensitive_value(secret_value)
+        self.ifc_guard.register_sensitive_value(secret_value)
+        self.commit_reveal.register_sensitive_value(secret_value)
+        self.fair_scheduler.register_sensitive_value(secret_value)
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
         """Wrap handler for Layer-6 atomic human-receipt consumption & handler-start tracking, then register."""

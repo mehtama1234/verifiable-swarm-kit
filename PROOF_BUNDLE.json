@@ -1,12 +1,13 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-14 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 Sovereign v5.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: TemporalSequenceMonitor (stateful LTL sequence invariants, correlation-key confused-deputy binding & 1-for-1 prerequisite consumption), ThresholdCustodyCeremonyBroker (Shamir (k,n) polynomial secret sharing over GF(2^521-1), HKDF share commitments & zero-exposure break-glass authorization), HermeticSubprocessSandbox & sandbox_worker_main (process-isolated python3 -I -S -B enclave with POSIX rlimits & PEP 578 audit lockdown), FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 13 deterministic CI gates.",
+    "summary": "Complete Phase 1-15 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 Sovereign v6.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: DynamicIfcFlowGuard (Denning Bell-LaPadula/Biba dual taint lattice, Shamir break-glass declassification/endorsement & single-use flow clearance proofs), CommitRevealAntiCollusionCoordinator (two-phase blinded SHA-256 commitments, RFC 6962 commit-phase freeze, bait-and-switch auto-revocation & BFT semantic quorum bridge), ByzantineFairSwarmScheduler (exact zero-float Shreedhar-Varghese DRR micro-credit scheduling with no-hoard deficit reset & intra-tenant-only priority isolation), TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 14 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
       "src/runtime/distributed_lease_guard.py",
       "src/runtime/enclave_sandbox.py",
+      "src/runtime/fair_swarm_scheduler.py",
       "src/runtime/mcp_http_adapter.py",
       "src/runtime/reference_swarm_app.py",
       "src/runtime/sandbox_worker_main.py",
@@ -18,10 +19,12 @@
       "src/runtime/temporal_ltl_monitor.py",
       "src/runtime/verifiable_dag_engine.py",
       "src/security/agent_identity.py",
+      "src/security/commit_reveal_ceremony.py",
       "src/security/confidential_context_broker.py",
       "src/security/egress_broker.py",
       "src/security/federated_handshake.py",
       "src/security/human_approval_gate.py",
+      "src/security/ifc_taint_lattice.py",
       "src/security/memory_guard.py",
       "src/security/policy.py",
       "src/security/pqc_hash_anchor.py",
@@ -52,6 +55,7 @@
       "scripts/run_north_star_v3_demo.py",
       "scripts/run_north_star_v4_demo.py",
       "scripts/run_north_star_v5_demo.py",
+      "scripts/run_north_star_v6_demo.py",
       "scripts/scaffold_verifiable_project.py",
       "scripts/vsk_cli.py"
     ]
@@ -281,6 +285,18 @@
         "tests/test_phase14_invariants.py::TestNorthStarV5OrchestratorIntegrationInvariants.test_fourteen_engine_runtime_secret_synchronization_input_and_output",
         "tests/test_phase14_invariants.py::TestNorthStarV5OrchestratorIntegrationInvariants.test_orchestrator_end_to_end_ltl_transition_and_concurrent_at_most_once_safety"
       ]
+    },
+    {
+      "id": "INV-IFC-COMMIT-DRR-20",
+      "statement": "DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, and run_north_star_v6_demo enforce Denning Bell-LaPadula/Biba dual taint lattice joins defeating the Lethal Trifecta with Shamir (k, n) break-glass declassification and single-use flow clearance proofs, zero-framing two-phase blinded SHA-256 commit-and-reveal ceremonies with RFC 6962 commit-phase freeze and BFT semantic quorum bridge, and exact zero-float Shreedhar-Varghese Deficit Round-Robin multi-tenant scheduling with anti-deficit-battery preemption guards and 17-engine runtime secret synchronization.",
+      "verified_by_tests": [
+        "tests/test_phase15_invariants.py::TestDynamicIfcTaintLatticeInvariants.test_denning_dual_lattice_partial_order_laws_and_monotonic_join_lub",
+        "tests/test_phase15_invariants.py::TestDynamicIfcTaintLatticeInvariants.test_lethal_trifecta_blocked_by_bell_lapadula_and_biba_until_shamir_break_glass_declassification",
+        "tests/test_phase15_invariants.py::TestCommitRevealAntiCollusionInvariants.test_two_phase_blinded_commit_merkle_freeze_and_semantic_quorum_bridge",
+        "tests/test_phase15_invariants.py::TestCommitRevealAntiCollusionInvariants.test_phase_a_equivocation_and_phase_c_bait_and_switch_auto_revoke_cheating_replicas",
+        "tests/test_phase15_invariants.py::TestByzantineFairSwarmSchedulerInvariants.test_shreedhar_varghese_drr_fairness_intra_tenant_priority_isolation_and_no_hoard_reset",
+        "tests/test_phase15_invariants.py::TestByzantineFairSwarmSchedulerInvariants.test_orchestrator_17_subsystem_secret_sync_and_north_star_v6_gate_self_test"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -495,6 +511,18 @@
         "tests/test_phase14_redteam.py::TestEnclaveSandboxRedTeam.test_enclave_parent_streaming_cap_kills_stdout_flood_without_unbounded_buffering",
         "tests/test_phase14_redteam.py::TestEnclaveSandboxRedTeam.test_enclave_worker_rejects_deep_nested_json_stdin_and_multichunk_worm_or_base64_akia",
         "tests/test_phase14_redteam.py::TestPhase14ReceiptLedgerAndCliRedTeam.test_phase14_receipt_verifiers_cross_check_ledger_tenant_and_details_json_and_v5_cli_gates"
+      ]
+    },
+    {
+      "attack_vector": "Unsigned reveal-wrapper honest-replica framing & permanent slashing (unsigned poisoned candidate_output, flipped blinding_nonce_hex & duplicate tail griefing), ceremony_id colon/overlong collision & tenant_id pipe-shift context_sha256 collision, consumed/forged external reveal_challenge_nonce & failed-quorum post-reveal front-running fallback, cross-tenant seal_entry splicing, reverse-key dict multi-chunk secret/worm smuggling & colon-hex/dot-Base64 exfiltration, read-time expired IFC artifacts & post-ingest secret exfiltration & pre-store Shamir receipt burn, and unauthorized cross-tenant DRR payload drain, priority-heap deficit-battery burst & WalletShield bypass",
+      "mitigation": "HKDF-signed vsk-reveal-nonce-v1:<blinding_nonce_hex> + pre-slashing wrapper signature verification + Phase-C signed equivocation slashing, ^[A-Za-z0-9._-]{1,48}$ ceremony_id & pipe-free tenant_id + is_challenge_nonce_active + unconditional failed-quorum nonce burn + full seal_entry ledger lineage checks, sorted-key + forward/reverse/sorted bucket + hex/b64-collapsed bounded-node scanning, read-time ARTIFACT_IDLE_TTL_MS + post-ingest sink secret re-scan + unconditional sanitized secret ban + pre-consume storage checks, and authorized_dispatcher_tenants + accumulating_head_task_id deficit reset + jti-revocation pruning + WalletShield metering.",
+      "verified_by_tests": [
+        "tests/test_phase15_redteam.py::TestPhase15IfcTaintLatticeRedTeam.test_ifc_blocks_expired_artifacts_post_ingest_secret_leak_and_preserves_shamir_receipt_on_store_rejection",
+        "tests/test_phase15_redteam.py::TestPhase15IfcTaintLatticeRedTeam.test_ifc_blocks_reverse_key_multichunk_secrets_worms_colon_hex_and_dot_segmented_base64",
+        "tests/test_phase15_redteam.py::TestPhase15CommitRevealRedTeam.test_commit_reveal_prevents_framing_honest_replica_via_unsigned_poison_or_tampered_blinding_nonce",
+        "tests/test_phase15_redteam.py::TestPhase15CommitRevealRedTeam.test_commit_reveal_blocks_ceremony_id_collision_pipe_shift_stale_reveal_nonce_and_seal_seq_splicing",
+        "tests/test_phase15_redteam.py::TestPhase15FairSchedulerRedTeam.test_scheduler_blocks_unauthorized_cross_tenant_payload_drain_and_revoked_jti_dispatch",
+        "tests/test_phase15_redteam.py::TestPhase15FairSchedulerRedTeam.test_scheduler_defeats_priority_heap_deficit_battery_burst_and_enforces_wallet_shield_budgets"
       ]
     }
   ],

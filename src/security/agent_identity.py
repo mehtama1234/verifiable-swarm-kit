@@ -326,6 +326,27 @@ class AgentIdentityBroker:
             self._challenges[nonce] = (proposal_id, now + ttl_seconds, False)
         return nonce
 
+    def is_challenge_nonce_active(
+        self,
+        *,
+        challenge_nonce: str,
+        expected_proposal_id: str,
+    ) -> bool:
+        """Return True iff `challenge_nonce` exists, matches `expected_proposal_id`, is unexpired, and is unconsumed."""
+        try:
+            _validate_id(expected_proposal_id, "expected_proposal_id")
+            _validate_nonce(challenge_nonce)
+        except ValueError:
+            return False
+
+        with self._lock:
+            now = self._monotonic_now_locked()
+            chall = self._challenges.get(challenge_nonce)
+            if chall is None:
+                return False
+            chall_prop, chall_exp, already_consumed = chall
+            return (not already_consumed) and (now < chall_exp) and (chall_prop == expected_proposal_id)
+
     def consume_challenge_nonce(
         self,
         *,
@@ -408,8 +429,11 @@ class AgentIdentityBroker:
         signed_attestation: str,
         expected_proposal_id: str,
         expected_challenge_nonce: str,
+        reject_consumed: bool = False,
     ) -> VerifiedAgentAttestation:
         """Cryptographically verify per-agent isolated MAC, canonical header, role binding, epoch, expiry, and nonce."""
+        if not isinstance(reject_consumed, bool):
+            raise TypeError("reject_consumed must be a bool.")
         try:
             _validate_id(expected_proposal_id, "expected_proposal_id")
             _validate_nonce(expected_challenge_nonce)
@@ -508,9 +532,11 @@ class AgentIdentityBroker:
             chall = self._challenges.get(expected_challenge_nonce)
             if chall is None:
                 raise AgentIdentityError("Unknown or expired challenge_nonce.")
-            chall_prop, chall_exp, _ = chall
+            chall_prop, chall_exp, already_consumed = chall
             if now >= chall_exp or chall_prop != expected_proposal_id:
                 raise AgentIdentityError("Challenge nonce expired or bound to a different proposal_id.")
+            if reject_consumed and already_consumed:
+                raise AgentIdentityError("Challenge nonce has already been consumed.")
 
             expected_subkey = _derive_agent_subkey(
                 root_secret=self._root_secret,
