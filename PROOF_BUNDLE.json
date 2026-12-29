@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-19 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 + North Star 7.0 + North Star 8.0 + North Star 9.0 + North Star 10.0 Sovereign v10.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: CryptographicEnclaveAttestationVerifier (HKDF hardware platform quote endorsements, PCR0/1/2/MRSIGNER allowlists, production debug ban, Shamir-guarded monotonic min_tcb_svn anti-rollback & MITM channel/workload binding), ByzantineCausalOrderingGuard (Birman-Schiper-Stephenson vector-clock & parent-DAG causal delivery barrier, anti-wormhole/eclipse guard & O(1) equivocation slashing), CryptographicProvenanceWatermarkGuard (Cf-free multi-segment HKDF provenance anchors, zero-float shingled Ouroboros synthetic self-ingestion loop defense & ledger-anchored leak attribution), CryptographicIntentOriginGuard, IdempotentSideEffectOutbox, ZeroFloatPrivacyBudgetAccountant, CryptographicCitationLineageVerifier, CryptographicDeadManWatchdog, VerifiableSchemaEvolutionRegistry, ToolSupplyChainAttestationRegistry, VerifiableStateSnapshotEngine, AdaptiveConcurrencyAdmissionGuard, DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 18 deterministic CI gates.",
+    "summary": "Complete Phase 1-20 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 + North Star 7.0 + North Star 8.0 + North Star 9.0 + North Star 10.0 + North Star 11.0 Sovereign v11.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: CryptographicPromptBoundaryGuard (HKDF ephemeral structural slot delimiters, ChatML/Llama/XML delimiter & role-spoof blocking, monotonic instruction-hierarchy ordering, non-evictable constitutional quotas & mutating-tool lockdown), VerifiableWorkReceiptVerifier (worker-bound seeds, RFC 6962 N+1 step-transcript Merkle commitments, Fiat-Shamir spot-check re-execution & automatic lazy-worker slashing), CrossRegionDisasterRecoveryGuard (HKDF region witnesses, >=3-region synchronous quorum replication RPO=0, lagging-standby & split-horizon fork defense with Shamir break-glass recovery & distributed fencing-epoch ratcheting), CryptographicEnclaveAttestationVerifier, ByzantineCausalOrderingGuard, CryptographicProvenanceWatermarkGuard, CryptographicIntentOriginGuard, IdempotentSideEffectOutbox, ZeroFloatPrivacyBudgetAccountant, CryptographicCitationLineageVerifier, CryptographicDeadManWatchdog, VerifiableSchemaEvolutionRegistry, ToolSupplyChainAttestationRegistry, VerifiableStateSnapshotEngine, AdaptiveConcurrencyAdmissionGuard, DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator (32-engine secret sync), LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 19 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/adaptive_concurrency_guard.py",
@@ -19,6 +19,7 @@
       "src/runtime/sovereign_swarm_orchestrator.py",
       "src/runtime/swarm_consensus.py",
       "src/runtime/temporal_ltl_monitor.py",
+      "src/runtime/verifiable_compute_receipt.py",
       "src/runtime/verifiable_dag_engine.py",
       "src/runtime/verifiable_schema_registry.py",
       "src/security/agent_identity.py",
@@ -32,6 +33,7 @@
       "src/security/memory_guard.py",
       "src/security/policy.py",
       "src/security/pqc_hash_anchor.py",
+      "src/security/prompt_boundary_guard.py",
       "src/security/provenance_citation_verifier.py",
       "src/security/remote_enclave_attestation.py",
       "src/security/threshold_custody.py",
@@ -48,6 +50,7 @@
       "src/telemetry/provenance_watermark_guard.py",
       "src/resilience/canary_drift_sentinel.py",
       "src/resilience/containment.py",
+      "src/resilience/cross_region_replication_guard.py",
       "src/resilience/idempotent_effect_outbox.py",
       "src/resilience/immunity_synthesizer.py",
       "src/resilience/liveness_deadman_watchdog.py",
@@ -72,6 +75,7 @@
       "scripts/run_north_star_v8_demo.py",
       "scripts/run_north_star_v9_demo.py",
       "scripts/run_north_star_v10_demo.py",
+      "scripts/run_north_star_v11_demo.py",
       "scripts/scaffold_verifiable_project.py",
       "scripts/vsk_cli.py"
     ]
@@ -361,6 +365,19 @@
         "tests/test_phase19_invariants.py::TestByzantineCausalOrderingInvariants.test_session_nonce_rollover_close_session_and_out_of_order_proof_seq_watermark",
         "tests/test_phase19_invariants.py::TestProvenanceWatermarkingAndOrchestratorSyncInvariants.test_cf_free_watermark_epoch_rotation_ouroboros_guard_and_29_engine_secret_sync",
         "tests/test_phase19_invariants.py::TestProvenanceWatermarkingAndOrchestratorSyncInvariants.test_zero_float_wall_clock_path_and_all_29_orchestrator_engines_hold_registered_secret"
+      ]
+    },
+    {
+      "id": "INV-PROMPT-COMPUTE-DR-25",
+      "statement": "CryptographicPromptBoundaryGuard, VerifiableWorkReceiptVerifier, CrossRegionDisasterRecoveryGuard, and run_north_star_v11_demo enforce HKDF ephemeral structural prompt-slot delimiters with HTML/URL/NFKC/Cf role-tag blocking, monotonic instruction-hierarchy ordering, non-evictable constitutional quotas, live policy tightening, and target-model-bound automatic mutating-tool lockdown across SovereignSwarmOrchestrator and VerifiableSpeculativeDagEngine, worker-bound deterministic sub-swarm compute verification via RFC 6962 N+1 step-transcript Merkle commitments, worker-signed spot_openings anti-framing, and full sequential chain + Fiat-Shamir spot-check re-execution with automatic lazy-worker slashing, >=3-region synchronous quorum replication (RPO = 0) with component-wise monotonic (epoch, seq) failover, ledger-hydrated split-horizon fork & phantom-tail-jump detection, Shamir break-glass recovery, and fencing-ratcheted zero-data-loss failover, and 32-engine runtime secret synchronization.",
+      "verified_by_tests": [
+        "tests/test_phase20_invariants.py::TestPromptBoundarySealingInvariants.test_monotonic_instruction_hierarchy_ephemeral_delimiters_and_orchestrator_mutating_lockdown",
+        "tests/test_phase20_invariants.py::TestPromptBoundarySealingInvariants.test_window_policy_monotonic_narrowing_epoch_rotation_and_out_of_order_proof_watermark",
+        "tests/test_phase20_invariants.py::TestPromptBoundarySealingInvariants.test_live_policy_tightening_target_model_id_binding_and_epoch_rotation_audit",
+        "tests/test_phase20_invariants.py::TestVerifiableSubSwarmComputeInvariants.test_all_three_deterministic_kernels_rfc6962_merkle_openings_and_fiat_shamir_spot_checks",
+        "tests/test_phase20_invariants.py::TestVerifiableSubSwarmComputeInvariants.test_sorted_merkle_reduction_type_tagging_and_worker_side_payload_hygiene",
+        "tests/test_phase20_invariants.py::TestCrossRegionDisasterRecoveryInvariants.test_three_and_five_region_quorum_replication_zero_rpo_failover_shamir_split_horizon_and_32_engine_sync",
+        "tests/test_phase20_invariants.py::TestCrossRegionDisasterRecoveryInvariants.test_zero_float_integer_clock_and_evicted_history_ledger_hydration"
       ]
     }
   ],
@@ -654,6 +671,20 @@
         "tests/test_phase19_redteam.py::TestPhase19WatermarkAndSanitizationRedTeam.test_watermark_ledger_fallback_attributes_leak_after_512_issuance_cache_pressure",
         "tests/test_phase19_redteam.py::TestPhase19WatermarkAndSanitizationRedTeam.test_phase19_kv_split_secrets_worms_cf_base64_and_8192_proof_watermark_across_all_three_engines"
       ]
+    },
+    {
+      "attack_vector": "6-pass HTML/URL-encoded/NFKC/Cf prompt delimiter spoofing & ChatML/Llama/Gemini/Claude/attributed-XML role control-plane injection, TRUSTED_STATE authority escalation, cross-actor/session/tool/model prompt-boundary proof splicing & pre-handler/DAG-sibling proof burn, duplicate single-use DAG node proofs, speculative DAG prompt-escape swallowing, case-folded Sybil work-result theft & zero-key MITM unsigned spot_openings honest-worker framing, signed lazy unopened interior-step / RFC 6962 audit-path geometry compute fraud & post-receipt worker revocation bypass, demoted zombie DR primary writes, cross-epoch (epoch=2, seq=1)>(epoch=1, seq=3) sequence rollback, un-quorumed seq=99 phantom tail jumps, >512-batch history eviction split-horizon amnesia, rack1<->rfv1 cross-protocol token substitution & non-canonical base64url trailing bits, revoked primary failover-proof replay, 32-engine kv_bucket split secrets/worms/>16KB Base64/*_tenant_id suffix bleed, and 8192-entry out-of-order proof eviction replay",
+      "mitigation": "HKDF ephemeral boundary nonces + 6-pass HTML/URL/NFKC/Cf delimiter & role-tag scanning (including TRUSTED_STATE) + monotonic authority hierarchy + live policy tightening + target-model-bound two-phase non-burning Layer-6 & DAG wave prompt-proof confinement with duplicate-proof deduplication + PromptBoundaryError speculative DAG abort, worker-bound HMAC initial seeds + worker-signed spot_openings commitment verified pre-slashing + exact RFC 6962 geometry & full sequential chain + Fiat-Shamir spot-check re-execution with automatic lazy-worker revocation + live revocation check on work proofs, canonical base64url domain-separated rack1/rfv1 HKDF region witnesses + primary+standby majority quorum + component-wise monotonic (epoch, seq) RPO=0 failover check + ledger-hydrated SplitHorizonDivergenceError with two-phase Shamir break-glass recovery + live primary witness check on failover proofs + distributed fencing floor ratcheting, and min-sequence _evicted_proof_seq_watermark + 32-engine kv_bucket scanning.",
+      "verified_by_tests": [
+        "tests/test_phase20_redteam.py::TestPhase20PromptBoundaryRedTeam.test_prompt_blocks_url_encoded_nfkc_cf_delimiter_spoofs_chatml_llama_tags_and_splicing_without_burn",
+        "tests/test_phase20_redteam.py::TestPhase20PromptBoundaryRedTeam.test_dag_wave_sibling_failure_preserves_unburned_prompt_boundary_proof_and_aborts_speculative_escape",
+        "tests/test_phase20_redteam.py::TestPhase20PromptBoundaryRedTeam.test_prompt_blocks_html_entities_attributed_xml_gemini_llama3_claude_turn_tokens_trusted_state_escalation_and_dag_duplicate_proofs",
+        "tests/test_phase20_redteam.py::TestPhase20VerifiableComputeRedTeam.test_compute_blocks_sybil_case_folded_result_theft_mitm_forged_sig_and_slashes_merkle_geometry_fraud",
+        "tests/test_phase20_redteam.py::TestPhase20VerifiableComputeRedTeam.test_compute_slashes_unopened_interior_step_corruption_and_blocks_revoked_worker",
+        "tests/test_phase20_redteam.py::TestPhase20CrossRegionDrAndSanitizationRedTeam.test_dr_blocks_zombie_primary_lagging_standby_rack1_rfv1_cross_protocol_splicing_revoked_witness_and_reset",
+        "tests/test_phase20_redteam.py::TestPhase20CrossRegionDrAndSanitizationRedTeam.test_dr_blocks_cross_epoch_seq_rollback_unquorumed_tail_jump_revoked_primary_proof_noncanonical_b64_and_tenant_suffix_bleed",
+        "tests/test_phase20_redteam.py::TestPhase20CrossRegionDrAndSanitizationRedTeam.test_phase20_32_engine_kv_split_secrets_worms_cf_16kb_base64_and_8192_out_of_order_watermark"
+      ]
     }
   ],
   "rollback_plan": {
@@ -662,6 +693,7 @@
       "shield.trip_kill_switch(None)",
       "authority.revoke_cascade(root_token_id)",
       "broker.rotate_epoch(invalidate_previous_epochs=True)",
+      "prompt_boundary_guard.rotate_boundary_epoch(invalidate_previous_epochs=True)",
       "enclave_attestation.rotate_endorsement_epoch(invalidate_previous_epochs=True)",
       "human_gate.rotate_approver_epoch(invalidate_previous_epochs=True)",
       "witness_pool.rotate_witness_epoch(invalidate_previous_epochs=True)",

@@ -57,6 +57,7 @@ from src.security.confidential_context_broker import (
 from src.security.crypto_agility import CryptoAgilityError
 from src.security.human_approval_gate import BlastRadiusTier, HumanApprovalError
 from src.security.policy import AuthorizationError
+from src.security.prompt_boundary_guard import PromptBoundaryError
 from src.security.remote_enclave_attestation import (
     RemoteEnclaveAttestationError,
     compute_governed_workload_manifest_sha256,
@@ -85,6 +86,7 @@ _NON_DISCARDABLE_SECURITY_EXCEPTIONS = (
     AuthorizationError,
     HumanApprovalError,
     RemoteEnclaveAttestationError,
+    PromptBoundaryError,
 )
 
 
@@ -266,6 +268,7 @@ class DagNodeSpec:
     detokenize_confidential_handles: bool = False
     sealed_human_receipt: str | None = None
     sealed_enclave_attestation_proof: str | None = None
+    sealed_prompt_boundary_proof: str | None = None
     resource_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -360,6 +363,10 @@ class DagNodeSpec:
             not isinstance(self.sealed_enclave_attestation_proof, str) or not self.sealed_enclave_attestation_proof
         ):
             raise ValueError("sealed_enclave_attestation_proof must be a non-empty string or None.")
+        if self.sealed_prompt_boundary_proof is not None and (
+            not isinstance(self.sealed_prompt_boundary_proof, str) or not self.sealed_prompt_boundary_proof
+        ):
+            raise ValueError("sealed_prompt_boundary_proof must be a non-empty string or None.")
         if self.promotion_predicate is not None and not callable(self.promotion_predicate):
             raise TypeError("promotion_predicate must be callable or None.")
         if self.compensation is not None and not isinstance(self.compensation, CompensatingActionContract):
@@ -450,11 +457,32 @@ class VerifiableSpeculativeDagEngine:
         governed_map = {reg.binding.spec.name: reg for reg in self._orch.list_governed_tools()}
 
         nodes_by_id: dict[str, DagNodeSpec] = {}
+        seen_human_envelopes: set[str] = set()
+        seen_enclave_envelopes: set[str] = set()
+        seen_prompt_envelopes: set[str] = set()
         for spec in nodes:
             if not isinstance(spec, DagNodeSpec):
                 raise TypeError("All nodes must be DagNodeSpec instances.")
             if spec.node_id in nodes_by_id:
                 raise DagValidationError(f"Duplicate node_id '{spec.node_id}' in DAG '{dag_id}'.")
+            if spec.sealed_human_receipt is not None:
+                if spec.sealed_human_receipt in seen_human_envelopes:
+                    raise DagValidationError(
+                        f"Duplicate single-use sealed_human_receipt shared across DAG nodes at '{spec.node_id}'."
+                    )
+                seen_human_envelopes.add(spec.sealed_human_receipt)
+            if spec.sealed_enclave_attestation_proof is not None:
+                if spec.sealed_enclave_attestation_proof in seen_enclave_envelopes:
+                    raise DagValidationError(
+                        f"Duplicate single-use sealed_enclave_attestation_proof shared across DAG nodes at '{spec.node_id}'."
+                    )
+                seen_enclave_envelopes.add(spec.sealed_enclave_attestation_proof)
+            if spec.sealed_prompt_boundary_proof is not None:
+                if spec.sealed_prompt_boundary_proof in seen_prompt_envelopes:
+                    raise DagValidationError(
+                        f"Duplicate single-use sealed_prompt_boundary_proof shared across DAG nodes at '{spec.node_id}'."
+                    )
+                seen_prompt_envelopes.add(spec.sealed_prompt_boundary_proof)
             nodes_by_id[spec.node_id] = spec
 
         in_degree: dict[str, int] = {nid: 0 for nid in nodes_by_id}
@@ -578,6 +606,11 @@ class VerifiableSpeculativeDagEngine:
                         **(
                             {"has_enclave_proof": True}
                             if n.sealed_enclave_attestation_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_prompt_proof": True}
+                            if n.sealed_prompt_boundary_proof is not None
                             else {}
                         ),
                         "has_human_receipt": n.sealed_human_receipt is not None,
@@ -754,6 +787,7 @@ class VerifiableSpeculativeDagEngine:
         caller_token_id: str,
         session_id: str,
         governed_map: Mapping[str, object],
+        seen_proof_seqs: set[tuple[str, int]],
     ) -> Mapping[str, object]:
         """Pre-flight scopes, canary resources, handle detokenization, firewall schema & non-consuming receipts."""
         if node.resource_id is not None:
@@ -793,7 +827,7 @@ class VerifiableSpeculativeDagEngine:
                 raise HumanApprovalError(
                     f"Node '{node.node_id}' ({tier.value}) requires a valid HumanApprovalReceipt."
                 )
-            self._orch.human_gate.verify_human_approval_receipt(
+            h_doc = self._orch.human_gate.verify_human_approval_receipt(
                 sealed_receipt=node.sealed_human_receipt,
                 expected_tenant_id=tenant_id,
                 expected_action_name=node.tool_name,
@@ -802,6 +836,12 @@ class VerifiableSpeculativeDagEngine:
                 expected_requesting_subject=caller_subject,
                 consume_once=False,
             )
+            h_key = ("human", int(h_doc["audit_seq"]))  # type: ignore[arg-type]
+            if h_key in seen_proof_seqs:
+                raise HumanApprovalError(
+                    f"Duplicate single-use HumanApprovalReceipt (audit_seq={h_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(h_key)
 
         enc_pol_id = getattr(reg, "enclave_policy_id", None)
         needs_enclave = (
@@ -823,7 +863,7 @@ class VerifiableSpeculativeDagEngine:
                 BlastRadiusTier.HIGH_BLAST_RADIUS,
                 BlastRadiusTier.CRITICAL_IRREVERSIBLE,
             )
-            self._orch.enclave_attestation.verify_enclave_attestation_proof(
+            e_doc = self._orch.enclave_attestation.verify_enclave_attestation_proof(
                 sealed_attestation_proof=node.sealed_enclave_attestation_proof,
                 expected_tenant_id=tenant_id,
                 expected_policy_id=enc_pol_id,
@@ -833,6 +873,42 @@ class VerifiableSpeculativeDagEngine:
                 enforce_live_tcb_and_revocation=True,
                 consume_once=False,
             )
+            e_key = ("enclave", int(e_doc["audit_seq"]))  # type: ignore[arg-type]
+            if e_key in seen_proof_seqs:
+                raise RemoteEnclaveAttestationError(
+                    f"Duplicate single-use EnclaveAttestationProof (audit_seq={e_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(e_key)
+
+        expected_model_id = getattr(reg, "expected_target_model_id", None)
+        needs_prompt_boundary = (
+            bool(getattr(self._orch, "require_prompt_boundary_proofs", False))
+            or bool(getattr(reg, "require_prompt_boundary_proof", False))
+            or expected_model_id is not None
+            or node.sealed_prompt_boundary_proof is not None
+        )
+        if needs_prompt_boundary:
+            if not isinstance(node.sealed_prompt_boundary_proof, str) or not node.sealed_prompt_boundary_proof:
+                raise PromptBoundaryError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed prompt-boundary proof."
+                )
+            p_doc = self._orch.prompt_boundary_guard.verify_prompt_boundary_proof(
+                sealed_prompt_proof=node.sealed_prompt_boundary_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                expected_actor_subject=caller_subject,
+                expected_target_model_id=expected_model_id,
+                enforce_live_freshness=True,
+                consume_once=False,
+            )
+            p_key = ("prompt", int(p_doc["audit_seq"]))  # type: ignore[arg-type]
+            if p_key in seen_proof_seqs:
+                raise PromptBoundaryError(
+                    f"Duplicate single-use PromptBoundaryProof (audit_seq={p_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(p_key)
         return exec_args
 
     def execute_dag(
@@ -905,6 +981,7 @@ class VerifiableSpeculativeDagEngine:
         node_outputs: dict[str, Mapping[str, object]] = {}
         node_audit_seqs: dict[str, int] = {}
         committed_stack: list[tuple[DagNodeSpec, Mapping[str, object], Mapping[str, object]]] = []
+        seen_proof_seqs: set[tuple[str, int]] = set()
         total_cost_micros = 0
 
         def _invoke_single_node(
@@ -931,6 +1008,7 @@ class VerifiableSpeculativeDagEngine:
                 arguments=exec_args,
                 sealed_human_receipt=node.sealed_human_receipt,
                 sealed_enclave_attestation_proof=node.sealed_enclave_attestation_proof,
+                sealed_prompt_boundary_proof=node.sealed_prompt_boundary_proof,
                 resource_id=node.resource_id,
             )
             clean_output = outcome.frozen_output
@@ -969,6 +1047,11 @@ class VerifiableSpeculativeDagEngine:
                         node_statuses[node.node_id] = DagNodeStatus.SPECULATIVE_DISCARDED
                         continue
 
+                effective_claims = (
+                    spec_claims
+                    if (node.is_speculative and spec_claims is not None)
+                    else primary_claims
+                )
                 try:
                     redacted_args = self._resolve_node_arguments(
                         node=node,
@@ -982,10 +1065,11 @@ class VerifiableSpeculativeDagEngine:
                         capability_token=capability_token,
                         speculative_capability_token=speculative_capability_token,
                         tenant_id=primary_claims.tenant_id,
-                        caller_subject=primary_claims.subject,
-                        caller_token_id=primary_claims.token_id,
+                        caller_subject=effective_claims.subject,
+                        caller_token_id=effective_claims.token_id,
                         session_id=session_id,
                         governed_map=governed_map,
+                        seen_proof_seqs=seen_proof_seqs,
                     )
                     prepared_wave.append((node, redacted_args, exec_args))
                 except Exception as prep_exc:
