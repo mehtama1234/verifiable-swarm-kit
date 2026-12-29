@@ -49,6 +49,9 @@ jobs:
       - name: Run North Star 3.0 confidential context, saga DAG & Merkle gate
         run: python3 scripts/run_north_star_v3_demo.py --self-test
 
+      - name: Run North Star 4.0 fencing lease, semantic BFT quorum & PQC anchor gate
+        run: python3 scripts/run_north_star_v4_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 

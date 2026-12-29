@@ -1,13 +1,15 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-12 (North Star 1.0 + North Star 2.0 + North Star 3.0 Sovereign v3.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: ConfidentialContextBroker (zero-leakage session-salted HKDF capability handles & policy-gated sink detokenization), VerifiableSpeculativeDagEngine (Kahn topological wave compiler, commutativity guard, read-only speculative isolation & reverse-topological two-phase saga compensation), VerifiableMerkleTransparencyLog & SplitViewWitnessGossip (RFC 6962 O(log N) inclusion/consistency proofs & self-verifying split-view equivocation fraud proofs), SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 11 deterministic CI gates.",
+    "summary": "Complete Phase 1-13 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 Sovereign v4.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: FencingTokenLeaseCoordinator & FencedResourceStateStore (monotonic fencing-token distributed leases & split-brain zombie-write guard), ByzantineSemanticQuorumVerifier (2f+1 authenticated multi-model semantic consensus, poison/equivocation auto-revocation & diameter-bounded BFT median synthesis), HashBasedPostQuantumAnchor (hybrid MSS-Lamport-SHA256 + HMAC-SHA512 post-quantum checkpoint anchor), ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 12 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
+      "src/runtime/distributed_lease_guard.py",
       "src/runtime/mcp_http_adapter.py",
       "src/runtime/reference_swarm_app.py",
       "src/runtime/secure_gateway.py",
+      "src/runtime/semantic_quorum_verifier.py",
       "src/runtime/shadow_verifier.py",
       "src/runtime/sovereign_swarm_orchestrator.py",
       "src/runtime/swarm_consensus.py",
@@ -19,6 +21,7 @@
       "src/security/human_approval_gate.py",
       "src/security/memory_guard.py",
       "src/security/policy.py",
+      "src/security/pqc_hash_anchor.py",
       "src/security/ai_firewall.py",
       "src/security/crypto_agility.py",
       "src/security/provenance.py",
@@ -43,6 +46,7 @@
       "scripts/run_reference_swarm_demo.py",
       "scripts/run_north_star_v2_demo.py",
       "scripts/run_north_star_v3_demo.py",
+      "scripts/run_north_star_v4_demo.py",
       "scripts/scaffold_verifiable_project.py",
       "scripts/vsk_cli.py"
     ]
@@ -234,6 +238,19 @@
         "tests/test_phase12_invariants.py::TestMerkleTransparencyAndSplitViewGossipInvariants.test_inv_merkle_03_witness_quorum_revocation_epochs_and_sound_equivocation_fraud_proofs",
         "tests/test_phase12_invariants.py::TestNorthStarV3DemoCeremonyInvariants.test_north_star_v3_end_to_end_self_test_and_cli_contract"
       ]
+    },
+    {
+      "id": "INV-CONSENSUS-LEASE-PQC-18",
+      "statement": "FencingTokenLeaseCoordinator, FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, and run_north_star_v4_demo enforce strictly monotonic lock-ordered fencing-token leases that deterministically reject zombie/split-brain writes, 2f+1 HKDF-authenticated multi-dimensional Helly semantic output consensus with immediate equivocation/poison revocation and outlier quarantine, and post-quantum hybrid MSS-Lamport-SHA256 + HMAC-SHA512 checkpoint anchoring with zero-shared-secret public verification and 11-engine runtime secret synchronization.",
+      "verified_by_tests": [
+        "tests/test_phase13_invariants.py::TestFencingTokenDistributedLeaseInvariants.test_inv_lease_01_auth_before_state_exclusive_ownership_ttl_clamping_jti_revocation_and_monotonic_epochs",
+        "tests/test_phase13_invariants.py::TestFencingTokenDistributedLeaseInvariants.test_inv_lease_02_storage_watermark_zombie_write_blocking_and_single_use_commit_receipts",
+        "tests/test_phase13_invariants.py::TestByzantineSemanticQuorumVerifierInvariants.test_inv_sem_01_strict_majority_multidimensional_1d_to_4d_diameter_clustering_and_exact_bft_median",
+        "tests/test_phase13_invariants.py::TestByzantineSemanticQuorumVerifierInvariants.test_inv_sem_02_equivocation_and_poison_immediate_revocation_outlier_strikes_and_11_engine_secret_sync",
+        "tests/test_phase13_invariants.py::TestPostQuantumHybridMerkleLamportAnchorInvariants.test_inv_pqc_01_hkdf_lamport_domain_separation_40_thread_atomic_key_burn_and_epoch_rotation",
+        "tests/test_phase13_invariants.py::TestPostQuantumHybridMerkleLamportAnchorInvariants.test_inv_pqc_02_zero_secret_stateless_public_verification_tamper_matrix_and_dual_hybrid_binding",
+        "tests/test_phase13_invariants.py::TestNorthStarV4DemoCeremonyInvariants.test_north_star_v4_end_to_end_self_test_and_cli_contract"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -410,6 +427,25 @@
         "tests/test_phase12_redteam.py::TestMerkleTransparencyRedTeam.test_sth_timestamp_rollback_nonzero_empty_root_and_unbounded_witness_head_growth_rejected",
         "tests/test_phase12_redteam.py::TestNorthStarV3CliRedTeam.test_v3_demo_rejects_symlinked_repo_poisoned_proof_bundle_and_bad_cli_flags"
       ]
+    },
+    {
+      "attack_vector": "TOCTOU zero-watermark zombie lease mutation & audit-seq/version-seq inversion race, cross-token release_lease hijack under shared subject & missing kill-switch check, coordinator-vs-store idle-tenant eviction desync, 3D/4D+ numeric_tolerances Helly sub-box miss & false honest-replica strike revocation, cross-tenant open-round pop sabotage & global 512-round abandonment DoS, uninvited replica liveness abort & triple-URL Base64 worm / int-tenantId bleed, non-power-of-two PQC tree_capacity Merkle path skew, public PQC metadata secret/BiDi/under-quorum leaf burn, and hybrid checkpoint replay",
+      "mitigation": "Lock-ordered store->coord->audit commit + holder_token_id/lease_id/kill-switch release checks + coordinated has_any_live_leases reclamation with _evicted_tenant_max_epoch floor, exact 1D-bitmask Helly intersection _find_maximal_diameter_clusters + (tenant_id,round_id) TTL-pruned quotas + allowed_replica_ids/effective_quorum_size + 6-pass-URL/Base64/BiDi/non-string-tenant poison scanning, and power-of-two tree_capacity + pre-burn secret/witness-quorum checks + epoch pruning + consume_once hybrid claim binding.",
+      "verified_by_tests": [
+        "tests/test_phase13_redteam.py::TestDistributedLeaseGuardRedTeam.test_toctou_paused_expired_or_revoked_zombie_cannot_mutate_store_while_higher_epoch_lease_is_active",
+        "tests/test_phase13_redteam.py::TestDistributedLeaseGuardRedTeam.test_concurrent_same_epoch_mutations_preserve_strict_audit_seq_to_version_seq_ordering",
+        "tests/test_phase13_redteam.py::TestDistributedLeaseGuardRedTeam.test_release_lease_blocks_cross_token_id_hijack_under_same_subject_and_honors_kill_switch",
+        "tests/test_phase13_redteam.py::TestDistributedLeaseGuardRedTeam.test_idle_tenant_eviction_does_not_desync_or_brick_fenced_state_store_and_preserves_watermark_floor",
+        "tests/test_phase13_redteam.py::TestDistributedLeaseGuardRedTeam.test_fenced_store_blocks_registered_runtime_secrets_non_string_tenant_alias_and_wraps_audit_tamper",
+        "tests/test_phase13_redteam.py::TestSemanticQuorumVerifierRedTeam.test_cross_tenant_evaluate_attempt_cannot_pop_destroy_or_oracle_victim_open_round",
+        "tests/test_phase13_redteam.py::TestSemanticQuorumVerifierRedTeam.test_multidimensional_3d_4d_tolerance_clusters_reach_consensus_without_false_honest_replica_revocation",
+        "tests/test_phase13_redteam.py::TestSemanticQuorumVerifierRedTeam.test_expired_abandoned_open_rounds_pruned_preventing_global_512_round_brick_dos",
+        "tests/test_phase13_redteam.py::TestSemanticQuorumVerifierRedTeam.test_uninvited_agent_cannot_abort_honest_supermajority_and_poison_scanner_catches_triple_url_b64_worm_and_int_tenant_id",
+        "tests/test_phase13_redteam.py::TestPqcHashAnchorRedTeam.test_pqc_anchor_rejects_non_power_of_two_capacity_blocks_runtime_secrets_in_public_metadata_and_prunes_invalidated_epochs",
+        "tests/test_phase13_redteam.py::TestPqcHashAnchorRedTeam.test_verify_hybrid_checkpoint_enforces_consume_once_replay_guard_and_full_hmac_ledger_claim_binding",
+        "tests/test_phase13_redteam.py::TestPqcHashAnchorRedTeam.test_40_thread_concurrent_pqc_signing_never_reuses_one_time_lamport_leaf",
+        "tests/test_phase13_redteam.py::TestNorthStarV4CliRedTeam.test_v4_demo_rejects_symlink_and_tampered_repo_and_proves_outlier_auto_revocation"
+      ]
     }
   ],
   "rollback_plan": {
@@ -420,6 +456,7 @@
       "broker.rotate_epoch(invalidate_previous_epochs=True)",
       "human_gate.rotate_approver_epoch(invalidate_previous_epochs=True)",
       "witness_pool.rotate_witness_epoch(invalidate_previous_epochs=True)",
+      "pqc_anchor.rotate_pqc_tree_epoch(invalidate_previous_epochs=True)",
       "confidential_context.revoke_tenant_handles(tenant_id)",
       "fed_broker.revoke_peer(peer_domain)",
       "git revert --no-edit HEAD"
