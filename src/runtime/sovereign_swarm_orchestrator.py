@@ -136,9 +136,17 @@ from src.telemetry.merkle_transparency import (
     VerifiableMerkleTransparencyLog,
     WitnessIdentityPool,
 )
+from src.guards.token_velocity_backpressure_guard import ZeroFloatTokenVelocityGovernor
 from src.resilience.cross_region_replication_guard import CrossRegionDisasterRecoveryGuard
 from src.runtime.causal_ordering_guard import ByzantineCausalOrderingGuard
 from src.runtime.verifiable_compute_receipt import VerifiableWorkReceiptVerifier
+from src.security.cryptographic_erasure_guard import CryptographicErasureLifecycleGuard
+from src.security.model_routing_attestation_guard import (
+    CryptographicModelRoutingGuard,
+    ModelRoutingError,
+    ModelRoutingProofError,
+    ModelSafetyTier,
+)
 from src.security.prompt_boundary_guard import (
     CryptographicPromptBoundaryGuard,
     PromptBoundaryError,
@@ -182,6 +190,8 @@ class GovernedToolRegistration:
     enclave_policy_id: str | None = None
     require_prompt_boundary_proof: bool = False
     expected_target_model_id: str | None = None
+    require_model_routing_proof: bool = False
+    min_model_safety_tier: ModelSafetyTier = ModelSafetyTier.STANDARD_ALIGNED
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -198,6 +208,10 @@ class GovernedToolRegistration:
             raise TypeError("require_intent_mandate must be a bool.")
         if not isinstance(self.require_prompt_boundary_proof, bool):
             raise TypeError("require_prompt_boundary_proof must be a bool.")
+        if not isinstance(self.require_model_routing_proof, bool):
+            raise TypeError("require_model_routing_proof must be a bool.")
+        if not isinstance(self.min_model_safety_tier, ModelSafetyTier):
+            raise TypeError("min_model_safety_tier must be a ModelSafetyTier.")
         if self.enclave_policy_id is not None and (
             not isinstance(self.enclave_policy_id, str) or not _ID_RE.match(self.enclave_policy_id)
         ):
@@ -219,7 +233,7 @@ class GovernedToolRegistration:
 
 @dataclass(frozen=True)
 class SovereignExecutionOutcome:
-    """End-to-end cryptographically proven execution outcome across Phases 1–20."""
+    """End-to-end cryptographically proven execution outcome across Phases 1–21."""
 
     tool_name: str
     tenant_id: str
@@ -239,6 +253,7 @@ class SovereignExecutionOutcome:
     verified_intent_proof: Mapping[str, object] | None = None
     verified_enclave_attestation: Mapping[str, object] | None = None
     verified_prompt_boundary: Mapping[str, object] | None = None
+    verified_model_routing: Mapping[str, object] | None = None
 
 
 class _ExecutionInvocationContext(threading.local):
@@ -248,7 +263,7 @@ class _ExecutionInvocationContext(threading.local):
 
 
 class SovereignSwarmOrchestrator:
-    """Unified Phase 1–20 Zero-Trust Sovereign Swarm Runtime."""
+    """Unified Phase 1–21 Zero-Trust Sovereign Swarm Runtime."""
 
     MAX_COLLECTED_RECEIPTS = 4_096
 
@@ -286,10 +301,14 @@ class SovereignSwarmOrchestrator:
         prompt_boundary_secret_512: bytes | None = None,
         work_seed_secret_512: bytes | None = None,
         dr_root_secret_512: bytes | None = None,
+        model_routing_secret_512: bytes | None = None,
+        crypto_erasure_secret_512: bytes | None = None,
+        velocity_ticket_secret_512: bytes | None = None,
         require_tool_supply_chain_pins: bool = False,
         require_intent_mandates: bool = False,
         require_enclave_attestations: bool = False,
         require_prompt_boundary_proofs: bool = False,
+        require_model_routing_proofs: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -303,12 +322,15 @@ class SovereignSwarmOrchestrator:
             raise TypeError("require_enclave_attestations must be a bool.")
         if not isinstance(require_prompt_boundary_proofs, bool):
             raise TypeError("require_prompt_boundary_proofs must be a bool.")
+        if not isinstance(require_model_routing_proofs, bool):
+            raise TypeError("require_model_routing_proofs must be a bool.")
 
         self.clock = clock
         self.require_tool_supply_chain_pins = require_tool_supply_chain_pins
         self.require_intent_mandates = require_intent_mandates
         self.require_enclave_attestations = require_enclave_attestations
         self.require_prompt_boundary_proofs = require_prompt_boundary_proofs
+        self.require_model_routing_proofs = require_model_routing_proofs
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -740,6 +762,48 @@ class SovereignSwarmOrchestrator:
             fencing_epoch_ratchet=self.lease_coordinator.advance_fencing_epoch_floor,
             clock=clock,
         )
+        self.model_routing_guard = CryptographicModelRoutingGuard(
+            routing_root_secret=(
+                secrets.token_bytes(64)
+                if model_routing_secret_512 is None
+                else model_routing_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.crypto_erasure_guard = CryptographicErasureLifecycleGuard(
+            erasure_root_secret=(
+                secrets.token_bytes(64)
+                if crypto_erasure_secret_512 is None
+                else crypto_erasure_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.velocity_governor = ZeroFloatTokenVelocityGovernor(
+            velocity_ticket_secret=(
+                secrets.token_bytes(64)
+                if velocity_ticket_secret_512 is None
+                else velocity_ticket_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -752,7 +816,14 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 32 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 35 redacting/blocking engines."""
+        if not isinstance(secret_value, str) or len(secret_value) < 8 or not secret_value.strip() or "\x00" in secret_value:
+            raise ValueError("Sensitive runtime secret must be a non-empty string >= 8 chars without NUL bytes.")
+        try:
+            secret_value.encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise ValueError("Sensitive runtime secret contains invalid UTF-8 surrogates.") from exc
+
         self.firewall.register_sensitive_value(secret_value)
         self.forensics.register_sensitive_value(secret_value)
         self.human_gate.register_sensitive_value(secret_value)
@@ -785,9 +856,12 @@ class SovereignSwarmOrchestrator:
         self.prompt_boundary_guard.register_sensitive_value(secret_value)
         self.work_verifier.register_sensitive_value(secret_value)
         self.dr_replication_guard.register_sensitive_value(secret_value)
+        self.model_routing_guard.register_sensitive_value(secret_value)
+        self.crypto_erasure_guard.register_sensitive_value(secret_value)
+        self.velocity_governor.register_sensitive_value(secret_value)
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
-        """Wrap handler for Layer-6 atomic human/enclave/prompt-receipt consumption & handler-start tracking."""
+        """Wrap handler for Layer-6 atomic human/enclave/prompt/model-routing receipt consumption & handler-start tracking."""
         if not isinstance(registration, GovernedToolRegistration):
             raise TypeError("registration must be a GovernedToolRegistration.")
 
@@ -799,6 +873,8 @@ class SovereignSwarmOrchestrator:
         enc_pol_id = registration.enclave_policy_id
         req_prompt_proof = registration.require_prompt_boundary_proof
         expected_model_id = registration.expected_target_model_id
+        req_model_proof = registration.require_model_routing_proof
+        min_safety_tier = registration.min_model_safety_tier
 
         def _wrapped_handler(args: Mapping[str, object], tenant_id: str) -> tuple[object, int]:
             frame = self._tls.active_frame
@@ -861,9 +937,51 @@ class SovereignSwarmOrchestrator:
                     )
                     frame["prompt_proof_consumed"] = True
                     frame["verified_prompt_doc"] = verified_prompt_doc
-            elif req_prompt_proof or self.require_prompt_boundary_proofs or expected_model_id is not None:
+            elif (
+                req_prompt_proof
+                or self.require_prompt_boundary_proofs
+                or expected_model_id is not None
+                or ((req_model_proof or self.require_model_routing_proofs) and tier != BlastRadiusTier.READ_ONLY)
+            ):
                 raise PromptBoundaryProofError(
                     f"Direct unmediated invocation of prompt-confined tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("model_routing_verified_precheck")):
+                if not frame.get("model_routing_consumed"):
+                    p_doc_live = frame.get("verified_prompt_doc")
+                    bound_prompt_sha = (
+                        str(p_doc_live["prompt_sha256"])
+                        if isinstance(p_doc_live, Mapping) and "prompt_sha256" in p_doc_live
+                        else None
+                    )
+                    bound_model_id = (
+                        expected_model_id
+                        if expected_model_id is not None
+                        else (
+                            str(p_doc_live["target_model_id"])
+                            if isinstance(p_doc_live, Mapping) and "target_model_id" in p_doc_live
+                            else None
+                        )
+                    )
+                    verified_model_doc = self.model_routing_guard.verify_model_routing_proof(
+                        sealed_model_routing_proof=str(frame["sealed_model_routing_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_arguments=args,
+                        expected_prompt_sha256=bound_prompt_sha,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_model_id=bound_model_id,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        min_safety_tier=min_safety_tier,
+                        enforce_live_revocation_and_epoch=True,
+                        consume_once=True,
+                    )
+                    frame["model_routing_consumed"] = True
+                    frame["verified_model_doc"] = verified_model_doc
+            elif req_model_proof or self.require_model_routing_proofs:
+                raise ModelRoutingProofError(
+                    f"Direct unmediated invocation of model-pinned tool '{tool_name}' blocked!"
                 )
             if frame is not None:
                 frame["handler_started"] = True
@@ -886,6 +1004,8 @@ class SovereignSwarmOrchestrator:
             enclave_policy_id=registration.enclave_policy_id,
             require_prompt_boundary_proof=registration.require_prompt_boundary_proof,
             expected_target_model_id=registration.expected_target_model_id,
+            require_model_routing_proof=registration.require_model_routing_proof,
+            min_model_safety_tier=registration.min_model_safety_tier,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -910,10 +1030,11 @@ class SovereignSwarmOrchestrator:
         sealed_intent_mandate: str | None = None,
         sealed_enclave_attestation_proof: str | None = None,
         sealed_prompt_boundary_proof: str | None = None,
+        sealed_model_routing_proof: str | None = None,
         resource_id: str | None = None,
         observed_latency_ms: int = 10,
     ) -> SovereignExecutionOutcome:
-        """Execute a governed tool with prompt confinement, intent origin, enclave attestation, human step-up & shadow proof."""
+        """Execute a governed tool with prompt/model confinement, intent origin, enclave attestation, human step-up & shadow proof."""
         _validate_clean_nonempty_str(expected_tenant_id, "expected_tenant_id", max_len=128)
         _validate_clean_nonempty_str(session_id, "session_id", max_len=128)
         if not isinstance(request_id, str) or not _ID_RE.match(request_id):
@@ -1006,7 +1127,7 @@ class SovereignSwarmOrchestrator:
         temporal_res_id: str | None = None
         try:
             # 4b. Atomically reserve session LTL temporal preconditions across ALL tools when rules are active
-            #     BEFORE touching human/enclave/prompt receipts, carved sub-swarm budgets, or tool handlers!
+            #     BEFORE touching human/enclave/prompt/model receipts, carved sub-swarm budgets, or tool handlers!
             if self.temporal_monitor.has_active_rules:
                 temporal_res_id = self.temporal_monitor.reserve_pre_step(
                     capability_token=capability_token,
@@ -1065,10 +1186,19 @@ class SovereignSwarmOrchestrator:
                 )
 
             # 5c. Non-destructive pre-check (`consume_once=False`) of Cryptographic Prompt-Boundary Proof!
+            #     Mutating model-routed tools ALWAYS require a compiled prompt-boundary proof so untrusted
+            #     context (`mutating_tools_locked=True`) can never bypass prompt confinement via raw mrec1!
+            needs_model_routing = (
+                self.require_model_routing_proofs
+                or reg.require_model_routing_proof
+                or sealed_model_routing_proof is not None
+            )
+            prechecked_prompt_doc: Mapping[str, object] | None = None
             needs_prompt_boundary = (
                 self.require_prompt_boundary_proofs
                 or reg.require_prompt_boundary_proof
                 or reg.expected_target_model_id is not None
+                or (needs_model_routing and reg.blast_radius_tier != BlastRadiusTier.READ_ONLY)
                 or sealed_prompt_boundary_proof is not None
             )
             if needs_prompt_boundary:
@@ -1076,7 +1206,7 @@ class SovereignSwarmOrchestrator:
                     raise PromptBoundaryError(
                         f"Tool '{tool_name}' requires a valid sealed prompt-boundary confinement proof."
                     )
-                self.prompt_boundary_guard.verify_prompt_boundary_proof(
+                prechecked_prompt_doc = self.prompt_boundary_guard.verify_prompt_boundary_proof(
                     sealed_prompt_proof=sealed_prompt_boundary_proof,
                     expected_tenant_id=caller_claims.tenant_id,
                     expected_session_id=session_id,
@@ -1085,6 +1215,42 @@ class SovereignSwarmOrchestrator:
                     expected_actor_subject=caller_claims.subject,
                     expected_target_model_id=reg.expected_target_model_id,
                     enforce_live_freshness=True,
+                    consume_once=False,
+                )
+
+            # 5d. Non-destructive pre-check (`consume_once=False`) of Cryptographic Model-Routing Proof
+            #     (automatically cross-binding `prompt_sha256` & `target_model_id` when paired with Step 5c)!
+            if needs_model_routing:
+                if not isinstance(sealed_model_routing_proof, str) or not sealed_model_routing_proof:
+                    raise ModelRoutingError(
+                        f"Tool '{tool_name}' requires a valid sealed model-routing attestation proof."
+                    )
+                pre_prompt_sha = (
+                    str(prechecked_prompt_doc["prompt_sha256"])
+                    if prechecked_prompt_doc is not None and "prompt_sha256" in prechecked_prompt_doc
+                    else None
+                )
+                pre_model_id = (
+                    reg.expected_target_model_id
+                    if reg.expected_target_model_id is not None
+                    else (
+                        str(prechecked_prompt_doc["target_model_id"])
+                        if prechecked_prompt_doc is not None and "target_model_id" in prechecked_prompt_doc
+                        else None
+                    )
+                )
+                self.model_routing_guard.verify_model_routing_proof(
+                    sealed_model_routing_proof=sealed_model_routing_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_arguments=validated_call.arguments,
+                    expected_prompt_sha256=pre_prompt_sha,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_model_id=pre_model_id,
+                    tool_is_mutating=(reg.blast_radius_tier != BlastRadiusTier.READ_ONLY),
+                    min_safety_tier=reg.min_model_safety_tier,
+                    enforce_live_revocation_and_epoch=True,
                     consume_once=False,
                 )
 
@@ -1114,14 +1280,18 @@ class SovereignSwarmOrchestrator:
                 "handler_started": False,
                 "human_receipt_consumed": False,
                 "human_receipt_verified_precheck": needs_human,
+                "model_routing_consumed": False,
+                "model_routing_verified_precheck": needs_model_routing,
                 "prompt_proof_consumed": False,
                 "prompt_proof_verified_precheck": needs_prompt_boundary,
                 "sealed_enclave_attestation_proof": sealed_enclave_attestation_proof,
                 "sealed_human_receipt": sealed_human_receipt,
+                "sealed_model_routing_proof": sealed_model_routing_proof,
                 "sealed_prompt_boundary_proof": sealed_prompt_boundary_proof,
                 "session_id": session_id,
                 "verified_enclave_doc": None,
-                "verified_prompt_doc": None,
+                "verified_model_doc": None,
+                "verified_prompt_doc": prechecked_prompt_doc,
             }
             prev_frame = getattr(self._tls, "active_frame", None)
             self._tls.active_frame = frame
@@ -1158,8 +1328,10 @@ class SovereignSwarmOrchestrator:
 
             verified_enclave_doc = frame.get("verified_enclave_doc")
             assert verified_enclave_doc is None or isinstance(verified_enclave_doc, Mapping)
-            verified_prompt_doc = frame.get("verified_prompt_doc")
+            verified_prompt_doc = frame.get("verified_prompt_doc") if needs_prompt_boundary else None
             assert verified_prompt_doc is None or isinstance(verified_prompt_doc, Mapping)
+            verified_model_doc = frame.get("verified_model_doc")
+            assert verified_model_doc is None or isinstance(verified_model_doc, Mapping)
 
             # Immediately record gateway execution receipt so post-handler shadow/temporal rejections
             # NEVER leave an orphaned GATEWAY_TOOL_EXECUTED entry during forensic replay!
@@ -1253,6 +1425,7 @@ class SovereignSwarmOrchestrator:
             verified_intent_proof=verified_intent_doc,
             verified_enclave_attestation=verified_enclave_doc,
             verified_prompt_boundary=verified_prompt_doc,
+            verified_model_routing=verified_model_doc,
         )
 
     def ingest_federated_partner_envelope(

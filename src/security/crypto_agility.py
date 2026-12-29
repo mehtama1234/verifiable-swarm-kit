@@ -83,6 +83,44 @@ def _hkdf_derive_subkey(
     return okm[: suite.digest_size]
 
 
+def hkdf_extract_and_expand(
+    *,
+    ikm: bytes,
+    salt: bytes,
+    info: bytes,
+    length: int,
+    hash_name: str = "sha512",
+) -> bytes:
+    """Textbook RFC 5869 §2.2/§2.3 HKDF-Extract + multi-block HKDF-Expand over SHA-256 or SHA-512."""
+    if hash_name == "sha512":
+        digest_mod = hashlib.sha512
+        hash_len = 64
+    elif hash_name == "sha256":
+        digest_mod = hashlib.sha256
+        hash_len = 32
+    else:
+        raise ValueError("hash_name must be 'sha256' or 'sha512'.")
+    if not isinstance(ikm, (bytes, bytearray)) or len(ikm) == 0:
+        raise ValueError("ikm must be non-empty bytes.")
+    if not isinstance(salt, (bytes, bytearray)):
+        raise TypeError("salt must be bytes.")
+    if not isinstance(info, (bytes, bytearray)):
+        raise TypeError("info must be bytes.")
+    if not isinstance(length, int) or isinstance(length, bool) or not (1 <= length <= 255 * hash_len):
+        raise ValueError(f"length must be a strict integer in 1..{255 * hash_len}.")
+
+    actual_salt = bytes(salt) if len(salt) > 0 else (b"\x00" * hash_len)
+    prk = hmac.new(actual_salt, bytes(ikm), digest_mod).digest()
+    info_bytes = bytes(info)
+    blocks = (length + hash_len - 1) // hash_len
+    okm = bytearray()
+    prev = b""
+    for counter in range(1, blocks + 1):
+        prev = hmac.new(prk, prev + info_bytes + bytes([counter]), digest_mod).digest()
+        okm.extend(prev)
+    return bytes(okm[:length])
+
+
 def _validate_kid(kid: object) -> str:
     if not isinstance(kid, str) or not _KID_PATTERN.match(kid):
         raise ValueError("kid must match ^[A-Za-z0-9_-]{1,64}$.")
