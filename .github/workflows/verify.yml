@@ -55,6 +55,9 @@ jobs:
       - name: Run North Star 5.0 LTL temporal monitor, Shamir threshold custody & enclave sandbox gate
         run: python3 scripts/run_north_star_v5_demo.py --self-test
 
+      - name: Run North Star 6.0 dynamic IFC taint lattice, commit-reveal ceremony & fair DRR scheduler gate
+        run: python3 scripts/run_north_star_v6_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 
