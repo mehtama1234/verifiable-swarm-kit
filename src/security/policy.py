@@ -39,6 +39,7 @@ class PolicyEngine:
     """Centralized zero-trust capability minting & deny-by-default authorization."""
 
     MAX_TTL_SECONDS = 900  # Force short-lived credentials (15 min max)
+    MAX_TRACKED_ISSUED_JTIS = 16_384
 
     def __init__(
         self,
@@ -51,18 +52,44 @@ class PolicyEngine:
         self._clock = clock
         self._lock = threading.Lock()
         self._revoked_token_ids: set[str] = set()
+        self._token_tenant_map: dict[str, str] = {}
 
-    def revoke_token(self, token_id: str) -> None:
+    def revoke_token(self, token_id: str, *, tenant_id: str | None = None) -> None:
         if not isinstance(token_id, str) or not token_id:
             raise ValueError("token_id must be a non-empty string.")
+        if tenant_id is not None and (not isinstance(tenant_id, str) or not tenant_id):
+            raise ValueError("tenant_id must be a non-empty string or None.")
         with self._lock:
             self._revoked_token_ids.add(token_id)
+            if tenant_id is not None and token_id not in self._token_tenant_map:
+                self._token_tenant_map[token_id] = tenant_id
 
     def is_token_revoked(self, token_id: str) -> bool:
         if not isinstance(token_id, str) or not token_id:
             raise ValueError("token_id must be a non-empty string.")
         with self._lock:
             return token_id in self._revoked_token_ids
+
+    def is_token_revoked_for_tenant(self, token_id: str, tenant_id: str) -> bool:
+        """Return True iff `token_id` is revoked AND is not bound to a different tenant (zero cross-tenant JTI oracle)."""
+        if not isinstance(token_id, str) or not token_id:
+            raise ValueError("token_id must be a non-empty string.")
+        if not isinstance(tenant_id, str) or not tenant_id:
+            raise ValueError("tenant_id must be a non-empty string.")
+        with self._lock:
+            if token_id not in self._revoked_token_ids:
+                return False
+            owner = self._token_tenant_map.get(token_id)
+            return owner is None or owner == tenant_id
+
+    def revoked_token_ids_for_tenant(self, tenant_id: str) -> frozenset[str]:
+        """Return strictly the revoked JTIs known to belong to `tenant_id` (zero cross-tenant JTI bleed)."""
+        if not isinstance(tenant_id, str) or not tenant_id:
+            raise ValueError("tenant_id must be a non-empty string.")
+        with self._lock:
+            return frozenset(
+                jti for jti in self._revoked_token_ids if self._token_tenant_map.get(jti) == tenant_id
+            )
 
     def mint_scoped_token(
         self,
@@ -93,6 +120,14 @@ class PolicyEngine:
         if isinstance(raw_clock, bool) or not isinstance(raw_clock, (int, float)) or not math.isfinite(raw_clock):
             raise ValueError("Clock returned non-finite timestamp.")
         now = int(raw_clock)
+        with self._lock:
+            if token_id not in self._token_tenant_map and len(self._token_tenant_map) >= self.MAX_TRACKED_ISSUED_JTIS:
+                for old_jti in list(self._token_tenant_map.keys()):
+                    if old_jti not in self._revoked_token_ids:
+                        del self._token_tenant_map[old_jti]
+                        break
+            if len(self._token_tenant_map) < self.MAX_TRACKED_ISSUED_JTIS:
+                self._token_tenant_map[token_id] = tenant_id
         payload = {
             "sub": subject,
             "tid": tenant_id,

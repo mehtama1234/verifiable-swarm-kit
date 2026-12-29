@@ -1,9 +1,10 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-15 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 Sovereign v6.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: DynamicIfcFlowGuard (Denning Bell-LaPadula/Biba dual taint lattice, Shamir break-glass declassification/endorsement & single-use flow clearance proofs), CommitRevealAntiCollusionCoordinator (two-phase blinded SHA-256 commitments, RFC 6962 commit-phase freeze, bait-and-switch auto-revocation & BFT semantic quorum bridge), ByzantineFairSwarmScheduler (exact zero-float Shreedhar-Varghese DRR micro-credit scheduling with no-hoard deficit reset & intra-tenant-only priority isolation), TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 14 deterministic CI gates.",
+    "summary": "Complete Phase 1-16 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 + North Star 7.0 Sovereign v7.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: ToolSupplyChainAttestationRegistry (BFT-attested tool schema/description/Python-bytecode pinning, SemVer anti-escalation & pre-invocation MCP rug-pull auto-revocation), VerifiableStateSnapshotEngine (RFC 6962 Merkle-committed state snapshots, anti-time-warp generation floors, Shamir break-glass deep rollback & monotonic security-ratchet anti-amnesia preservation), AdaptiveConcurrencyAdmissionGuard (zero-float integer Little's-Law/Vegas AIMD concurrency control, Slowloris per-tenant share caps & auto-reaping), DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 15 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
+      "src/guards/adaptive_concurrency_guard.py",
       "src/guards/wallet_shield.py",
       "src/runtime/distributed_lease_guard.py",
       "src/runtime/enclave_sandbox.py",
@@ -29,6 +30,7 @@
       "src/security/policy.py",
       "src/security/pqc_hash_anchor.py",
       "src/security/threshold_custody.py",
+      "src/security/tool_supply_chain_guard.py",
       "src/security/ai_firewall.py",
       "src/security/crypto_agility.py",
       "src/security/provenance.py",
@@ -41,6 +43,7 @@
       "src/resilience/containment.py",
       "src/resilience/immunity_synthesizer.py",
       "src/resilience/offline_triage.py",
+      "src/resilience/verifiable_state_recovery.py",
       "src/resilience/chaos_fuzzer.py",
       "scripts/pep517_backend.py",
       "scripts/policy_gate.py",
@@ -56,6 +59,7 @@
       "scripts/run_north_star_v4_demo.py",
       "scripts/run_north_star_v5_demo.py",
       "scripts/run_north_star_v6_demo.py",
+      "scripts/run_north_star_v7_demo.py",
       "scripts/scaffold_verifiable_project.py",
       "scripts/vsk_cli.py"
     ]
@@ -297,6 +301,18 @@
         "tests/test_phase15_invariants.py::TestByzantineFairSwarmSchedulerInvariants.test_shreedhar_varghese_drr_fairness_intra_tenant_priority_isolation_and_no_hoard_reset",
         "tests/test_phase15_invariants.py::TestByzantineFairSwarmSchedulerInvariants.test_orchestrator_17_subsystem_secret_sync_and_north_star_v6_gate_self_test"
       ]
+    },
+    {
+      "id": "INV-SUPPLY-SNAPSHOT-ADMISSION-21",
+      "statement": "ToolSupplyChainAttestationRegistry, VerifiableStateSnapshotEngine, AdaptiveConcurrencyAdmissionGuard, and run_north_star_v7_demo enforce BUILDER + INDEPENDENT_VERIFIER HKDF-attested pure stateless Python tool bytecode/schema/description pinning with SemVer anti-escalation and kernel-level MCP rug-pull auto-revocation, RFC 6962 Merkle-committed state snapshots with exact tree-geometry inclusion proofs, Shamir (k, n) break-glass deep rollback and tenant-isolated revocation/fencing anti-amnesia ratchets, and zero-float integer Little's-Law/Vegas AIMD concurrency control with Slowloris isolation and 20-engine runtime secret synchronization.",
+      "verified_by_tests": [
+        "tests/test_phase16_invariants.py::TestToolSupplyChainAttestationInvariants.test_bft_builder_verifier_hkdf_tool_pinning_stateless_code_hashing_and_single_use_proof",
+        "tests/test_phase16_invariants.py::TestToolSupplyChainAttestationInvariants.test_semver_upgrade_rules_kernel_orchestrator_enforcement_and_rugpull_revocation",
+        "tests/test_phase16_invariants.py::TestVerifiableStateSnapshotRecoveryInvariants.test_rfc6962_merkle_snapshot_chaining_and_exact_geometry_inclusion_proofs",
+        "tests/test_phase16_invariants.py::TestVerifiableStateSnapshotRecoveryInvariants.test_generation_floor_ratchet_shamir_break_glass_rollback_and_anti_amnesia_ratchets",
+        "tests/test_phase16_invariants.py::TestAdaptiveConcurrencyAdmissionInvariants.test_zero_float_vegas_aimd_scaling_tenant_fair_share_and_slowloris_auto_reaping",
+        "tests/test_phase16_invariants.py::TestAdaptiveConcurrencyAdmissionInvariants.test_orchestrator_20_subsystem_secret_sync_and_north_star_v7_gate_self_test"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -523,6 +539,18 @@
         "tests/test_phase15_redteam.py::TestPhase15CommitRevealRedTeam.test_commit_reveal_blocks_ceremony_id_collision_pipe_shift_stale_reveal_nonce_and_seal_seq_splicing",
         "tests/test_phase15_redteam.py::TestPhase15FairSchedulerRedTeam.test_scheduler_blocks_unauthorized_cross_tenant_payload_drain_and_revoked_jti_dispatch",
         "tests/test_phase15_redteam.py::TestPhase15FairSchedulerRedTeam.test_scheduler_defeats_priority_heap_deficit_battery_burst_and_enforces_wallet_shield_budgets"
+      ]
+    },
+    {
+      "attack_vector": "Mutable closure/default/kwdefault & bound-method tool bytecode pinning bypass, minor-version max_cost_micros & _is_schema_widened escalation, low-privilege gateway:invoke publisher framing & cross-tenant publisher revocation bleed, RFC 6962 (leaf_index, total_leaves) tree-geometry inclusion-proof forgery, cross-tenant revoked-JTI leakage in snapshots, cold-start generation-floor amnesia & non-break-glass head-snapshot replay regression, unauthenticated inflight_at_acquire/limit_at_acquire ticket MAC forgery, expired Slowloris late-release proof minting, cross-subject same-tenant ticket release, 1ms-probe AIMD collapse & boundary-failure stuck min_rtt_ms",
+      "mitigation": "Pure stateless FunctionType enforcement rejecting mutable closure/default/kwdefault containers + sorted __kwdefaults__ + recursive nested-function hashing + minor/patch cost/schema anti-escalation + supplychain:verify scope + tenant-isolated publisher revocations + kernel-owned verify_registered_kernel_tool, _expected_rfc6962_audit_sides geometry verification + PolicyEngine.revoked_token_ids_for_tenant + cold-start ledger floor hydration + single-use head-restore guard + distributed fencing coordinator ratchet, and full v2 ticket HMAC + reap-before-pop Slowloris strike + (actor_subject, token_id) ticket ownership + congestion_rtt_floor_ms + unconditional MIN_RTT_RESET_SAMPLES rollover + WalletShield metering.",
+      "verified_by_tests": [
+        "tests/test_phase16_redteam.py::TestPhase16ToolSupplyChainRedTeam.test_supply_chain_blocks_mutable_closures_bound_methods_kwdefault_drift_and_minor_cost_or_schema_widening",
+        "tests/test_phase16_redteam.py::TestPhase16ToolSupplyChainRedTeam.test_supply_chain_blocks_low_priv_publisher_framing_cross_tenant_slashing_and_multichunk_worms",
+        "tests/test_phase16_redteam.py::TestPhase16VerifiableStateRecoveryRedTeam.test_recovery_blocks_rfc6962_tree_geometry_forgery_cross_tenant_jti_bleed_and_cold_start_floor_amnesia",
+        "tests/test_phase16_redteam.py::TestPhase16VerifiableStateRecoveryRedTeam.test_recovery_blocks_non_break_glass_restore_replay_regression_and_snapshot_secret_or_bleed_smuggling",
+        "tests/test_phase16_redteam.py::TestPhase16AdaptiveConcurrencyRedTeam.test_admission_blocks_ticket_field_forgery_expired_slowloris_proof_minting_and_cross_subject_release",
+        "tests/test_phase16_redteam.py::TestPhase16AdaptiveConcurrencyRedTeam.test_admission_defeats_1ms_probe_collapse_enforces_boundary_window_rollover_and_wallet_shield_budgets"
       ]
     }
   ],

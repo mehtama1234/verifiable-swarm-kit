@@ -58,6 +58,9 @@ jobs:
       - name: Run North Star 6.0 dynamic IFC taint lattice, commit-reveal ceremony & fair DRR scheduler gate
         run: python3 scripts/run_north_star_v6_demo.py --self-test
 
+      - name: Run North Star 7.0 tool supply-chain rug-pull guard, Merkle state snapshot recovery & adaptive admission gate
+        run: python3 scripts/run_north_star_v7_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 

@@ -391,6 +391,28 @@ class FencingTokenLeaseCoordinator:
             self._prune_expired_leases_locked(tenant_id, now_ms)
             return bool(self._active_leases.get(tenant_id))
 
+    def max_fencing_epoch_for_tenant(self, tenant_id: str) -> int:
+        """Return the highest monotonic fencing epoch ever issued for `tenant_id` (or global floor)."""
+        _validate_clean_str(tenant_id, "tenant_id", max_len=128)
+        with self._lock:
+            t_map = self._tenant_resource_epochs.get(tenant_id)
+            if not t_map:
+                return self._global_epoch_floor
+            return max(self._global_epoch_floor, max(t_map.values()))
+
+    def advance_fencing_epoch_floor(self, tenant_id: str, min_epoch: int) -> int:
+        """Monotonically ratchet the coordinator's fencing epoch floor so restored state never sees stale epochs."""
+        _validate_clean_str(tenant_id, "tenant_id", max_len=128)
+        if not _is_strict_int(min_epoch) or min_epoch < 0:
+            raise ValueError("min_epoch must be a non-negative integer.")
+        with self._lock:
+            if min_epoch > self._global_epoch_floor:
+                self._global_epoch_floor = min_epoch
+            t_map = self._tenant_resource_epochs.get(tenant_id)
+            if not t_map:
+                return self._global_epoch_floor
+            return max(self._global_epoch_floor, max(t_map.values()))
+
     def _seal_grant(
         self,
         *,

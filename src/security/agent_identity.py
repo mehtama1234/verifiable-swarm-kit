@@ -309,6 +309,15 @@ class AgentIdentityBroker:
         with self._lock:
             self._revoked_agents.add(agent_id.lower())
 
+    def is_agent_revoked(self, agent_id: str) -> bool:
+        _validate_id(agent_id, "agent_id")
+        with self._lock:
+            return agent_id.lower() in self._revoked_agents
+
+    def revoked_agents_snapshot(self) -> frozenset[str]:
+        with self._lock:
+            return frozenset(self._revoked_agents)
+
     def issue_challenge_nonce(self, *, proposal_id: str, ttl_seconds: int = 300) -> str:
         """Mint a fresh cryptographic challenge nonce bound to `proposal_id` (fails closed if table full)."""
         _validate_id(proposal_id, "proposal_id")

@@ -39,6 +39,7 @@ import threading
 import time
 from typing import Callable
 
+from src.guards.adaptive_concurrency_guard import AdaptiveConcurrencyAdmissionGuard
 from src.guards.wallet_shield import (
     KillSwitchTrippedError,
     ShieldConfig,
@@ -58,6 +59,7 @@ from src.resilience.immunity_synthesizer import (
     ImmunityPatchContract,
 )
 from src.resilience.offline_triage import OfflineIncidentTriager
+from src.resilience.verifiable_state_recovery import VerifiableStateSnapshotEngine
 from src.runtime.secure_gateway import (
     GatewayExecutionResult,
     RegisteredToolBinding,
@@ -114,6 +116,7 @@ from src.security.policy import AuthorizationError, PolicyEngine
 from src.security.pqc_hash_anchor import HashBasedPostQuantumAnchor
 from src.security.release_attester import HermeticReleaseBundleAttester
 from src.security.threshold_custody import ThresholdCustodyCeremonyBroker
+from src.security.tool_supply_chain_guard import ToolSupplyChainAttestationRegistry
 from src.telemetry.audit_chain import CanaryTripwireRegistry, TamperEvidentAuditLog
 from src.telemetry.forensic_replay import (
     DeterministicForensicReplayer,
@@ -148,6 +151,8 @@ class GovernedToolRegistration:
     binding: RegisteredToolBinding
     blast_radius_tier: BlastRadiusTier
     shadow_spec: ShadowInvariantSpec
+    description: str = "Governed sovereign swarm tool."
+    raw_handler: Callable[..., object] | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -156,6 +161,10 @@ class GovernedToolRegistration:
             raise TypeError("blast_radius_tier must be a BlastRadiusTier.")
         if not isinstance(self.shadow_spec, ShadowInvariantSpec):
             raise TypeError("shadow_spec must be a ShadowInvariantSpec.")
+        if not isinstance(self.description, str) or not self.description.strip() or len(self.description) > 1024:
+            raise ValueError("description must be a non-empty string <= 1024 chars.")
+        if self.raw_handler is not None and not callable(self.raw_handler):
+            raise TypeError("raw_handler must be callable or None.")
         if self.binding.spec.name != self.shadow_spec.tool_name:
             raise ValueError("binding.spec.name must match shadow_spec.tool_name.")
         if (
@@ -227,13 +236,17 @@ class SovereignSwarmOrchestrator:
         pqc_tree_capacity: int = 8,
         semantic_outlier_threshold: int = 3,
         threshold_custody_secret_512: bytes | None = None,
+        require_tool_supply_chain_pins: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
         if not callable(clock):
             raise TypeError("clock must be callable.")
+        if not isinstance(require_tool_supply_chain_pins, bool):
+            raise TypeError("require_tool_supply_chain_pins must be a bool.")
 
         self.clock = clock
+        self.require_tool_supply_chain_pins = require_tool_supply_chain_pins
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -503,6 +516,35 @@ class SovereignSwarmOrchestrator:
             containment=self.containment,
             clock=clock,
         )
+        self.tool_supply_chain = ToolSupplyChainAttestationRegistry(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
+        self.state_recovery = VerifiableStateSnapshotEngine(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            identity_broker=self.identity_broker,
+            threshold_custody=self.threshold_custody,
+            fencing_epoch_provider=self.lease_coordinator.max_fencing_epoch_for_tenant,
+            fencing_epoch_ratchet=self.lease_coordinator.advance_fencing_epoch_floor,
+            clock=clock,
+        )
+        self.adaptive_admission = AdaptiveConcurrencyAdmissionGuard(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -515,7 +557,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 17 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 20 redacting/blocking engines."""
         self.firewall.register_sensitive_value(secret_value)
         self.forensics.register_sensitive_value(secret_value)
         self.human_gate.register_sensitive_value(secret_value)
@@ -533,6 +575,9 @@ class SovereignSwarmOrchestrator:
         self.ifc_guard.register_sensitive_value(secret_value)
         self.commit_reveal.register_sensitive_value(secret_value)
         self.fair_scheduler.register_sensitive_value(secret_value)
+        self.tool_supply_chain.register_sensitive_value(secret_value)
+        self.state_recovery.register_sensitive_value(secret_value)
+        self.adaptive_admission.register_sensitive_value(secret_value)
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
         """Wrap handler for Layer-6 atomic human-receipt consumption & handler-start tracking, then register."""
@@ -540,6 +585,7 @@ class SovereignSwarmOrchestrator:
             raise TypeError("registration must be a GovernedToolRegistration.")
 
         orig_handler = registration.binding.handler
+        unwrapped_handler = registration.raw_handler if registration.raw_handler is not None else orig_handler
         orig_fallback = registration.binding.fallback_handler
         tool_name = registration.binding.spec.name
         tier = registration.blast_radius_tier
@@ -578,6 +624,8 @@ class SovereignSwarmOrchestrator:
             binding=wrapped_binding,
             blast_radius_tier=registration.blast_radius_tier,
             shadow_spec=registration.shadow_spec,
+            description=registration.description,
+            raw_handler=unwrapped_handler,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -645,6 +693,19 @@ class SovereignSwarmOrchestrator:
         if reg.binding.required_scope not in caller_claims.scopes:
             raise AuthorizationError(
                 f"Caller token lacks required tool scope '{reg.binding.required_scope}' for '{tool_name}'."
+            )
+
+        # 3b. Enforce pre-execution tool supply-chain pinning & MCP rug-pull defense over server-owned registration
+        if self.require_tool_supply_chain_pins or self.tool_supply_chain.has_tenant_pins(caller_claims.tenant_id):
+            self.tool_supply_chain.verify_registered_kernel_tool(
+                tenant_id=caller_claims.tenant_id,
+                actor_subject=caller_claims.subject,
+                spec=reg.binding.spec,
+                required_scope=reg.binding.required_scope,
+                blast_radius_tier=reg.blast_radius_tier,
+                max_cost_micros=reg.binding.max_cost_micros,
+                description=reg.description,
+                handler=reg.raw_handler if reg.raw_handler is not None else reg.binding.handler,
             )
 
         # 4. Pre-validate tool JSON against UntrustedOutputFirewall
