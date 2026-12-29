@@ -52,6 +52,9 @@ jobs:
       - name: Run North Star 4.0 fencing lease, semantic BFT quorum & PQC anchor gate
         run: python3 scripts/run_north_star_v4_demo.py --self-test
 
+      - name: Run North Star 5.0 LTL temporal monitor, Shamir threshold custody & enclave sandbox gate
+        run: python3 scripts/run_north_star_v5_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 
