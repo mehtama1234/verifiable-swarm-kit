@@ -72,10 +72,17 @@ from src.runtime.swarm_consensus import (
     AttenuatedDelegationAuthority,
     VerificationQuorumGate,
 )
+from src.runtime.verifiable_dag_engine import VerifiableSpeculativeDagEngine
 from src.security.agent_identity import AgentIdentityBroker
-from src.security.ai_firewall import UntrustedOutputFirewall
+from src.security.ai_firewall import (
+    FirewallBlockedError,
+    UntrustedOutputFirewall,
+    _precheck_json_nesting_depth,
+)
+from src.security.confidential_context_broker import ConfidentialContextBroker
 from src.security.crypto_agility import (
     CryptoAgileKeyRing,
+    CryptoAgilityError,
     KeyLifecycleError,
     KeyState,
 )
@@ -96,6 +103,11 @@ from src.telemetry.audit_chain import CanaryTripwireRegistry, TamperEvidentAudit
 from src.telemetry.forensic_replay import (
     DeterministicForensicReplayer,
     ForensicTimelineReport,
+)
+from src.telemetry.merkle_transparency import (
+    SplitViewWitnessGossip,
+    VerifiableMerkleTransparencyLog,
+    WitnessIdentityPool,
 )
 
 
@@ -189,6 +201,11 @@ class SovereignSwarmOrchestrator:
         canary_policy: CanaryDriftPolicy | None = None,
         canary_routing_secret: bytes | None = None,
         min_human_review_dwell_seconds: float = 2.0,
+        confidential_vault_secret_512: bytes | None = None,
+        merkle_blinding_secret: bytes | None = None,
+        witness_root_secret_512: bytes | None = None,
+        merkle_log_id: str = "sovereign-merkle-log-v1",
+        witness_quorum_threshold: int = 2,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -330,6 +347,48 @@ class SovereignSwarmOrchestrator:
             containment=self.containment,
             require_registered_contract=True,
         )
+        self.confidential_context = ConfidentialContextBroker(
+            vault_root_secret=(
+                secrets.token_bytes(64)
+                if confidential_vault_secret_512 is None
+                else confidential_vault_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
+        self.witness_pool = WitnessIdentityPool(
+            witness_root_secret=(
+                secrets.token_bytes(64)
+                if witness_root_secret_512 is None
+                else witness_root_secret_512
+            ),
+        )
+        self.merkle_log = VerifiableMerkleTransparencyLog(
+            log_id=merkle_log_id,
+            blinding_secret=(
+                secrets.token_bytes(32)
+                if merkle_blinding_secret is None
+                else merkle_blinding_secret
+            ),
+            audit_log=self.audit,
+            witness_pool=self.witness_pool,
+            clock=clock,
+        )
+        self.witness_gossip = SplitViewWitnessGossip(
+            expected_log_id=merkle_log_id,
+            witness_pool=self.witness_pool,
+            audit_log=self.audit,
+            containment=self.containment,
+            quorum_threshold=witness_quorum_threshold,
+            clock=clock,
+        )
+        self.dag_engine = VerifiableSpeculativeDagEngine(
+            orchestrator=self,
+            confidential_broker=self.confidential_context,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -342,7 +401,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 7 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 8 redacting/blocking engines."""
         self.firewall.register_sensitive_value(secret_value)
         self.forensics.register_sensitive_value(secret_value)
         self.human_gate.register_sensitive_value(secret_value)
@@ -350,6 +409,7 @@ class SovereignSwarmOrchestrator:
         self.immunity_synthesizer.register_sensitive_value(secret_value)
         self.shadow_verifier.register_sensitive_value(secret_value)
         self.canary_sentinel.register_sensitive_value(secret_value)
+        self.confidential_context.register_sensitive_value(secret_value)
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
         """Wrap handler for Layer-6 atomic human-receipt consumption & handler-start tracking, then register."""
@@ -649,15 +709,28 @@ class SovereignSwarmOrchestrator:
             seq, sealed = pair
             if seq <= 0 or seq > len(entries) or seq in seen_seqs:
                 raise ValueError(f"Invalid or duplicate receipt audit_seq {seq} during restore.")
-            raw_doc = json.loads(
-                self.keyring.open(envelope=sealed, expected_purpose="gateway:execution-receipt-v1").decode("utf-8")
-            )
+            try:
+                raw_text = self.keyring.open(
+                    envelope=sealed,
+                    expected_purpose="gateway:execution-receipt-v1",
+                ).decode("utf-8")
+                _precheck_json_nesting_depth(raw_text, 24)
+                raw_doc = json.loads(raw_text)
+            except (CryptoAgilityError, FirewallBlockedError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise ValueError(f"Failed to verify restored receipt envelope at seq {seq}: {exc}") from exc
+
+            ledger_entry = entries[seq - 1]
             if not isinstance(raw_doc, dict) or raw_doc.get("audit_seq") != seq:
                 raise ValueError(f"Restored receipt audit_seq mismatch at seq {seq}.")
-            if raw_doc.get("audit_entry_hash") != entries[seq - 1].entry_hash:
+            if raw_doc.get("audit_entry_hash") != ledger_entry.entry_hash:
                 raise ValueError(f"Restored receipt audit_entry_hash mismatch against recovered ledger at seq {seq}.")
+            if ledger_entry.action != "GATEWAY_TOOL_EXECUTED" or raw_doc.get("tenant_id") != ledger_entry.tenant_id:
+                raise ValueError(f"Restored receipt tenant/action mismatch against recovered ledger at seq {seq}.")
             seen_seqs.add(seq)
             validated.append((seq, sealed))
+
+        for seq, _ in validated:
+            self.gateway.mark_restored_receipt_seq_consumed(seq)
 
         with self._lock:
             existing = {s for s, _ in self._collected_gateway_receipts}
