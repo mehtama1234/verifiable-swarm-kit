@@ -54,6 +54,7 @@ from src.resilience.canary_drift_sentinel import (
     RuntimeCanaryDriftSentinel,
 )
 from src.resilience.containment import ContainmentConfig, SelfHealingCoordinator
+from src.resilience.idempotent_effect_outbox import IdempotentSideEffectOutbox
 from src.resilience.immunity_synthesizer import (
     CounterexampleImmunitySynthesizer,
     ImmunityPatchContract,
@@ -113,6 +114,11 @@ from src.security.human_approval_gate import (
     HumanReceiptVerificationError,
 )
 from src.security.ifc_taint_lattice import DynamicIfcFlowGuard
+from src.security.intent_origin_guard import (
+    CryptographicIntentOriginGuard,
+    IntentAuthorizationOutcome,
+    IntentOriginError,
+)
 from src.security.memory_guard import MemoryTrustTier, ZeroTrustMemoryGuard
 from src.security.policy import AuthorizationError, PolicyEngine
 from src.security.pqc_hash_anchor import HashBasedPostQuantumAnchor
@@ -130,6 +136,7 @@ from src.telemetry.merkle_transparency import (
     VerifiableMerkleTransparencyLog,
     WitnessIdentityPool,
 )
+from src.telemetry.privacy_budget_accountant import ZeroFloatPrivacyBudgetAccountant
 
 
 _ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
@@ -156,6 +163,7 @@ class GovernedToolRegistration:
     shadow_spec: ShadowInvariantSpec
     description: str = "Governed sovereign swarm tool."
     raw_handler: Callable[..., object] | None = None
+    require_intent_mandate: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -168,6 +176,8 @@ class GovernedToolRegistration:
             raise ValueError("description must be a non-empty string <= 1024 chars.")
         if self.raw_handler is not None and not callable(self.raw_handler):
             raise TypeError("raw_handler must be callable or None.")
+        if not isinstance(self.require_intent_mandate, bool):
+            raise TypeError("require_intent_mandate must be a bool.")
         if self.binding.spec.name != self.shadow_spec.tool_name:
             raise ValueError("binding.spec.name must match shadow_spec.tool_name.")
         if (
@@ -181,7 +191,7 @@ class GovernedToolRegistration:
 
 @dataclass(frozen=True)
 class SovereignExecutionOutcome:
-    """End-to-end cryptographically proven execution outcome across Phases 1–14."""
+    """End-to-end cryptographically proven execution outcome across Phases 1–18."""
 
     tool_name: str
     tenant_id: str
@@ -197,6 +207,8 @@ class SovereignExecutionOutcome:
     verified_shadow_proof: Mapping[str, object]
     canary_snapshot: RolloutDecisionSnapshot | None
     temporal_receipt: TemporalTransitionReceipt | None = None
+    intent_outcome: IntentAuthorizationOutcome | None = None
+    verified_intent_proof: Mapping[str, object] | None = None
 
 
 class _ExecutionInvocationContext(threading.local):
@@ -206,7 +218,7 @@ class _ExecutionInvocationContext(threading.local):
 
 
 class SovereignSwarmOrchestrator:
-    """Unified Phase 1–10 Zero-Trust Sovereign Swarm Runtime."""
+    """Unified Phase 1–18 Zero-Trust Sovereign Swarm Runtime."""
 
     MAX_COLLECTED_RECEIPTS = 4_096
 
@@ -240,6 +252,7 @@ class SovereignSwarmOrchestrator:
         semantic_outlier_threshold: int = 3,
         threshold_custody_secret_512: bytes | None = None,
         require_tool_supply_chain_pins: bool = False,
+        require_intent_mandates: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -247,9 +260,12 @@ class SovereignSwarmOrchestrator:
             raise TypeError("clock must be callable.")
         if not isinstance(require_tool_supply_chain_pins, bool):
             raise TypeError("require_tool_supply_chain_pins must be a bool.")
+        if not isinstance(require_intent_mandates, bool):
+            raise TypeError("require_intent_mandates must be a bool.")
 
         self.clock = clock
         self.require_tool_supply_chain_pins = require_tool_supply_chain_pins
+        self.require_intent_mandates = require_intent_mandates
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -575,6 +591,33 @@ class SovereignSwarmOrchestrator:
             containment=self.containment,
             threshold_custody=self.threshold_custody,
         )
+        self.intent_guard = CryptographicIntentOriginGuard(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
+        self.effect_outbox = IdempotentSideEffectOutbox(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            fencing_epoch_provider=self.lease_coordinator.max_fencing_epoch_for_tenant,
+            fencing_epoch_ratchet=self.lease_coordinator.advance_fencing_epoch_floor,
+            clock=clock,
+        )
+        self.privacy_accountant = ZeroFloatPrivacyBudgetAccountant(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -587,7 +630,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 23 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 26 redacting/blocking engines."""
         self.firewall.register_sensitive_value(secret_value)
         self.forensics.register_sensitive_value(secret_value)
         self.human_gate.register_sensitive_value(secret_value)
@@ -611,6 +654,9 @@ class SovereignSwarmOrchestrator:
         self.citation_verifier.register_sensitive_value(secret_value)
         self.liveness_watchdog.register_sensitive_value(secret_value)
         self.schema_registry.register_sensitive_value(secret_value)
+        self.intent_guard.register_sensitive_value(secret_value)
+        self.effect_outbox.register_sensitive_value(secret_value)
+        self.privacy_accountant.register_sensitive_value(secret_value)
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
         """Wrap handler for Layer-6 atomic human-receipt consumption & handler-start tracking, then register."""
@@ -659,6 +705,7 @@ class SovereignSwarmOrchestrator:
             shadow_spec=registration.shadow_spec,
             description=registration.description,
             raw_handler=unwrapped_handler,
+            require_intent_mandate=registration.require_intent_mandate,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -680,10 +727,11 @@ class SovereignSwarmOrchestrator:
         tool_name: str,
         arguments: Mapping[str, object],
         sealed_human_receipt: str | None = None,
+        sealed_intent_mandate: str | None = None,
         resource_id: str | None = None,
         observed_latency_ms: int = 10,
     ) -> SovereignExecutionOutcome:
-        """Execute a governed tool with human step-up, sub-swarm budget, canary routing, gateway & shadow proof."""
+        """Execute a governed tool with intent origin, human step-up, sub-swarm budget, canary, gateway & shadow proof."""
         _validate_clean_nonempty_str(expected_tenant_id, "expected_tenant_id", max_len=128)
         _validate_clean_nonempty_str(session_id, "session_id", max_len=128)
         if not isinstance(request_id, str) or not _ID_RE.match(request_id):
@@ -751,19 +799,41 @@ class SovereignSwarmOrchestrator:
         )
         validated_call = self.firewall.validate_tool_call_json(raw_tool_json)
 
-        # 4b. Atomically reserve session LTL temporal preconditions across ALL tools when rules are active
-        #     BEFORE touching human receipts, carved sub-swarm budgets, or tool handlers!
-        temporal_res_id: str | None = None
-        if self.temporal_monitor.has_active_rules:
-            temporal_res_id = self.temporal_monitor.reserve_pre_step(
+        # 4a. Atomically reserve cryptographic user-intent mandate BEFORE LTL / human-receipt / budget / handler!
+        intent_res_id: str | None = None
+        needs_intent = (
+            self.require_intent_mandates
+            or reg.require_intent_mandate
+            or sealed_intent_mandate is not None
+            or self.intent_guard.has_tenant_mandates(caller_claims.tenant_id)
+        )
+        if needs_intent:
+            if not isinstance(sealed_intent_mandate, str) or not sealed_intent_mandate:
+                raise IntentOriginError(
+                    f"Tool '{tool_name}' requires a valid signed user-intent origin mandate."
+                )
+            intent_res_id = self.intent_guard.reserve_intent_invocation(
                 capability_token=capability_token,
                 expected_tenant_id=caller_claims.tenant_id,
                 session_id=session_id,
-                action_name=tool_name,
+                sealed_mandate_token=sealed_intent_mandate,
+                tool_name=tool_name,
                 arguments=validated_call.arguments,
             )
 
+        temporal_res_id: str | None = None
         try:
+            # 4b. Atomically reserve session LTL temporal preconditions across ALL tools when rules are active
+            #     BEFORE touching human receipts, carved sub-swarm budgets, or tool handlers!
+            if self.temporal_monitor.has_active_rules:
+                temporal_res_id = self.temporal_monitor.reserve_pre_step(
+                    capability_token=capability_token,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    session_id=session_id,
+                    action_name=tool_name,
+                    arguments=validated_call.arguments,
+                )
+
             # 5. Non-destructive pre-check (`consume_once=False`) of HumanApprovalReceipt + subject binding!
             needs_human = self.human_gate.requires_human_escalation(reg.blast_radius_tier)
             if needs_human:
@@ -860,7 +930,7 @@ class SovereignSwarmOrchestrator:
                 canary_ticket=canary_ticket,
             )
 
-            # 10. Verify & consume single-use gateway receipt and input/fallback-bound shadow proof receipt
+            # 10. Commit reserved intent quota & verify/consume single-use gateway, shadow, and intent proofs
             verified_gw_doc = self.gateway.verify_execution_receipt(
                 sealed_receipt=gw_result.sealed_receipt,
                 expected_tenant_id=caller_claims.tenant_id,
@@ -878,6 +948,21 @@ class SovereignSwarmOrchestrator:
                 allow_degraded_fallback=reg.shadow_spec.allow_degraded_fallback,
                 consume_once=True,
             )
+            intent_outcome: IntentAuthorizationOutcome | None = None
+            verified_intent_doc: Mapping[str, object] | None = None
+            if intent_res_id is not None:
+                intent_outcome = self.intent_guard.commit_intent_reservation(intent_res_id)
+                intent_res_id = None
+                verified_intent_doc = self.intent_guard.verify_intent_compliance_proof(
+                    sealed_intent_proof=intent_outcome.sealed_intent_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_arguments=validated_call.arguments,
+                    expected_executing_agent=caller_claims.subject,
+                    enforce_live_mandate_ttl=False,
+                    consume_once=True,
+                )
 
             # 11. Finalize reserved session LTL automaton transition & mint trace proof!
             temporal_receipt: TemporalTransitionReceipt | None = None
@@ -894,6 +979,8 @@ class SovereignSwarmOrchestrator:
         except Exception:
             if temporal_res_id is not None:
                 self.temporal_monitor.abort_step_reservation(temporal_res_id)
+            if intent_res_id is not None:
+                self.intent_guard.abort_intent_reservation(intent_res_id)
             raise
 
         return SovereignExecutionOutcome(
@@ -911,6 +998,8 @@ class SovereignSwarmOrchestrator:
             verified_shadow_proof=verified_sh_doc,
             canary_snapshot=shadow_res.canary_snapshot,
             temporal_receipt=temporal_receipt,
+            intent_outcome=intent_outcome,
+            verified_intent_proof=verified_intent_doc,
         )
 
     def ingest_federated_partner_envelope(

@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-17 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 + North Star 7.0 + North Star 8.0 Sovereign v8.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: CryptographicCitationLineageVerifier (RFC 6962 chunk-Merkle corpus commitments, exact span anchoring & zero-hallucination numeric/fact entailment), CryptographicDeadManWatchdog (non-precomputable HKDF challenge heartbeats, fencing-ratcheted single-winner orphan failover & constitutional dead-man auto-containment), VerifiableSchemaEvolutionRegistry (algebraic FULL_TRANSITIVE backward/forward schema compatibility, Shamir break-glass major cutover & closed payload projection), ToolSupplyChainAttestationRegistry, VerifiableStateSnapshotEngine, AdaptiveConcurrencyAdmissionGuard, DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 16 deterministic CI gates.",
+    "summary": "Complete Phase 1-18 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 + North Star 7.0 + North Star 8.0 + North Star 9.0 Sovereign v9.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: CryptographicIntentOriginGuard (Principal-Executor SoD root user-intent mandates, algebraic constraint-narrowing attenuation, shared ancestor quotas & cascade revocation), IdempotentSideEffectOutbox (type-tagged payload equivalence, single-flight lockout & fencing-ratcheted crash recovery), ZeroFloatPrivacyBudgetAccountant (100% zero-float CKS2020 rational Discrete-Laplace DP, case-folded blinded k-anonymity & symmetric-delta anti-differencing), CryptographicCitationLineageVerifier, CryptographicDeadManWatchdog, VerifiableSchemaEvolutionRegistry, ToolSupplyChainAttestationRegistry, VerifiableStateSnapshotEngine, AdaptiveConcurrencyAdmissionGuard, DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 17 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/adaptive_concurrency_guard.py",
@@ -27,6 +27,7 @@
       "src/security/federated_handshake.py",
       "src/security/human_approval_gate.py",
       "src/security/ifc_taint_lattice.py",
+      "src/security/intent_origin_guard.py",
       "src/security/memory_guard.py",
       "src/security/policy.py",
       "src/security/pqc_hash_anchor.py",
@@ -41,8 +42,10 @@
       "src/telemetry/durable_sink.py",
       "src/telemetry/forensic_replay.py",
       "src/telemetry/merkle_transparency.py",
+      "src/telemetry/privacy_budget_accountant.py",
       "src/resilience/canary_drift_sentinel.py",
       "src/resilience/containment.py",
+      "src/resilience/idempotent_effect_outbox.py",
       "src/resilience/immunity_synthesizer.py",
       "src/resilience/liveness_deadman_watchdog.py",
       "src/resilience/offline_triage.py",
@@ -64,6 +67,7 @@
       "scripts/run_north_star_v6_demo.py",
       "scripts/run_north_star_v7_demo.py",
       "scripts/run_north_star_v8_demo.py",
+      "scripts/run_north_star_v9_demo.py",
       "scripts/scaffold_verifiable_project.py",
       "scripts/vsk_cli.py"
     ]
@@ -329,6 +333,19 @@
         "tests/test_phase17_invariants.py::TestVerifiableSchemaEvolutionInvariants.test_algebraic_backward_forward_full_transitive_compatibility_and_post_major_cutover_epoch_evolution",
         "tests/test_phase17_invariants.py::TestVerifiableSchemaEvolutionInvariants.test_orchestrator_23_subsystem_secret_sync_and_north_star_v8_gate_self_test"
       ]
+    },
+    {
+      "id": "INV-INTENT-OUTBOX-PRIVACY-23",
+      "statement": "CryptographicIntentOriginGuard, IdempotentSideEffectOutbox, ZeroFloatPrivacyBudgetAccountant, and run_north_star_v9_demo enforce Principal-Executor SoD signed user-intent origin mandates with algebraic Accept(child) <= Accept(parent) constraint-narrowing attenuation, shared ancestor quotas, and cascade revocation, two-phase single-flight idempotent side-effect outbox execution with type-tagged payload equivalence and fencing-ratcheted expired-lease crash recovery, 100% zero-float CKS2020 rational Discrete-Laplace differential privacy with case-folded blinded k-anonymity, symmetric-delta anti-differencing, and Shamir (k, n) break-glass epoch resets, and 26-engine runtime secret synchronization.",
+      "verified_by_tests": [
+        "tests/test_phase18_invariants.py::TestCryptographicIntentOriginInvariants.test_algebraic_constraint_narrowing_matrix_and_multihop_delegation_cascade_revocation",
+        "tests/test_phase18_invariants.py::TestCryptographicIntentOriginInvariants.test_orchestrator_enforces_require_intent_mandate_on_governed_tool",
+        "tests/test_phase18_invariants.py::TestCryptographicIntentOriginInvariants.test_exhaustive_16_pair_constraint_narrowing_matrix_and_tenant_wide_mandate_lockdown",
+        "tests/test_phase18_invariants.py::TestIdempotentSideEffectOutboxInvariants.test_concurrent_multithread_single_flight_and_abort_retry_convergence",
+        "tests/test_phase18_invariants.py::TestZeroFloatPrivacyAndOrchestratorSyncInvariants.test_cks2020_discrete_laplace_zero_float_properties_contribution_capping_and_shamir_epoch_reset",
+        "tests/test_phase18_invariants.py::TestZeroFloatPrivacyAndOrchestratorSyncInvariants.test_order_independent_contribution_truncation_asymmetric_negative_clamp_sensitivity_and_zero_float_wall_clock",
+        "tests/test_phase18_invariants.py::TestZeroFloatPrivacyAndOrchestratorSyncInvariants.test_orchestrator_26_engine_secret_sync_and_v9_demo_cli_gate"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -579,6 +596,27 @@
         "tests/test_phase17_redteam.py::TestPhase17DeadManWatchdogRedTeam.test_watchdog_caps_takeover_nonces_blocks_ghost_agents_token_self_takeover_deadline_inflation_and_reclaims_slots",
         "tests/test_phase17_redteam.py::TestPhase17SchemaEvolutionAndSanitizationRedTeam.test_schema_blocks_optional_defaulted_writer_forward_crash_open_to_closed_world_crash_and_preserves_shamir_on_conflict",
         "tests/test_phase17_redteam.py::TestPhase17SchemaEvolutionAndSanitizationRedTeam.test_phase17_blocks_non_string_tenant_alias_bleed_payload_char_amplification_url_worms_cf_zwsp_and_16kb_b64_padding"
+      ]
+    },
+    {
+      "attack_vector": "Python True==1/False==0 intent constraint type confusion, sibling child fan-out quota amplification & negative-amount quota refund, %2e%2e///\\\\ & /dir/app->/dir/apple leaf-sibling & fullwidth NFKC ．．／ prefix escapes, pre-handler/handler-crash burn of single-use intent mandates & HumanApprovalReceipts, unauthorized cross-peer mandate revocation & unconsumed-proof eviction DoS, key+value split secrets/worms & owner/target tenant aliases, True-vs-1/10-vs-10.0/-0.0 outbox payload collisions, cross-token commit hijack & post-commit secret replay & expired-retention/fencing-floor replay & abandoned IN_FLIGHT saturation, Sybil case-variant k-anonymity padding, zero-value decoy differencing & cross-epoch S\\{victim} differencing, dataset re-registration budget reset, and 8192-proof nonce-eviction replay",
+      "mitigation": "Disjoint _typed_scalar_tag bool/int comparison + shared ancestor two-phase reserve/commit/abort quota accounting + unconditional segment-bounded NFKC/URL traversal-free prefix matching + principal/issuer revocation ownership & WalletShield metering + _retired_ids leaf retention, _freeze_and_tag_structure(-0.0->0.0) typed payload digests + (holder_subject, holder_token_id) binding + pre-replay fencing/retention enforcement + abandoned IN_FLIGHT reclamation with epoch+1 floor ratchet, epoch-invariant HMAC-blinded order-independent subject contributions + overlapping max(min_differencing_symmetric_delta, min_k_anonymity) & cross-epoch sliding cohort history + zero raw-count/noise-delta audit logging, and monotonic _evicted_proof_seq_watermark + full ledger_details cross-checks + 26-engine kv_bucket scanning.",
+      "verified_by_tests": [
+        "tests/test_phase18_redteam.py::TestPhase18IntentOriginRedTeam.test_intent_blocks_bool_int_type_confusion_sibling_fanout_amplification_negative_refund_and_prefix_escapes",
+        "tests/test_phase18_redteam.py::TestPhase18IntentOriginRedTeam.test_orchestrator_two_phase_intent_and_human_receipt_mutual_non_burn",
+        "tests/test_phase18_redteam.py::TestPhase18IntentOriginRedTeam.test_intent_prefix_match_blocks_leaf_sibling_escape_and_fullwidth_nfkc_dot_slash_traversal",
+        "tests/test_phase18_redteam.py::TestPhase18IntentOriginRedTeam.test_orchestrator_handler_crash_rolls_back_oneshot_intent_mandate_reservation",
+        "tests/test_phase18_redteam.py::TestPhase18IntentOriginRedTeam.test_intent_revoke_enforces_principal_or_issuer_ownership_and_wallet_shield_budget_metering",
+        "tests/test_phase18_redteam.py::TestPhase18IntentOriginRedTeam.test_intent_exhausted_oneshot_mandate_eviction_preserves_unconsumed_proof_validity_and_blocks_id_reuse",
+        "tests/test_phase18_redteam.py::TestPhase18IntentOriginRedTeam.test_intent_and_outbox_block_key_plus_value_split_secrets_worms_and_owner_target_tenant_aliases",
+        "tests/test_phase18_redteam.py::TestPhase18IdempotentOutboxRedTeam.test_outbox_blocks_bool_int_float_collision_cross_token_commit_hijack_and_post_commit_secret_replay",
+        "tests/test_phase18_redteam.py::TestPhase18IdempotentOutboxRedTeam.test_outbox_enforces_retention_expiry_and_fencing_floor_on_committed_replay",
+        "tests/test_phase18_redteam.py::TestPhase18IdempotentOutboxRedTeam.test_outbox_abort_rejects_expired_lease_and_fenced_zombies_preserves_retention_hash_and_meters_wallet",
+        "tests/test_phase18_redteam.py::TestPhase18IdempotentOutboxRedTeam.test_outbox_reclaims_long_abandoned_inflight_slots_with_fencing_ratchet_and_normalizes_negative_zero_float",
+        "tests/test_phase18_redteam.py::TestPhase18PrivacyAndSanitizationRedTeam.test_privacy_zero_audit_leakage_blocks_reregistration_reset_and_preserves_shamir_on_bad_epoch",
+        "tests/test_phase18_redteam.py::TestPhase18PrivacyAndSanitizationRedTeam.test_privacy_blocks_zero_value_decoy_pad_differencing_below_k_anonymity_delta_and_cross_epoch_s_minus_1",
+        "tests/test_phase18_redteam.py::TestPhase18PrivacyAndSanitizationRedTeam.test_phase18_blocks_non_string_tenant_alias_cf_zwsp_url_worms_and_16kb_padded_base64_akia",
+        "tests/test_phase18_redteam.py::TestPhase18PrivacyAndSanitizationRedTeam.test_phase18_all_three_proof_verifiers_enforce_monotonic_audit_seq_watermark_against_8192_eviction_replay_and_full_ledger_details"
       ]
     }
   ],

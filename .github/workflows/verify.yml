@@ -64,6 +64,9 @@ jobs:
       - name: Run North Star 8.0 citation grounding, dead-man watchdog failover & transitive schema evolution gate
         run: python3 scripts/run_north_star_v8_demo.py --self-test
 
+      - name: Run North Star 9.0 intent origin binding, idempotent side-effect outbox & zero-float differential privacy gate
+        run: python3 scripts/run_north_star_v9_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 
