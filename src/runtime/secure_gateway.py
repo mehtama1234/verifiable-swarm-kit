@@ -431,3 +431,15 @@ class ZeroTrustExecutionGateway:
                     self._evicted_seq_watermark = max(self._evicted_seq_watermark, lowest)
 
         return claims
+
+    def mark_restored_receipt_seq_consumed(self, audit_seq: int) -> None:
+        """Record a cold-start restored execution receipt `audit_seq` as already consumed."""
+        if not _is_strict_int(audit_seq) or audit_seq <= 0:
+            raise ValueError("audit_seq must be a positive integer.")
+        with self._lock:
+            if audit_seq > self._evicted_seq_watermark:
+                self._consumed_receipt_seqs.add(audit_seq)
+                if len(self._consumed_receipt_seqs) > self.MAX_REPLAY_CACHE_SIZE:
+                    lowest = min(self._consumed_receipt_seqs)
+                    self._consumed_receipt_seqs.remove(lowest)
+                    self._evicted_seq_watermark = max(self._evicted_seq_watermark, lowest)

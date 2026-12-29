@@ -1,0 +1,1233 @@
+"""Verifiable Parallel Speculative Swarm DAG & Two-Phase Saga Compensation Engine.
+
+Prevents partial-execution "zombie state" corruption, parallel sibling data races,
+step-up receipt burn, loop-breaker splitting, and speculative side-effect leaks:
+1. Compile-Time Topological, Commutativity & Argument-Bound Plan Hashing (`compile_dag`):
+   - Rejects cycles (Kahn topological wave decomposition), duplicate/dangling node IDs,
+     and graphs exceeding `max_nodes`, `max_waves`, or `max_wave_width`.
+   - Deep-freezes and validates `static_arguments` and `speculative_fallbacks`
+     against `NaN`/`Infinity`, NUL bytes, and prototype/dunder keys, committing all
+     arguments, bindings, fallbacks, resources, and compensation contracts into `plan_sha256`.
+   - Enforces wave commutativity (no same-wave write-write or read-write resource conflicts),
+     speculative read-only isolation, and mandatory `CompensatingActionContract`s on
+     every mutating node.
+2. Pre-Flight Admission & Parallel Wave Execution (`execute_dag`):
+   - Pre-validates caller scopes, honey-token `resource_id`s, firewall schemas,
+     unapproved raw `{{HANDLE` absence, and `consume_once=False` human approval
+     prechecks across every wave *before* dispatching wave threads — so a sibling
+     admission error never burns a valid single-use `HumanApprovalReceipt`.
+   - Shares the caller's `session_id` across gateway executions so `BoundedAgentLoop`
+     enforces cumulative `max_steps` and oscillation limits across DAG nodes, while
+     minting unique monotonic `request_id`s per execution.
+   - Escalates active security violations (`CanaryTripwireError`, `KillSwitchTrippedError`,
+     `FirewallBlockedError`, `ShadowVerificationError`, `ConfidentialContextError`,
+     `AuthorizationError`, `HumanApprovalError`, or active tenant kill-switch) to
+     immediate DAG abort & saga compensation even on `is_speculative=True` branches.
+3. Reverse-Topological Saga Compensation & Ledger-Anchored Single-Use Proofs:
+   - Awaits all in-flight wave siblings on failure, runs `CompensatingActionContract`s
+     in strict reverse order, appends `DAG_EXECUTION_COMMITTED` / `DAG_EXECUTION_COMPENSATED`
+     to `TamperEvidentAuditLog`, and verifies `commit_audit_seq` + `audit_head_hash`
+     with monotonic watermark anti-replay in `verify_dag_proof`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from enum import Enum
+import hashlib
+import hmac
+import itertools
+import json
+import math
+import re
+import threading
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Callable
+
+from src.guards.wallet_shield import KillSwitchTrippedError
+from src.runtime.shadow_verifier import ShadowVerificationError
+from src.security.ai_firewall import FirewallBlockedError, _precheck_json_nesting_depth
+from src.security.confidential_context_broker import (
+    ConfidentialContextBroker,
+    ConfidentialContextError,
+    ConfidentialContextViolationError,
+)
+from src.security.crypto_agility import CryptoAgilityError
+from src.security.human_approval_gate import BlastRadiusTier, HumanApprovalError
+from src.security.policy import AuthorizationError
+from src.telemetry.audit_chain import AuditTamperError, CanaryTripwireError
+
+if TYPE_CHECKING:
+    from src.runtime.sovereign_swarm_orchestrator import (
+        SovereignExecutionOutcome,
+        SovereignSwarmOrchestrator,
+    )
+
+
+_ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
+_ARG_KEY_RE = re.compile(r"^[A-Za-z0-9_.-]{1,64}$")
+_HANDLE_ANY_PREFIX_RE = re.compile(r"\{\{\s*handle", re.IGNORECASE)
+_FORBIDDEN_KEYS = frozenset({"__proto__", "constructor", "prototype"})
+_TENANT_KEY_ALIASES = frozenset({"tenantid", "tenant_id", "tid", "owner_tenant", "ownertenant"})
+
+_NON_DISCARDABLE_SECURITY_EXCEPTIONS = (
+    CanaryTripwireError,
+    KillSwitchTrippedError,
+    FirewallBlockedError,
+    ShadowVerificationError,
+    ConfidentialContextError,
+    AuthorizationError,
+    HumanApprovalError,
+)
+
+
+class DagEngineError(RuntimeError):
+    """Base fail-closed error for VerifiableSpeculativeDagEngine."""
+
+
+class DagValidationError(DagEngineError):
+    """Raised when a swarm DAG violates topological, commutativity, or saga rules."""
+
+
+class DagProofVerificationError(PermissionError):
+    """Raised when a sealed DAG execution or compensation proof fails verification."""
+
+
+class DagCompensationFailureError(DagEngineError):
+    """Raised when a saga rollback handler crashes or fails its rollback postcondition."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        failed_node_id: str,
+        failed_compensations: tuple[str, ...],
+        compensation_records: tuple["CompensationRecord", ...],
+    ) -> None:
+        super().__init__(message)
+        self.failed_node_id = failed_node_id
+        self.failed_compensations = failed_compensations
+        self.compensation_records = compensation_records
+
+
+class DagExecutionAbortedError(DagEngineError):
+    """Raised when a committed DAG node fails and reverse-topological saga rollback completes."""
+
+    def __init__(
+        self,
+        message: str,
+        *,
+        failed_node_id: str,
+        cause: Exception,
+        compensation_records: tuple["CompensationRecord", ...],
+        sealed_compensation_proof: str,
+    ) -> None:
+        super().__init__(message)
+        self.failed_node_id = failed_node_id
+        self.cause = cause
+        self.compensation_records = compensation_records
+        self.sealed_compensation_proof = sealed_compensation_proof
+
+
+class DagNodeStatus(str, Enum):
+    SUCCEEDED = "SUCCEEDED"
+    SPECULATIVE_PROMOTED = "SPECULATIVE_PROMOTED"
+    SPECULATIVE_DISCARDED = "SPECULATIVE_DISCARDED"
+    COMPENSATED = "COMPENSATED"
+    COMPENSATION_FAILED = "COMPENSATION_FAILED"
+    FAILED = "FAILED"
+    SKIPPED_ABORTED = "SKIPPED_ABORTED"
+
+
+def _validate_id(value: object, label: str) -> str:
+    if not isinstance(value, str) or not _ID_RE.match(value):
+        raise ValueError(f"{label} must match ^[A-Za-z0-9._:-]{{1,64}}$.")
+    return value
+
+
+def _freeze_and_validate_payload(
+    value: object,
+    *,
+    expected_tenant_id: str = "",
+    check_tenant_bleed: bool = True,
+    forbid_raw_handles: bool = False,
+    depth: int = 0,
+    max_depth: int = 24,
+) -> object:
+    if depth > max_depth:
+        raise ValueError(f"DAG payload nesting exceeds max_depth={max_depth}.")
+    if value is None or isinstance(value, (bool, int)):
+        return value
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise ValueError("Non-finite float (NaN/Infinity) forbidden in DAG payload.")
+        return value
+    if isinstance(value, str):
+        if "\x00" in value:
+            raise ValueError("NUL byte forbidden in DAG string value.")
+        value.encode("utf-8")
+        if forbid_raw_handles and _HANDLE_ANY_PREFIX_RE.search(value):
+            raise ConfidentialContextViolationError(
+                "Raw confidential '{{HANDLE' marker passed to node with detokenize_confidential_handles=False."
+            )
+        return value
+    if isinstance(value, Mapping):
+        frozen: dict[str, object] = {}
+        for k, v in value.items():
+            if not isinstance(k, str) or not k or len(k) > 128:
+                raise ValueError("Mapping keys must be non-empty strings <= 128 chars.")
+            if k in _FORBIDDEN_KEYS or (k.startswith("__") and k.endswith("__")):
+                raise ValueError(f"Forbidden key in DAG payload: {k!r}")
+            if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in k):
+                raise ValueError("Mapping keys cannot contain ASCII control characters.")
+            k.encode("utf-8")
+            if forbid_raw_handles and _HANDLE_ANY_PREFIX_RE.search(k):
+                raise ConfidentialContextViolationError(
+                    "Raw confidential '{{HANDLE' marker smuggled in mapping key."
+                )
+            norm_k = k.lower().replace("-", "_")
+            if check_tenant_bleed and norm_k in _TENANT_KEY_ALIASES and isinstance(v, str):
+                if not hmac.compare_digest(v.encode("utf-8"), expected_tenant_id.encode("utf-8")):
+                    raise PermissionError(
+                        f"Cross-tenant bleed detected in DAG payload field '{k}': '{v}' != '{expected_tenant_id}'."
+                    )
+            frozen[k] = _freeze_and_validate_payload(
+                v,
+                expected_tenant_id=expected_tenant_id,
+                check_tenant_bleed=check_tenant_bleed,
+                forbid_raw_handles=forbid_raw_handles,
+                depth=depth + 1,
+                max_depth=max_depth,
+            )
+        return MappingProxyType(frozen)
+    if isinstance(value, (list, tuple)):
+        return tuple(
+            _freeze_and_validate_payload(
+                item,
+                expected_tenant_id=expected_tenant_id,
+                check_tenant_bleed=check_tenant_bleed,
+                forbid_raw_handles=forbid_raw_handles,
+                depth=depth + 1,
+                max_depth=max_depth,
+            )
+            for item in value
+        )
+    raise TypeError(f"Unsupported value type in DAG payload: {type(value).__name__}")
+
+
+def _thaw_for_json(value: object) -> object:
+    if isinstance(value, Mapping):
+        return {str(k): _thaw_for_json(v) for k, v in value.items()}
+    if isinstance(value, (tuple, list)):
+        return [_thaw_for_json(v) for v in value]
+    return value
+
+
+@dataclass(frozen=True)
+class CompensatingActionContract:
+    """Deterministic idempotent rollback handler + postcondition for a mutating DAG node."""
+
+    compensation_name: str
+    rollback_handler: Callable[[Mapping[str, object], Mapping[str, object], str], Mapping[str, object]]
+    verify_rollback_postcondition: Callable[
+        [Mapping[str, object], Mapping[str, object], Mapping[str, object]], bool
+    ]
+
+    def __post_init__(self) -> None:
+        _validate_id(self.compensation_name, "compensation_name")
+        if not callable(self.rollback_handler):
+            raise TypeError("rollback_handler must be callable.")
+        if not callable(self.verify_rollback_postcondition):
+            raise TypeError("verify_rollback_postcondition must be callable.")
+
+
+@dataclass(frozen=True)
+class DagNodeSpec:
+    """Declarative specification for one node in a `CompiledSwarmDag`."""
+
+    node_id: str
+    tool_name: str
+    depends_on: tuple[str, ...] = ()
+    static_arguments: Mapping[str, object] = field(default_factory=dict)
+    input_bindings: Mapping[str, tuple[str, str]] = field(default_factory=dict)
+    speculative_fallbacks: Mapping[str, object] = field(default_factory=dict)
+    read_resources: frozenset[str] = frozenset()
+    write_resources: frozenset[str] = frozenset()
+    is_speculative: bool = False
+    promotion_predicate: Callable[[Mapping[str, object]], bool] | None = None
+    compensation: CompensatingActionContract | None = None
+    detokenize_confidential_handles: bool = False
+    sealed_human_receipt: str | None = None
+    resource_id: str | None = None
+
+    def __post_init__(self) -> None:
+        _validate_id(self.node_id, "node_id")
+        _validate_id(self.tool_name, "tool_name")
+        if not isinstance(self.is_speculative, bool):
+            raise TypeError("is_speculative must be a bool.")
+        if not isinstance(self.detokenize_confidential_handles, bool):
+            raise TypeError("detokenize_confidential_handles must be a bool.")
+        if isinstance(self.depends_on, (list, tuple)):
+            deps = tuple(self.depends_on)
+        else:
+            raise TypeError("depends_on must be a tuple or list of node_id strings.")
+        seen_deps: set[str] = set()
+        for dep in deps:
+            _validate_id(dep, "depends_on entry")
+            if dep == self.node_id:
+                raise DagValidationError(f"Node '{self.node_id}' cannot depend on itself.")
+            if dep in seen_deps:
+                raise DagValidationError(f"Duplicate dependency '{dep}' on node '{self.node_id}'.")
+            seen_deps.add(dep)
+        object.__setattr__(self, "depends_on", deps)
+
+        if not isinstance(self.static_arguments, Mapping):
+            raise TypeError("static_arguments must be a mapping.")
+        for k in self.static_arguments:
+            if not isinstance(k, str) or not _ARG_KEY_RE.match(k) or k in _FORBIDDEN_KEYS or (
+                k.startswith("__") and k.endswith("__")
+            ):
+                raise ValueError(f"Invalid static_arguments key '{k!r}' on node '{self.node_id}'.")
+        frozen_static = _freeze_and_validate_payload(
+            self.static_arguments,
+            check_tenant_bleed=False,
+            forbid_raw_handles=not self.detokenize_confidential_handles,
+            max_depth=16,
+        )
+        object.__setattr__(self, "static_arguments", frozen_static)
+
+        if not isinstance(self.input_bindings, Mapping):
+            raise TypeError("input_bindings must be a mapping of arg_name -> (upstream_node_id, output_field).")
+        clean_bindings: dict[str, tuple[str, str]] = {}
+        for arg_k, pair in self.input_bindings.items():
+            if not isinstance(arg_k, str) or not _ARG_KEY_RE.match(arg_k) or arg_k in _FORBIDDEN_KEYS or (
+                arg_k.startswith("__") and arg_k.endswith("__")
+            ):
+                raise ValueError(f"Invalid input_bindings key '{arg_k!r}'.")
+            if (
+                not isinstance(pair, tuple)
+                or len(pair) != 2
+                or not isinstance(pair[0], str)
+                or not isinstance(pair[1], str)
+                or not _ID_RE.match(pair[0])
+                or not _ARG_KEY_RE.match(pair[1])
+            ):
+                raise ValueError(
+                    f"input_bindings['{arg_k}'] must be (upstream_node_id, upstream_output_field)."
+                )
+            clean_bindings[arg_k] = pair
+        object.__setattr__(self, "input_bindings", MappingProxyType(clean_bindings))
+
+        if not isinstance(self.speculative_fallbacks, Mapping):
+            raise TypeError("speculative_fallbacks must be a mapping.")
+        for fb_k in self.speculative_fallbacks:
+            if not isinstance(fb_k, str) or not _ARG_KEY_RE.match(fb_k) or fb_k in _FORBIDDEN_KEYS or (
+                fb_k.startswith("__") and fb_k.endswith("__")
+            ):
+                raise ValueError(f"Invalid speculative_fallbacks key '{fb_k!r}'.")
+        frozen_fallbacks = _freeze_and_validate_payload(
+            self.speculative_fallbacks,
+            check_tenant_bleed=False,
+            forbid_raw_handles=not self.detokenize_confidential_handles,
+            max_depth=16,
+        )
+        object.__setattr__(self, "speculative_fallbacks", frozen_fallbacks)
+
+        for attr_name, raw_set in (("read_resources", self.read_resources), ("write_resources", self.write_resources)):
+            if not isinstance(raw_set, (set, frozenset, list, tuple)):
+                raise TypeError(f"{attr_name} must be a collection of resource key strings.")
+            norm = frozenset(_validate_id(r, f"{attr_name} item") for r in raw_set)
+            object.__setattr__(self, attr_name, norm)
+
+        if self.resource_id is not None:
+            if not isinstance(self.resource_id, str) or not self.resource_id or len(self.resource_id) > 128:
+                raise ValueError("resource_id must be a non-empty string <= 128 chars or None.")
+            if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in self.resource_id):
+                raise ValueError("resource_id cannot contain ASCII control characters.")
+        if self.sealed_human_receipt is not None and (
+            not isinstance(self.sealed_human_receipt, str) or not self.sealed_human_receipt
+        ):
+            raise ValueError("sealed_human_receipt must be a non-empty string or None.")
+        if self.promotion_predicate is not None and not callable(self.promotion_predicate):
+            raise TypeError("promotion_predicate must be callable or None.")
+        if self.compensation is not None and not isinstance(self.compensation, CompensatingActionContract):
+            raise TypeError("compensation must be a CompensatingActionContract or None.")
+
+
+@dataclass(frozen=True)
+class CompiledSwarmDag:
+    """Verified, cycle-free, resource-commutativity-checked topological wave plan."""
+
+    dag_id: str
+    waves: tuple[tuple[DagNodeSpec, ...], ...]
+    nodes_by_id: Mapping[str, DagNodeSpec]
+    plan_sha256: str
+
+
+@dataclass(frozen=True)
+class CompensationRecord:
+    """Audit record of a single reverse-topological saga rollback step."""
+
+    node_id: str
+    tool_name: str
+    compensation_name: str
+    status: DagNodeStatus
+    frozen_rollback_output: Mapping[str, object]
+    audit_seq: int
+
+
+@dataclass(frozen=True)
+class DagExecutionOutcome:
+    """Cryptographically sealed outcome of a full multi-agent DAG execution."""
+
+    dag_id: str
+    plan_sha256: str
+    tenant_id: str
+    actor_subject: str
+    node_statuses: Mapping[str, DagNodeStatus]
+    node_outputs: Mapping[str, Mapping[str, object]]
+    node_gateway_audit_seqs: Mapping[str, int]
+    total_charged_cost_micros: int
+    sealed_dag_proof: str
+
+
+class VerifiableSpeculativeDagEngine:
+    """Executes parallel speculative & transactional saga DAGs on `SovereignSwarmOrchestrator`."""
+
+    MAX_CONSUMED_PROOFS = 4_096
+
+    def __init__(
+        self,
+        *,
+        orchestrator: "SovereignSwarmOrchestrator",
+        confidential_broker: ConfidentialContextBroker | None = None,
+        max_nodes: int = 32,
+        max_waves: int = 16,
+        max_wave_width: int = 8,
+    ) -> None:
+        if orchestrator is None or not hasattr(orchestrator, "execute_governed_tool"):
+            raise TypeError("orchestrator must be a SovereignSwarmOrchestrator.")
+        if confidential_broker is not None and not isinstance(confidential_broker, ConfidentialContextBroker):
+            raise TypeError("confidential_broker must be a ConfidentialContextBroker or None.")
+        for label, val in (
+            ("max_nodes", max_nodes),
+            ("max_waves", max_waves),
+            ("max_wave_width", max_wave_width),
+        ):
+            if not isinstance(val, int) or isinstance(val, bool) or val < 1:
+                raise ValueError(f"{label} must be a positive integer.")
+
+        self._orch = orchestrator
+        self._ctx_broker = confidential_broker
+        self._max_nodes = max_nodes
+        self._max_waves = max_waves
+        self._max_wave_width = max_wave_width
+        self._lock = threading.Lock()
+        self._exec_counter = itertools.count(1)
+        self._consumed_proof_seqs: set[int] = set()
+        self._evicted_proof_seq_watermark: int = 0
+
+    def compile_dag(self, *, dag_id: str, nodes: Sequence[DagNodeSpec]) -> CompiledSwarmDag:
+        """Statically verify acyclicity, wave resource commutativity, speculative isolation & saga contracts."""
+        _validate_id(dag_id, "dag_id")
+        if not isinstance(nodes, Sequence) or isinstance(nodes, (str, bytes)) or len(nodes) == 0:
+            raise DagValidationError("nodes must be a non-empty sequence of DagNodeSpec.")
+        if len(nodes) > self._max_nodes:
+            raise DagValidationError(f"DAG node count {len(nodes)} exceeds max_nodes={self._max_nodes}.")
+
+        governed_map = {reg.binding.spec.name: reg for reg in self._orch.list_governed_tools()}
+
+        nodes_by_id: dict[str, DagNodeSpec] = {}
+        for spec in nodes:
+            if not isinstance(spec, DagNodeSpec):
+                raise TypeError("All nodes must be DagNodeSpec instances.")
+            if spec.node_id in nodes_by_id:
+                raise DagValidationError(f"Duplicate node_id '{spec.node_id}' in DAG '{dag_id}'.")
+            nodes_by_id[spec.node_id] = spec
+
+        in_degree: dict[str, int] = {nid: 0 for nid in nodes_by_id}
+        children: dict[str, list[str]] = {nid: [] for nid in nodes_by_id}
+
+        for nid, spec in nodes_by_id.items():
+            reg = governed_map.get(spec.tool_name)
+            if reg is None:
+                raise DagValidationError(
+                    f"Node '{nid}' references unregistered governed tool '{spec.tool_name}'."
+                )
+
+            if spec.is_speculative:
+                if reg.blast_radius_tier != BlastRadiusTier.READ_ONLY:
+                    raise DagValidationError(
+                        f"Speculative node '{nid}' cannot invoke mutating tool '{spec.tool_name}' "
+                        f"({reg.blast_radius_tier.value})."
+                    )
+                if spec.write_resources:
+                    raise DagValidationError(
+                        f"Speculative node '{nid}' cannot declare write_resources."
+                    )
+                if spec.detokenize_confidential_handles:
+                    raise DagValidationError(
+                        f"Speculative node '{nid}' is forbidden from detokenizing confidential handles."
+                    )
+            else:
+                if reg.blast_radius_tier != BlastRadiusTier.READ_ONLY:
+                    if spec.compensation is None:
+                        raise DagValidationError(
+                            f"Mutating node '{nid}' ({reg.blast_radius_tier.value}) MUST register a "
+                            f"CompensatingActionContract."
+                        )
+                    if not spec.write_resources:
+                        raise DagValidationError(
+                            f"Mutating node '{nid}' ({reg.blast_radius_tier.value}) MUST declare non-empty "
+                            f"write_resources for parallel conflict verification."
+                        )
+
+            if spec.detokenize_confidential_handles and self._ctx_broker is None:
+                raise DagValidationError(
+                    f"Node '{nid}' requests detokenize_confidential_handles=True, "
+                    f"but no ConfidentialContextBroker is attached."
+                )
+
+            for dep in spec.depends_on:
+                if dep not in nodes_by_id:
+                    raise DagValidationError(f"Node '{nid}' depends on unknown node '{dep}'.")
+                in_degree[nid] += 1
+                children[dep].append(nid)
+
+            for arg_name, (up_id, _) in spec.input_bindings.items():
+                if up_id not in spec.depends_on:
+                    raise DagValidationError(
+                        f"Node '{nid}' input_binding '{arg_name}' references '{up_id}' not listed in depends_on."
+                    )
+                if arg_name in spec.static_arguments:
+                    raise DagValidationError(
+                        f"Node '{nid}' argument '{arg_name}' is defined in both static_arguments and input_bindings."
+                    )
+                up_node = nodes_by_id[up_id]
+                if up_node.is_speculative and not spec.is_speculative:
+                    if arg_name not in spec.speculative_fallbacks:
+                        raise DagValidationError(
+                            f"Committed node '{nid}' binds '{arg_name}' from speculative node '{up_id}' "
+                            f"without declaring speculative_fallbacks['{arg_name}']."
+                        )
+
+        ready = sorted(nid for nid, deg in in_degree.items() if deg == 0)
+        waves: list[tuple[DagNodeSpec, ...]] = []
+        visited = 0
+
+        while ready:
+            if len(ready) > self._max_wave_width:
+                raise DagValidationError(
+                    f"DAG wave width {len(ready)} exceeds max_wave_width={self._max_wave_width}."
+                )
+            wave_specs = tuple(nodes_by_id[nid] for nid in ready)
+            for i in range(len(wave_specs)):
+                a = wave_specs[i]
+                for j in range(i + 1, len(wave_specs)):
+                    b = wave_specs[j]
+                    ww = a.write_resources & b.write_resources
+                    if ww:
+                        raise DagValidationError(
+                            f"Parallel write-write resource conflict in wave between '{a.node_id}' "
+                            f"and '{b.node_id}' on {sorted(ww)}."
+                        )
+                    rw = (a.write_resources & b.read_resources) | (b.write_resources & a.read_resources)
+                    if rw:
+                        raise DagValidationError(
+                            f"Parallel read-write resource conflict in wave between '{a.node_id}' "
+                            f"and '{b.node_id}' on {sorted(rw)}."
+                        )
+
+            waves.append(wave_specs)
+            if len(waves) > self._max_waves:
+                raise DagValidationError(f"DAG depth exceeds max_waves={self._max_waves}.")
+
+            next_ready: list[str] = []
+            for nid in ready:
+                visited += 1
+                for child_id in children[nid]:
+                    in_degree[child_id] -= 1
+                    if in_degree[child_id] == 0:
+                        next_ready.append(child_id)
+            ready = sorted(next_ready)
+
+        if visited != len(nodes_by_id):
+            raise DagValidationError(f"Cycle detected in swarm DAG '{dag_id}' (visited {visited}/{len(nodes_by_id)}).")
+
+        # Commit ALL semantic node fields (arguments, bindings, fallbacks, resources & compensation) into plan_sha256!
+        plan_manifest = {
+            "dag_id": dag_id,
+            "waves": [
+                [
+                    {
+                        "compensation_name": n.compensation.compensation_name if n.compensation else None,
+                        "depends_on": list(n.depends_on),
+                        "detokenize": n.detokenize_confidential_handles,
+                        "has_human_receipt": n.sealed_human_receipt is not None,
+                        "input_bindings": {
+                            k: [pair[0], pair[1]] for k, pair in sorted(n.input_bindings.items())
+                        },
+                        "is_speculative": n.is_speculative,
+                        "node_id": n.node_id,
+                        "read_resources": sorted(n.read_resources),
+                        "resource_id": n.resource_id,
+                        "speculative_fallbacks": _thaw_for_json(n.speculative_fallbacks),
+                        "static_arguments": _thaw_for_json(n.static_arguments),
+                        "tool_name": n.tool_name,
+                        "write_resources": sorted(n.write_resources),
+                    }
+                    for n in w
+                ]
+                for w in waves
+            ],
+        }
+        plan_bytes = json.dumps(
+            plan_manifest,
+            separators=(",", ":"),
+            sort_keys=True,
+            allow_nan=False,
+        ).encode("utf-8")
+        plan_sha256 = hashlib.sha256(plan_bytes).hexdigest()
+
+        return CompiledSwarmDag(
+            dag_id=dag_id,
+            waves=tuple(waves),
+            nodes_by_id=MappingProxyType(nodes_by_id),
+            plan_sha256=plan_sha256,
+        )
+
+    def _resolve_node_arguments(
+        self,
+        *,
+        node: DagNodeSpec,
+        expected_tenant_id: str,
+        node_statuses: Mapping[str, DagNodeStatus],
+        node_outputs: Mapping[str, Mapping[str, object]],
+    ) -> Mapping[str, object]:
+        resolved: dict[str, object] = dict(_thaw_for_json(node.static_arguments))  # type: ignore[arg-type]
+        for arg_name, (up_id, out_field) in node.input_bindings.items():
+            up_status = node_statuses.get(up_id)
+            if up_status == DagNodeStatus.SPECULATIVE_DISCARDED:
+                if arg_name in node.speculative_fallbacks:
+                    resolved[arg_name] = _thaw_for_json(node.speculative_fallbacks[arg_name])
+                    continue
+                raise DagEngineError(
+                    f"Speculative node '{up_id}' was discarded and node '{node.node_id}' has no fallback for '{arg_name}'."
+                )
+            up_out = node_outputs.get(up_id)
+            if up_out is None or out_field not in up_out:
+                raise DagEngineError(
+                    f"Upstream node '{up_id}' output missing required bound field '{out_field}' for '{node.node_id}'."
+                )
+            resolved[arg_name] = _thaw_for_json(up_out[out_field])
+
+        frozen_resolved = _freeze_and_validate_payload(
+            resolved,
+            expected_tenant_id=expected_tenant_id,
+            check_tenant_bleed=True,
+            forbid_raw_handles=not node.detokenize_confidential_handles,
+        )
+        assert isinstance(frozen_resolved, Mapping)
+        return frozen_resolved
+
+    def _run_reverse_compensations(
+        self,
+        *,
+        dag_id: str,
+        tenant_id: str,
+        actor_subject: str,
+        session_id: str,
+        failed_node_id: str,
+        committed_stack: Sequence[tuple[DagNodeSpec, Mapping[str, object], Mapping[str, object]]],
+    ) -> tuple[tuple[CompensationRecord, ...], tuple[str, ...]]:
+        records: list[CompensationRecord] = []
+        failed_comp_nodes: list[str] = []
+
+        for node_spec, redacted_inputs, frozen_out in reversed(committed_stack):
+            contract = node_spec.compensation
+            assert contract is not None
+            try:
+                raw_rb = contract.rollback_handler(redacted_inputs, frozen_out, tenant_id)
+                if not isinstance(raw_rb, Mapping):
+                    raise TypeError("rollback_handler must return a Mapping.")
+                scrubbed_rb = (
+                    self._ctx_broker.scrub_sink_output(
+                        expected_tenant_id=tenant_id,
+                        session_id=session_id,
+                        raw_output=raw_rb,
+                    )
+                    if self._ctx_broker is not None
+                    else raw_rb
+                )
+                frozen_rb = _freeze_and_validate_payload(
+                    scrubbed_rb,
+                    expected_tenant_id=tenant_id,
+                    check_tenant_bleed=True,
+                )
+                assert isinstance(frozen_rb, Mapping)
+                ok = contract.verify_rollback_postcondition(redacted_inputs, frozen_out, frozen_rb)
+                if not isinstance(ok, bool) or ok is not True:
+                    raise RuntimeError(
+                        f"Compensation postcondition returned {ok!r} for '{contract.compensation_name}'."
+                    )
+            except Exception as rb_exc:
+                failed_comp_nodes.append(node_spec.node_id)
+                entry = self._orch.audit.append(
+                    tenant_id=tenant_id,
+                    actor=actor_subject,
+                    action="DAG_COMPENSATION_INCOMPLETE_CRITICAL",
+                    details={
+                        "compensation_name": contract.compensation_name,
+                        "dag_id": dag_id,
+                        "error_type": type(rb_exc).__name__,
+                        "failed_trigger_node": failed_node_id,
+                        "node_id": node_spec.node_id,
+                        "tool_name": node_spec.tool_name,
+                    },
+                )
+                self._orch.containment.record_tenant_anomaly(
+                    tenant_id=tenant_id,
+                    reason=f"DagCompensationFailed:{node_spec.node_id}:{type(rb_exc).__name__}",
+                )
+                records.append(
+                    CompensationRecord(
+                        node_id=node_spec.node_id,
+                        tool_name=node_spec.tool_name,
+                        compensation_name=contract.compensation_name,
+                        status=DagNodeStatus.COMPENSATION_FAILED,
+                        frozen_rollback_output=MappingProxyType({"error_type": type(rb_exc).__name__}),
+                        audit_seq=entry.seq,
+                    )
+                )
+            else:
+                entry = self._orch.audit.append(
+                    tenant_id=tenant_id,
+                    actor=actor_subject,
+                    action="DAG_NODE_COMPENSATED",
+                    details={
+                        "compensation_name": contract.compensation_name,
+                        "dag_id": dag_id,
+                        "failed_trigger_node": failed_node_id,
+                        "node_id": node_spec.node_id,
+                        "tool_name": node_spec.tool_name,
+                    },
+                )
+                records.append(
+                    CompensationRecord(
+                        node_id=node_spec.node_id,
+                        tool_name=node_spec.tool_name,
+                        compensation_name=contract.compensation_name,
+                        status=DagNodeStatus.COMPENSATED,
+                        frozen_rollback_output=frozen_rb,
+                        audit_seq=entry.seq,
+                    )
+                )
+
+        return tuple(records), tuple(failed_comp_nodes)
+
+    def _preflight_wave_node(
+        self,
+        *,
+        node: DagNodeSpec,
+        redacted_args: Mapping[str, object],
+        capability_token: str,
+        speculative_capability_token: str | None,
+        tenant_id: str,
+        caller_subject: str,
+        caller_token_id: str,
+        session_id: str,
+        governed_map: Mapping[str, object],
+    ) -> Mapping[str, object]:
+        """Pre-flight scopes, canary resources, handle detokenization, firewall schema & non-consuming human receipt."""
+        if node.resource_id is not None:
+            self._orch.canaries.check_resource_access(
+                resource_id=node.resource_id,
+                tenant_id=tenant_id,
+                actor=caller_subject,
+                token_id=caller_token_id,
+            )
+
+        reg = governed_map.get(node.tool_name)
+        if reg is None:
+            raise AuthorizationError(f"Unregistered governed tool '{node.tool_name}'.")
+
+        exec_args: Mapping[str, object] = redacted_args
+        if node.detokenize_confidential_handles:
+            assert self._ctx_broker is not None
+            exec_args = self._ctx_broker.detokenize_for_approved_sink(
+                capability_token=capability_token,
+                expected_tenant_id=tenant_id,
+                session_id=session_id,
+                target_sink_tool=node.tool_name,
+                arguments=redacted_args,
+            )
+
+        raw_tool_json = json.dumps(
+            {"arguments": dict(_thaw_for_json(exec_args)), "tool": node.tool_name},  # type: ignore[arg-type]
+            separators=(",", ":"),
+            sort_keys=True,
+            allow_nan=False,
+        )
+        validated_call = self._orch.firewall.validate_tool_call_json(raw_tool_json)
+
+        tier = getattr(reg, "blast_radius_tier")
+        if self._orch.human_gate.requires_human_escalation(tier):
+            if not isinstance(node.sealed_human_receipt, str) or not node.sealed_human_receipt:
+                raise HumanApprovalError(
+                    f"Node '{node.node_id}' ({tier.value}) requires a valid HumanApprovalReceipt."
+                )
+            self._orch.human_gate.verify_human_approval_receipt(
+                sealed_receipt=node.sealed_human_receipt,
+                expected_tenant_id=tenant_id,
+                expected_action_name=node.tool_name,
+                expected_action_payload=validated_call.arguments,
+                min_blast_radius_tier=tier,
+                expected_requesting_subject=caller_subject,
+                consume_once=False,
+            )
+        return exec_args
+
+    def execute_dag(
+        self,
+        *,
+        compiled_dag: CompiledSwarmDag,
+        capability_token: str,
+        expected_tenant_id: str,
+        session_id: str,
+        speculative_capability_token: str | None = None,
+        parallel_workers: int = 4,
+    ) -> DagExecutionOutcome:
+        """Execute a compiled swarm DAG across parallel waves with atomic saga rollback on failure."""
+        if not isinstance(compiled_dag, CompiledSwarmDag):
+            raise TypeError("compiled_dag must be a CompiledSwarmDag.")
+        if not isinstance(expected_tenant_id, str) or not expected_tenant_id or len(expected_tenant_id) > 128:
+            raise ValueError("expected_tenant_id must be a non-empty string <= 128 chars.")
+        if not isinstance(session_id, str) or not session_id or len(session_id) > 128:
+            raise ValueError("session_id must be a non-empty string <= 128 chars.")
+        if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in session_id):
+            raise ValueError("session_id cannot contain ASCII control characters.")
+        if (
+            not isinstance(parallel_workers, int)
+            or isinstance(parallel_workers, bool)
+            or parallel_workers < 1
+            or parallel_workers > 16
+        ):
+            raise ValueError("parallel_workers must be an integer in [1, 16].")
+
+        # 1. Pre-authenticate primary & optional attenuated speculative capability tokens + kill-switch
+        primary_claims = self._orch.policy.authorize(
+            token=capability_token,
+            expected_tenant_id=expected_tenant_id,
+            required_scope="gateway:invoke",
+        )
+        if self._orch.shield.is_kill_switch_active(primary_claims.tenant_id):
+            raise KillSwitchTrippedError(f"Emergency kill-switch active for tenant '{primary_claims.tenant_id}'.")
+
+        spec_claims = None
+        if speculative_capability_token is not None:
+            spec_claims = self._orch.policy.authorize(
+                token=speculative_capability_token,
+                expected_tenant_id=expected_tenant_id,
+                required_scope="gateway:invoke",
+            )
+            if not hmac.compare_digest(
+                spec_claims.tenant_id.encode("utf-8"),
+                primary_claims.tenant_id.encode("utf-8"),
+            ):
+                raise PermissionError("speculative_capability_token tenant mismatch.")
+
+        # 2. Upfront DAG-wide scope precheck BEFORE any wave runs or touches any single-use HumanApprovalReceipt!
+        governed_map = {reg.binding.spec.name: reg for reg in self._orch.list_governed_tools()}
+        for nid, node_spec in compiled_dag.nodes_by_id.items():
+            reg = governed_map.get(node_spec.tool_name)
+            if reg is None:
+                raise AuthorizationError(f"Tool '{node_spec.tool_name}' for node '{nid}' is not registered.")
+            active_claims = (
+                spec_claims
+                if (node_spec.is_speculative and spec_claims is not None)
+                else primary_claims
+            )
+            if reg.binding.required_scope not in active_claims.scopes:
+                raise AuthorizationError(
+                    f"Caller lacks required tool scope '{reg.binding.required_scope}' for DAG node '{nid}'."
+                )
+
+        exec_seq = next(self._exec_counter)
+        node_statuses: dict[str, DagNodeStatus] = {}
+        node_outputs: dict[str, Mapping[str, object]] = {}
+        node_audit_seqs: dict[str, int] = {}
+        committed_stack: list[tuple[DagNodeSpec, Mapping[str, object], Mapping[str, object]]] = []
+        total_cost_micros = 0
+
+        def _invoke_single_node(
+            node: DagNodeSpec,
+            exec_args: Mapping[str, object],
+        ) -> tuple["SovereignExecutionOutcome", Mapping[str, object]]:
+            token_to_use = (
+                speculative_capability_token
+                if (node.is_speculative and speculative_capability_token is not None)
+                else capability_token
+            )
+            req_hash = hashlib.sha256(
+                f"{compiled_dag.dag_id}:{exec_seq}:{session_id}:{node.node_id}".encode("utf-8")
+            ).hexdigest()[:16]
+            req_id = f"dag-{exec_seq}-{node.node_id[:24]}-{req_hash}"
+
+            # Pass the caller's session_id directly so BoundedAgentLoop enforces cumulative step/oscillation caps!
+            outcome = self._orch.execute_governed_tool(
+                capability_token=token_to_use,
+                expected_tenant_id=primary_claims.tenant_id,
+                session_id=session_id,
+                request_id=req_id,
+                tool_name=node.tool_name,
+                arguments=exec_args,
+                sealed_human_receipt=node.sealed_human_receipt,
+                resource_id=node.resource_id,
+            )
+            clean_output = outcome.frozen_output
+            if self._ctx_broker is not None:
+                scrubbed = self._ctx_broker.scrub_sink_output(
+                    expected_tenant_id=primary_claims.tenant_id,
+                    session_id=session_id,
+                    raw_output=clean_output,
+                )
+                assert isinstance(scrubbed, Mapping)
+                clean_output = scrubbed
+            return outcome, clean_output
+
+        for wave in compiled_dag.waves:
+            # Complete pre-flight validation of EVERY node in this wave BEFORE dispatching any wave threads
+            # (prevents wave sibling schema/handle/human-precheck failures from burning a sibling's HumanApprovalReceipt!)
+            prepared_wave: list[tuple[DagNodeSpec, Mapping[str, object], Mapping[str, object]]] = []
+            wave_abort_node: str | None = None
+            wave_abort_exc: Exception | None = None
+
+            for node in wave:
+                if node.is_speculative:
+                    # Only auto-discard if a discarded upstream dependency is unbacked by speculative_fallbacks
+                    unbacked_discard = False
+                    for dep in node.depends_on:
+                        if node_statuses.get(dep) == DagNodeStatus.SPECULATIVE_DISCARDED:
+                            bound_from_dep = [
+                                arg_k for arg_k, (up_id, _) in node.input_bindings.items() if up_id == dep
+                            ]
+                            if not bound_from_dep or any(
+                                arg_k not in node.speculative_fallbacks for arg_k in bound_from_dep
+                            ):
+                                unbacked_discard = True
+                                break
+                    if unbacked_discard:
+                        node_statuses[node.node_id] = DagNodeStatus.SPECULATIVE_DISCARDED
+                        continue
+
+                try:
+                    redacted_args = self._resolve_node_arguments(
+                        node=node,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        node_statuses=node_statuses,
+                        node_outputs=node_outputs,
+                    )
+                    exec_args = self._preflight_wave_node(
+                        node=node,
+                        redacted_args=redacted_args,
+                        capability_token=capability_token,
+                        speculative_capability_token=speculative_capability_token,
+                        tenant_id=primary_claims.tenant_id,
+                        caller_subject=primary_claims.subject,
+                        caller_token_id=primary_claims.token_id,
+                        session_id=session_id,
+                        governed_map=governed_map,
+                    )
+                    prepared_wave.append((node, redacted_args, exec_args))
+                except Exception as prep_exc:
+                    is_security_tripwire = isinstance(prep_exc, _NON_DISCARDABLE_SECURITY_EXCEPTIONS) or (
+                        self._orch.shield.is_kill_switch_active(primary_claims.tenant_id)
+                    )
+                    if node.is_speculative and not is_security_tripwire:
+                        node_statuses[node.node_id] = DagNodeStatus.SPECULATIVE_DISCARDED
+                    else:
+                        node_statuses[node.node_id] = DagNodeStatus.FAILED
+                        wave_abort_node = node.node_id
+                        wave_abort_exc = prep_exc
+                        break
+
+            if wave_abort_exc is None and prepared_wave:
+                raw_results: dict[str, tuple[object, Exception | None]] = {}
+                if len(prepared_wave) == 1:
+                    single_node, _, single_exec_args = prepared_wave[0]
+                    try:
+                        res_pair = _invoke_single_node(single_node, single_exec_args)
+                        raw_results[single_node.node_id] = (res_pair, None)
+                    except Exception as exc:
+                        raw_results[single_node.node_id] = (None, exc)
+                else:
+                    workers = min(parallel_workers, len(prepared_wave))
+                    with ThreadPoolExecutor(max_workers=workers) as pool:
+                        fut_map = {
+                            node.node_id: pool.submit(_invoke_single_node, node, e_args)
+                            for node, _, e_args in prepared_wave
+                        }
+                        for nid, fut in fut_map.items():
+                            try:
+                                raw_results[nid] = (fut.result(), None)
+                            except Exception as exc:
+                                raw_results[nid] = (None, exc)
+
+                kill_switch_now = self._orch.shield.is_kill_switch_active(primary_claims.tenant_id)
+
+                for node, r_args, _ in prepared_wave:
+                    pair_obj, err = raw_results[node.node_id]
+                    if err is not None:
+                        is_security_tripwire = (
+                            kill_switch_now
+                            or self._orch.shield.is_kill_switch_active(primary_claims.tenant_id)
+                            or isinstance(err, _NON_DISCARDABLE_SECURITY_EXCEPTIONS)
+                        )
+                        if node.is_speculative and not is_security_tripwire:
+                            node_statuses[node.node_id] = DagNodeStatus.SPECULATIVE_DISCARDED
+                            self._orch.audit.append(
+                                tenant_id=primary_claims.tenant_id,
+                                actor=primary_claims.subject,
+                                action="DAG_SPECULATIVE_BRANCH_DISCARDED",
+                                details={
+                                    "dag_id": compiled_dag.dag_id,
+                                    "node_id": node.node_id,
+                                    "reason": type(err).__name__,
+                                },
+                            )
+                            continue
+
+                        node_statuses[node.node_id] = DagNodeStatus.FAILED
+                        if wave_abort_exc is None:
+                            wave_abort_node = node.node_id
+                            wave_abort_exc = err
+                        continue
+
+                    assert isinstance(pair_obj, tuple) and len(pair_obj) == 2
+                    outcome, clean_output = pair_obj
+                    total_cost_micros += outcome.charged_cost_micros
+                    node_audit_seqs[node.node_id] = outcome.gateway_result.audit_seq
+
+                    if node.is_speculative:
+                        promoted = True
+                        if node.promotion_predicate is not None:
+                            try:
+                                pred_res = node.promotion_predicate(clean_output)
+                                promoted = isinstance(pred_res, bool) and pred_res is True
+                            except Exception:
+                                promoted = False
+                        if promoted:
+                            node_statuses[node.node_id] = DagNodeStatus.SPECULATIVE_PROMOTED
+                            node_outputs[node.node_id] = clean_output
+                        else:
+                            node_statuses[node.node_id] = DagNodeStatus.SPECULATIVE_DISCARDED
+                    else:
+                        node_statuses[node.node_id] = DagNodeStatus.SUCCEEDED
+                        node_outputs[node.node_id] = clean_output
+                        if outcome.blast_radius_tier != BlastRadiusTier.READ_ONLY:
+                            committed_stack.append((node, r_args, clean_output))
+
+                # Post-wave tenant kill-switch invariant check
+                if wave_abort_exc is None and self._orch.shield.is_kill_switch_active(primary_claims.tenant_id):
+                    wave_abort_node = prepared_wave[-1][0].node_id
+                    wave_abort_exc = KillSwitchTrippedError(
+                        f"Tenant '{primary_claims.tenant_id}' kill-switch tripped during DAG wave execution."
+                    )
+
+            if wave_abort_exc is not None:
+                assert wave_abort_node is not None
+                for nid in compiled_dag.nodes_by_id:
+                    if nid not in node_statuses:
+                        node_statuses[nid] = DagNodeStatus.SKIPPED_ABORTED
+
+                comp_records, failed_comps = self._run_reverse_compensations(
+                    dag_id=compiled_dag.dag_id,
+                    tenant_id=primary_claims.tenant_id,
+                    actor_subject=primary_claims.subject,
+                    session_id=session_id,
+                    failed_node_id=wave_abort_node,
+                    committed_stack=committed_stack,
+                )
+                for rec in comp_records:
+                    node_statuses[rec.node_id] = rec.status
+
+                if failed_comps:
+                    raise DagCompensationFailureError(
+                        f"DAG '{compiled_dag.dag_id}' failed at '{wave_abort_node}' AND saga compensation "
+                        f"failed on {list(failed_comps)}!",
+                        failed_node_id=wave_abort_node,
+                        failed_compensations=failed_comps,
+                        compensation_records=comp_records,
+                    ) from wave_abort_exc
+
+                comp_audit_entry = self._orch.audit.append(
+                    tenant_id=primary_claims.tenant_id,
+                    actor=primary_claims.subject,
+                    action="DAG_EXECUTION_COMPENSATED",
+                    details={
+                        "compensated_nodes": [r.node_id for r in comp_records],
+                        "dag_id": compiled_dag.dag_id,
+                        "failed_node_id": wave_abort_node,
+                        "plan_sha256": compiled_dag.plan_sha256,
+                    },
+                )
+                comp_doc = {
+                    "actor_subject": primary_claims.subject,
+                    "audit_head_hash": comp_audit_entry.entry_hash,
+                    "commit_audit_seq": comp_audit_entry.seq,
+                    "compensated_nodes": [r.node_id for r in comp_records],
+                    "dag_id": compiled_dag.dag_id,
+                    "failed_node_id": wave_abort_node,
+                    "plan_sha256": compiled_dag.plan_sha256,
+                    "tenant_id": primary_claims.tenant_id,
+                }
+                sealed_comp = self._orch.keyring.seal(
+                    payload=json.dumps(comp_doc, separators=(",", ":"), sort_keys=True).encode("utf-8"),
+                    purpose="dag:compensation-proof-v1",
+                )
+                raise DagExecutionAbortedError(
+                    f"DAG '{compiled_dag.dag_id}' aborted at '{wave_abort_node}'; "
+                    f"compensated {len(comp_records)} mutating node(s) in reverse topological order.",
+                    failed_node_id=wave_abort_node,
+                    cause=wave_abort_exc,
+                    compensation_records=comp_records,
+                    sealed_compensation_proof=sealed_comp,
+                ) from wave_abort_exc
+
+        commit_entry = self._orch.audit.append(
+            tenant_id=primary_claims.tenant_id,
+            actor=primary_claims.subject,
+            action="DAG_EXECUTION_COMMITTED",
+            details={
+                "dag_id": compiled_dag.dag_id,
+                "node_count": len(compiled_dag.nodes_by_id),
+                "plan_sha256": compiled_dag.plan_sha256,
+                "total_charged_cost_micros": total_cost_micros,
+            },
+        )
+        proof_doc = {
+            "actor_subject": primary_claims.subject,
+            "audit_head_hash": commit_entry.entry_hash,
+            "commit_audit_seq": commit_entry.seq,
+            "dag_id": compiled_dag.dag_id,
+            "node_gateway_audit_seqs": dict(sorted(node_audit_seqs.items())),
+            "node_statuses": {k: v.value for k, v in sorted(node_statuses.items())},
+            "plan_sha256": compiled_dag.plan_sha256,
+            "tenant_id": primary_claims.tenant_id,
+            "total_charged_cost_micros": total_cost_micros,
+        }
+        sealed_proof = self._orch.keyring.seal(
+            payload=json.dumps(proof_doc, separators=(",", ":"), sort_keys=True).encode("utf-8"),
+            purpose="dag:execution-proof-v1",
+        )
+        return DagExecutionOutcome(
+            dag_id=compiled_dag.dag_id,
+            plan_sha256=compiled_dag.plan_sha256,
+            tenant_id=primary_claims.tenant_id,
+            actor_subject=primary_claims.subject,
+            node_statuses=MappingProxyType(node_statuses),
+            node_outputs=MappingProxyType(node_outputs),
+            node_gateway_audit_seqs=MappingProxyType(node_audit_seqs),
+            total_charged_cost_micros=total_cost_micros,
+            sealed_dag_proof=sealed_proof,
+        )
+
+    def verify_dag_proof(
+        self,
+        *,
+        sealed_proof: str,
+        expected_dag_id: str,
+        expected_tenant_id: str,
+        expected_plan_sha256: str | None = None,
+        expected_purpose: str = "dag:execution-proof-v1",
+        consume_once: bool = True,
+    ) -> Mapping[str, object]:
+        """Verify ledger anchoring, kill-switch & single-use watermark for a sealed DAG proof."""
+        if not isinstance(sealed_proof, str) or not sealed_proof:
+            raise DagProofVerificationError("sealed_proof must be a non-empty string.")
+        _validate_id(expected_dag_id, "expected_dag_id")
+        if not isinstance(expected_tenant_id, str) or not expected_tenant_id:
+            raise ValueError("expected_tenant_id must be a non-empty string.")
+        if expected_purpose not in ("dag:execution-proof-v1", "dag:compensation-proof-v1"):
+            raise ValueError("Unsupported expected_purpose for DAG proof.")
+        if not isinstance(consume_once, bool):
+            raise TypeError("consume_once must be a bool.")
+
+        if self._orch.shield.is_kill_switch_active(expected_tenant_id):
+            raise DagProofVerificationError(
+                f"Cannot accept DAG proof while kill-switch is active for tenant '{expected_tenant_id}'."
+            )
+
+        try:
+            raw = self._orch.keyring.open(envelope=sealed_proof, expected_purpose=expected_purpose)
+            decoded_text = raw.decode("utf-8")
+            _precheck_json_nesting_depth(decoded_text, 24)
+            doc = json.loads(decoded_text)
+        except (CryptoAgilityError, FirewallBlockedError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise DagProofVerificationError(f"DAG proof envelope verification failed: {exc}") from exc
+
+        if not isinstance(doc, dict):
+            raise DagProofVerificationError("Decoded DAG proof is not a JSON object.")
+
+        if not hmac.compare_digest(str(doc.get("dag_id", "")).encode("utf-8"), expected_dag_id.encode("utf-8")):
+            raise DagProofVerificationError("DAG proof dag_id mismatch.")
+        if not hmac.compare_digest(
+            str(doc.get("tenant_id", "")).encode("utf-8"),
+            expected_tenant_id.encode("utf-8"),
+        ):
+            raise DagProofVerificationError("DAG proof tenant_id mismatch.")
+        if expected_plan_sha256 is not None and not hmac.compare_digest(
+            str(doc.get("plan_sha256", "")).encode("ascii"),
+            expected_plan_sha256.encode("ascii"),
+        ):
+            raise DagProofVerificationError("DAG proof plan_sha256 mismatch.")
+
+        commit_seq = doc.get("commit_audit_seq")
+        audit_head = doc.get("audit_head_hash")
+        if (
+            not isinstance(commit_seq, int)
+            or isinstance(commit_seq, bool)
+            or commit_seq <= 0
+            or not isinstance(audit_head, str)
+            or len(audit_head) != 64
+        ):
+            raise DagProofVerificationError("DAG proof missing valid commit_audit_seq or audit_head_hash.")
+
+        # Cross-verify against live TamperEvidentAuditLog so truncated/unanchored ledgers fail closed!
+        entries = self._orch.audit.snapshot()
+        try:
+            self._orch.audit.verify_integrity(entries, expected_count=len(entries))
+        except AuditTamperError as exc:
+            raise DagProofVerificationError(f"Audit log integrity check failed during DAG proof check: {exc}") from exc
+
+        if commit_seq > len(entries):
+            raise DagProofVerificationError(
+                f"DAG proof commit_audit_seq={commit_seq} exceeds current audit ledger length {len(entries)}."
+            )
+        anchored_entry = entries[commit_seq - 1]
+        if not hmac.compare_digest(anchored_entry.entry_hash.encode("ascii"), audit_head.encode("ascii")):
+            raise DagProofVerificationError("DAG proof audit_head_hash does not match audit ledger at commit_audit_seq.")
+
+        expected_action = (
+            "DAG_EXECUTION_COMMITTED"
+            if expected_purpose == "dag:execution-proof-v1"
+            else "DAG_EXECUTION_COMPENSATED"
+        )
+        if anchored_entry.action != expected_action:
+            raise DagProofVerificationError("DAG proof commit_audit_seq points to unexpected audit action.")
+
+        with self._lock:
+            if commit_seq <= self._evicted_proof_seq_watermark or commit_seq in self._consumed_proof_seqs:
+                raise DagProofVerificationError(
+                    f"Replay detected: sealed DAG proof at commit_audit_seq={commit_seq} was already consumed."
+                )
+            if consume_once:
+                self._consumed_proof_seqs.add(commit_seq)
+                if len(self._consumed_proof_seqs) > self.MAX_CONSUMED_PROOFS:
+                    lowest = min(self._consumed_proof_seqs)
+                    self._consumed_proof_seqs.remove(lowest)
+                    self._evicted_proof_seq_watermark = max(self._evicted_proof_seq_watermark, lowest)
+
+        return MappingProxyType(doc)

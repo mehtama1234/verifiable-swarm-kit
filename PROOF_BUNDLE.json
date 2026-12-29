@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-11 (North Star 1.0 + North Star 2.0 Sovereign Production & Release Line) Zero-Trust Multi-Agent Swarm Architecture: SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard (MCP JSON-RPC 2.0 + replay-protected whsig1 HTTP middleware), DurableAppendOnlyAuditSink (0o600 fsync-durable JSONL ledger with cold-start chain hydration and mid-run truncation/unlink detection), vsk_cli & pep517_backend (zero-dependency reproducible wheel/sdist/release packaging & pre-push hooks), SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 10 deterministic CI gates.",
+    "summary": "Complete Phase 1-12 (North Star 1.0 + North Star 2.0 + North Star 3.0 Sovereign v3.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: ConfidentialContextBroker (zero-leakage session-salted HKDF capability handles & policy-gated sink detokenization), VerifiableSpeculativeDagEngine (Kahn topological wave compiler, commutativity guard, read-only speculative isolation & reverse-topological two-phase saga compensation), VerifiableMerkleTransparencyLog & SplitViewWitnessGossip (RFC 6962 O(log N) inclusion/consistency proofs & self-verifying split-view equivocation fraud proofs), SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator, LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 11 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/wallet_shield.py",
@@ -11,7 +11,9 @@
       "src/runtime/shadow_verifier.py",
       "src/runtime/sovereign_swarm_orchestrator.py",
       "src/runtime/swarm_consensus.py",
+      "src/runtime/verifiable_dag_engine.py",
       "src/security/agent_identity.py",
+      "src/security/confidential_context_broker.py",
       "src/security/egress_broker.py",
       "src/security/federated_handshake.py",
       "src/security/human_approval_gate.py",
@@ -24,6 +26,7 @@
       "src/telemetry/audit_chain.py",
       "src/telemetry/durable_sink.py",
       "src/telemetry/forensic_replay.py",
+      "src/telemetry/merkle_transparency.py",
       "src/resilience/canary_drift_sentinel.py",
       "src/resilience/containment.py",
       "src/resilience/immunity_synthesizer.py",
@@ -39,6 +42,7 @@
       "scripts/verify_sovereign_capstone.py",
       "scripts/run_reference_swarm_demo.py",
       "scripts/run_north_star_v2_demo.py",
+      "scripts/run_north_star_v3_demo.py",
       "scripts/scaffold_verifiable_project.py",
       "scripts/vsk_cli.py"
     ]
@@ -214,6 +218,22 @@
         "tests/test_phase11_invariants.py::TestPep517BackendVskCliAndGovernanceSupplyChainInvariants.test_supply_chain_gate_codeowners_and_pyproject_pinning_enforcement",
         "tests/test_phase11_invariants.py::TestPep517BackendVskCliAndGovernanceSupplyChainInvariants.test_vsk_cli_verify_hooks_scaffold_cockpit_and_attested_release_ceremony"
       ]
+    },
+    {
+      "id": "INV-CONFIDENTIAL-DAG-MERKLE-17",
+      "statement": "ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog, SplitViewWitnessGossip, and run_north_star_v3_demo enforce zero-leakage session-salted HKDF capability handles with policy-gated sink-only detokenization and multi-encoding output scrubbing, parallel resource-commutative speculative & saga DAGs with reverse-topological compensation and ledger-anchored single-use proofs, and RFC 6962 O(log N) inclusion/consistency proofs with mathematically sound witness-quorum split-view equivocation fraud proofs.",
+      "verified_by_tests": [
+        "tests/test_phase12_invariants.py::TestConfidentialContextBrokerInvariants.test_inv_ctx_01_classification_handles_session_determinism_quotas_ttls_and_deep_immutability",
+        "tests/test_phase12_invariants.py::TestConfidentialContextBrokerInvariants.test_inv_ctx_02_policy_gated_sink_detokenization_auth_before_oracle_and_isolation",
+        "tests/test_phase12_invariants.py::TestConfidentialContextBrokerInvariants.test_inv_ctx_03_multi_encoding_sink_output_scrubbing_and_8_engine_secret_sync",
+        "tests/test_phase12_invariants.py::TestVerifiableSpeculativeDagEngineInvariants.test_inv_dag_01_compile_time_topology_wave_commutativity_speculative_and_saga_rules",
+        "tests/test_phase12_invariants.py::TestVerifiableSpeculativeDagEngineInvariants.test_inv_dag_02_parallel_speculative_promotion_discard_fallback_and_tripwire_escalation",
+        "tests/test_phase12_invariants.py::TestVerifiableSpeculativeDagEngineInvariants.test_inv_dag_03_in_flight_wave_await_reverse_saga_compensation_and_single_use_proofs",
+        "tests/test_phase12_invariants.py::TestMerkleTransparencyAndSplitViewGossipInvariants.test_inv_merkle_01_rfc6962_domain_separation_blinded_leaves_and_exhaustive_inclusion_1_to_35",
+        "tests/test_phase12_invariants.py::TestMerkleTransparencyAndSplitViewGossipInvariants.test_inv_merkle_02_exhaustive_append_only_consistency_proofs_0_to_35_and_prefix_tamper_rejection",
+        "tests/test_phase12_invariants.py::TestMerkleTransparencyAndSplitViewGossipInvariants.test_inv_merkle_03_witness_quorum_revocation_epochs_and_sound_equivocation_fraud_proofs",
+        "tests/test_phase12_invariants.py::TestNorthStarV3DemoCeremonyInvariants.test_north_star_v3_end_to_end_self_test_and_cli_contract"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -368,6 +388,28 @@
         "tests/test_phase11_redteam.py::RedTeamPackagingVskCliAndGovernanceTests.test_exploit_codeowners_missing_catchall_negation_and_root_docs_locations_blocked",
         "tests/test_phase11_redteam.py::RedTeamPackagingVskCliAndGovernanceTests.test_exploit_pep517_header_injection_dotdot_version_pycache_backdoor_ast_backdoor_and_symlink_bundle_blocked"
       ]
+    },
+    {
+      "attack_vector": "Bogus garbage-path cross-size EquivocationFraudProof framing & quarantine DoS against honest STHs, concurrent cross-size fork TOCTOU split-brain & STH timestamp rollback, post-TTL-prune & mapping-key/percent/NFKC/ZWSP/MIME-Base64/4-byte-PIN/multi-chunk confidential output leaks, quota-overflow session-salt DoS, argument-blind plan_sha256 & tenant_id/fallback freeze bypasses, wave-sibling pre-handler burn of single-use HumanApprovalReceipts, DAG BoundedAgentLoop step splitting, speculative SSRF/shadow-bleed swallowing & raw-handle forwarding, unanchored DAG proof acceptance, and post-restart single-use gateway receipt replay",
+      "mitigation": "Positive conflicting_prefix_root_hash RFC 6962 consistency verification + lock-serialized ingest_checkpoint + monotonic STH timestamps, per-tenant retired scrub rings + key/percent/NFKC/Cf/decoded-Base64/multi-chunk output scrubbing + post-quota session salts, full argument-bound plan_sha256 + unconditional deep-freezing, DAG/wave pre-flight scope/schema/human prechecks + shared session_id BoundedAgentLoop + speculative security-tripwire escalation + raw-handle blocking, ledger-anchored watermark verify_dag_proof, and mark_restored_receipt_seq_consumed on cold-start restore.",
+      "verified_by_tests": [
+        "tests/test_phase12_redteam.py::TestConfidentialContextRedTeam.test_post_ttl_prune_and_expired_handle_output_scrubbing_blocks_plaintext_and_dead_handle",
+        "tests/test_phase12_redteam.py::TestConfidentialContextRedTeam.test_mapping_key_percent_encoded_nfkc_zwsp_multiline_b64_and_short_pin_offset_b64_scrubbed",
+        "tests/test_phase12_redteam.py::TestConfidentialContextRedTeam.test_multi_chunk_split_secret_across_list_and_dict_fields_redacted",
+        "tests/test_phase12_redteam.py::TestConfidentialContextRedTeam.test_session_salt_quota_exhaustion_flood_bounded",
+        "tests/test_phase12_redteam.py::TestConfidentialContextRedTeam.test_case_variant_and_partial_handle_prefix_smuggling_rejected",
+        "tests/test_phase12_redteam.py::TestVerifiableDagEngineRedTeam.test_plan_sha256_changes_on_any_static_arg_binding_fallback_or_resource_mutation",
+        "tests/test_phase12_redteam.py::TestVerifiableDagEngineRedTeam.test_static_arguments_with_tenant_id_key_and_speculative_fallbacks_deep_frozen_and_reject_nan",
+        "tests/test_phase12_redteam.py::TestVerifiableDagEngineRedTeam.test_wave_sibling_preflight_scope_or_schema_failure_never_burns_human_approval_receipt",
+        "tests/test_phase12_redteam.py::TestVerifiableDagEngineRedTeam.test_dag_cannot_bypass_session_bounded_agent_loop_step_limit_or_collide_req_id",
+        "tests/test_phase12_redteam.py::TestVerifiableDagEngineRedTeam.test_speculative_branch_aborts_on_ssrf_firewall_shadow_or_confidential_violation_and_blocks_raw_handles",
+        "tests/test_phase12_redteam.py::TestVerifiableDagEngineRedTeam.test_verify_dag_proof_detects_audit_truncation_and_wraps_forged_envelopes",
+        "tests/test_phase12_redteam.py::TestVerifiableDagEngineRedTeam.test_cold_start_restore_gateway_receipts_prevents_single_use_receipt_replay",
+        "tests/test_phase12_redteam.py::TestMerkleTransparencyRedTeam.test_bogus_consistency_path_cannot_forge_fraud_proof_or_quarantine_honest_consistent_sths",
+        "tests/test_phase12_redteam.py::TestMerkleTransparencyRedTeam.test_concurrent_cross_size_forked_sths_detected_without_toctou_split_brain",
+        "tests/test_phase12_redteam.py::TestMerkleTransparencyRedTeam.test_sth_timestamp_rollback_nonzero_empty_root_and_unbounded_witness_head_growth_rejected",
+        "tests/test_phase12_redteam.py::TestNorthStarV3CliRedTeam.test_v3_demo_rejects_symlinked_repo_poisoned_proof_bundle_and_bad_cli_flags"
+      ]
     }
   ],
   "rollback_plan": {
@@ -377,6 +419,8 @@
       "authority.revoke_cascade(root_token_id)",
       "broker.rotate_epoch(invalidate_previous_epochs=True)",
       "human_gate.rotate_approver_epoch(invalidate_previous_epochs=True)",
+      "witness_pool.rotate_witness_epoch(invalidate_previous_epochs=True)",
+      "confidential_context.revoke_tenant_handles(tenant_id)",
       "fed_broker.revoke_peer(peer_domain)",
       "git revert --no-edit HEAD"
     ]

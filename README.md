@@ -2,16 +2,20 @@
 
 > **North Star 1.0:** Never let your speed of *generating* software outpace your ability to *prove how it fails*.
 > **North Star 2.0:** Every runtime decision, cross-organization swarm handshake, and post-incident repair must carry a cryptographic proof of invariant compliance — turning live production drift and attacks into permanent, mechanically verified immunity.
+> **North Star 3.0:** Reasoning swarms never see raw confidential secrets in context, multi-agent parallel DAGs converge atomically via reverse-topological saga compensation, and every audit history is anchored in an `O(log N)` RFC 6962 Merkle transparency tree with split-view witness equivocation fraud proofs.
 
-A zero-dependency Python 3.12 reference architecture, MCP/HTTP runtime guard, and CI harness for **Zero-Trust AI-Era Systems & Parallel Swarm Engineering**—hardened across **eleven adversarial rounds** by independent **Invariant Verifier** and **Adversarial Red-Team** agent swarms (`253` tests + `10` deterministic CI gates + `139+` uncovered & patched exploit classes/vectors).
+A zero-dependency Python 3.12 reference architecture, confidential context vault, speculative saga DAG engine, Merkle transparency log, MCP/HTTP runtime guard, and CI harness for **Zero-Trust AI-Era Systems & Parallel Swarm Engineering**—hardened across **twelve adversarial rounds** by independent **Invariant Verifier** and **Adversarial Red-Team** agent swarms (`11` deterministic CI gates + `150+` uncovered & patched exploit classes/vectors).
 
 ## Architecture Modules
 
 | Path | Purpose |
 | :--- | :--- |
 | [`AGENTS.md`](AGENTS.md) & [`.github/CODEOWNERS`](.github/CODEOWNERS) | Multi-agent rules and GitHub CODEOWNERS locking protected security surfaces, banning custom crypto/auth, and requiring AST-verified Proof Bundles |
+| [`src/security/confidential_context_broker.py`](src/security/confidential_context_broker.py) | `ConfidentialContextBroker` (zero-leakage session-salted HKDF capability handles `{{HANDLE:ctx1:...}}`, policy-gated sink-only detokenization, cross-tenant/cross-sink block, and 3-offset Base64/hex/URL-encoded output re-tokenization) |
+| [`src/runtime/verifiable_dag_engine.py`](src/runtime/verifiable_dag_engine.py) | `VerifiableSpeculativeDagEngine` (Kahn topological wave compiler, read-write/write-write wave commutativity guard, read-only speculative isolation, reverse-topological two-phase saga compensation, and single-use `dag:execution-proof-v1` / `dag:compensation-proof-v1` receipts) |
+| [`src/telemetry/merkle_transparency.py`](src/telemetry/merkle_transparency.py) | `VerifiableMerkleTransparencyLog`, `WitnessIdentityPool` & `SplitViewWitnessGossip` (privacy-preserving blinded RFC 6962 `0x00`/`0x01` SHA-256 Merkle tree, `O(log N)` inclusion & consistency proofs, HKDF witness quorums, and self-verifying `EquivocationFraudProof`s) |
 | [`src/runtime/mcp_http_adapter.py`](src/runtime/mcp_http_adapter.py) | `SovereignMcpJsonRpcAdapter` & `SovereignHttpWebhookGuard` (drop-in MCP JSON-RPC 2.0 & replay-protected `whsig1` HTTP middleware enforcing symmetric Bearer/tenant binding, scope-filtered `tools/list`, pre-return fail-closed durable `fsync`, and secret-redacted errors) |
-| [`src/runtime/sovereign_swarm_orchestrator.py`](src/runtime/sovereign_swarm_orchestrator.py) | `SovereignSwarmOrchestrator` (unified Phase 1–11 sovereign runtime enforcing 7-subsystem secret sync, Layer-6 atomic human step-up consumption, sub-swarm carved budgets, live canary routing, 7-layer gateway execution, shadow postconditions, cold-start receipt restoration, and direct forensic counterexample synthesis) |
+| [`src/runtime/sovereign_swarm_orchestrator.py`](src/runtime/sovereign_swarm_orchestrator.py) | `SovereignSwarmOrchestrator` (unified Phase 1–12 sovereign runtime enforcing 8-subsystem secret sync, confidential context & saga DAG integration, Merkle transparency, Layer-6 atomic human step-up consumption, sub-swarm carved budgets, live canary routing, 7-layer gateway execution, shadow postconditions, and forensic immunity synthesis) |
 | [`src/runtime/shadow_verifier.py`](src/runtime/shadow_verifier.py) | `LiveShadowInvariantVerifier` (runtime postconditions, alias-normalized cross-tenant output bleed & multi-chunk secret/prompt-worm blocking, metered dual-execution shadow equivalence, automatic `0ms` canary rollback, and single-use `runtime:shadow-proof-v1` receipts) |
 | [`src/telemetry/durable_sink.py`](src/telemetry/durable_sink.py) | `DurableAppendOnlyAuditSink` (`0o600` owner-only `O_NOFOLLOW` `fsync`-durable JSONL audit ledger with cold-start HMAC chain hydration and mid-run truncation/unlink/inode-swap detection) |
 | [`src/security/federated_handshake.py`](src/security/federated_handshake.py) | `FederatedSwarmTrustBroker` (directional HKDF-SHA512 cross-org/MCP bilateral `fed1` envelopes, remote Proof-Bundle posture pinning, per-peer anti-replay, multi-chunk/hex prompt-worm auto-revocation, and deep `UNTRUSTED_EXTERNAL` Biba quarantine) |
@@ -41,6 +45,7 @@ A zero-dependency Python 3.12 reference architecture, MCP/HTTP runtime guard, an
 | [`scripts/proof_bundle_gate.py`](scripts/proof_bundle_gate.py) | Mechanical Proof-Bundle CI gate validating [`PROOF_BUNDLE.json`](PROOF_BUNDLE.json) against live Python AST symbols in `tests/`, blocking hallucinated/skipped/hollow tests and enforcing `(st_dev, st_ino)` Separation of Powers |
 | [`scripts/run_chaos_drift_hunt.py`](scripts/run_chaos_drift_hunt.py) | Continuous architectural drift & multi-seed chaos hunting CLI checking untracked/symlinked modules, AST gates, Proof-Bundle AST evidence, and multi-seed fault-injection campaigns |
 | [`scripts/verify_release_quorum.py`](scripts/verify_release_quorum.py) | Brokered BFT pre-deploy release quorum gate binding isolated `BUILDER`, `INDEPENDENT_VERIFIER`, and `ADVERSARIAL_REDTEAM` credentials to the live governed repository tree SHA-256 and `PROOF_BUNDLE.json` SHA-256 |
+| [`scripts/run_north_star_v3_demo.py`](scripts/run_north_star_v3_demo.py) | End-to-end Phase 12 North Star 3.0 live verification CLI (`--self-test`) exercising zero-leakage confidential context handles, parallel speculative saga DAGs with reverse-topological compensation, and RFC 6962 Merkle transparency with split-view equivocation fraud proofs |
 | [`scripts/verify_sovereign_capstone.py`](scripts/verify_sovereign_capstone.py) | Full Phase 1–10 Sovereign North Star capstone gate CLI (`--self-test`) exercising `SovereignSwarmOrchestrator`, `LiveShadowInvariantVerifier`, 2-human dual control, federated Biba quarantine, shadow-triggered canary rollback, and direct forensic immunity synthesis |
 | [`scripts/run_reference_swarm_demo.py`](scripts/run_reference_swarm_demo.py) | End-to-end Phase 1–7 Reference Swarm live verification CLI (`--self-test`) exercising attenuated multi-agent execution, DNS-rebinding & Biba blocks, Red-Team vetoes, and time-travel forensic replay |
 | [`scripts/run_north_star_v2_demo.py`](scripts/run_north_star_v2_demo.py) | End-to-end Phase 9 North Star 2.0 live verification CLI (`--self-test`) exercising cross-org federated handshakes & worm auto-revocation, canary drift auto-rollback, and closed-loop counterexample immunity |
@@ -49,7 +54,7 @@ A zero-dependency Python 3.12 reference architecture, MCP/HTTP runtime guard, an
 
 ## Quickstart & Zero-Dependency Installation
 
-Install offline (`pip install --no-build-isolation --no-deps .`), install the local `pre-push` gate hook, and run all 10 deterministic gates + the 253-test Verifier & Red-Team suite:
+Install offline (`pip install --no-build-isolation --no-deps .`), install the local `pre-push` gate hook, and run all 11 deterministic gates + the Verifier & Red-Team test suite:
 
 ```bash
 pip install --no-build-isolation --no-deps .
@@ -61,6 +66,7 @@ python3 scripts/run_reference_swarm_demo.py --self-test
 python3 scripts/scaffold_verifiable_project.py --self-test
 python3 scripts/run_north_star_v2_demo.py --self-test
 python3 scripts/verify_sovereign_capstone.py --self-test
+python3 scripts/run_north_star_v3_demo.py --self-test
 python3 scripts/vsk_cli.py cockpit --output /tmp/north_star_cockpit.html
 python3 -m unittest discover -s tests -v
 ```
