@@ -1,10 +1,11 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-20 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 + North Star 7.0 + North Star 8.0 + North Star 9.0 + North Star 10.0 + North Star 11.0 Sovereign v11.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: CryptographicPromptBoundaryGuard (HKDF ephemeral structural slot delimiters, ChatML/Llama/XML delimiter & role-spoof blocking, monotonic instruction-hierarchy ordering, non-evictable constitutional quotas & mutating-tool lockdown), VerifiableWorkReceiptVerifier (worker-bound seeds, RFC 6962 N+1 step-transcript Merkle commitments, Fiat-Shamir spot-check re-execution & automatic lazy-worker slashing), CrossRegionDisasterRecoveryGuard (HKDF region witnesses, >=3-region synchronous quorum replication RPO=0, lagging-standby & split-horizon fork defense with Shamir break-glass recovery & distributed fencing-epoch ratcheting), CryptographicEnclaveAttestationVerifier, ByzantineCausalOrderingGuard, CryptographicProvenanceWatermarkGuard, CryptographicIntentOriginGuard, IdempotentSideEffectOutbox, ZeroFloatPrivacyBudgetAccountant, CryptographicCitationLineageVerifier, CryptographicDeadManWatchdog, VerifiableSchemaEvolutionRegistry, ToolSupplyChainAttestationRegistry, VerifiableStateSnapshotEngine, AdaptiveConcurrencyAdmissionGuard, DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator (32-engine secret sync), LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 19 deterministic CI gates.",
+    "summary": "Complete Phase 1-21 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 + North Star 7.0 + North Star 8.0 + North Star 9.0 + North Star 10.0 + North Star 11.0 + North Star 12.0 Sovereign v12.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: CryptographicModelRoutingGuard (BUILDER + INDEPENDENT_VERIFIER BFT model manifest pinning, Shamir-guarded monotonic quantization/safety/temperature ratchets & HKDF mrec1 inference-endpoint attestation), CryptographicErasureLifecycleGuard (HKDF-blinded zero-raw-subject Encrypt-then-MAC cek1 record retention, in-place bytearray(32) DEK zeroization, ledger-hydrated RFC 6962 Tombstone Transparency certificates & zombie resurrection blocking), ZeroFloatTokenVelocityGovernor (100% zero-float integer milli-token GLOBAL->TENANT->WORKFLOW leaky-bucket + sliding-window hierarchy, constitutional CRITICAL_CONTROL_PLANE headroom, Slowloris auto-reaping & anti-underreport settlement), CryptographicPromptBoundaryGuard, VerifiableWorkReceiptVerifier, CrossRegionDisasterRecoveryGuard, CryptographicEnclaveAttestationVerifier, ByzantineCausalOrderingGuard, CryptographicProvenanceWatermarkGuard, CryptographicIntentOriginGuard, IdempotentSideEffectOutbox, ZeroFloatPrivacyBudgetAccountant, CryptographicCitationLineageVerifier, CryptographicDeadManWatchdog, VerifiableSchemaEvolutionRegistry, ToolSupplyChainAttestationRegistry, VerifiableStateSnapshotEngine, AdaptiveConcurrencyAdmissionGuard, DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator (35-engine secret sync), LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 20 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/adaptive_concurrency_guard.py",
+      "src/guards/token_velocity_backpressure_guard.py",
       "src/guards/wallet_shield.py",
       "src/runtime/causal_ordering_guard.py",
       "src/runtime/distributed_lease_guard.py",
@@ -25,12 +26,14 @@
       "src/security/agent_identity.py",
       "src/security/commit_reveal_ceremony.py",
       "src/security/confidential_context_broker.py",
+      "src/security/cryptographic_erasure_guard.py",
       "src/security/egress_broker.py",
       "src/security/federated_handshake.py",
       "src/security/human_approval_gate.py",
       "src/security/ifc_taint_lattice.py",
       "src/security/intent_origin_guard.py",
       "src/security/memory_guard.py",
+      "src/security/model_routing_attestation_guard.py",
       "src/security/policy.py",
       "src/security/pqc_hash_anchor.py",
       "src/security/prompt_boundary_guard.py",
@@ -76,6 +79,7 @@
       "scripts/run_north_star_v9_demo.py",
       "scripts/run_north_star_v10_demo.py",
       "scripts/run_north_star_v11_demo.py",
+      "scripts/run_north_star_v12_demo.py",
       "scripts/scaffold_verifiable_project.py",
       "scripts/vsk_cli.py"
     ]
@@ -378,6 +382,20 @@
         "tests/test_phase20_invariants.py::TestVerifiableSubSwarmComputeInvariants.test_sorted_merkle_reduction_type_tagging_and_worker_side_payload_hygiene",
         "tests/test_phase20_invariants.py::TestCrossRegionDisasterRecoveryInvariants.test_three_and_five_region_quorum_replication_zero_rpo_failover_shamir_split_horizon_and_32_engine_sync",
         "tests/test_phase20_invariants.py::TestCrossRegionDisasterRecoveryInvariants.test_zero_float_integer_clock_and_evicted_history_ledger_hydration"
+      ]
+    },
+    {
+      "id": "INV-MODEL-ERASURE-VELOCITY-26",
+      "statement": "CryptographicModelRoutingGuard, CryptographicErasureLifecycleGuard, ZeroFloatTokenVelocityGovernor, and run_north_star_v12_demo enforce dual-role BUILDER + INDEPENDENT_VERIFIER BFT model manifest pinning with Shamir-guarded monotonic quantization/safety/temperature/mutating ratchets and HKDF-isolated mrec1 inference-endpoint receipts cross-bound to (prompt_sha256, tool_name, arguments_sha256, target_model_id) across SovereignSwarmOrchestrator and VerifiableSpeculativeDagEngine, HKDF-blinded zero-raw-subject Encrypt-then-MAC cek1 record retention with in-place bytearray(32) DEK zeroization, ledger-hydrated RFC 6962 Tombstone Transparency certificates, post-erasure zombie resurrection blocking, and generation-ratcheted Shamir break-glass re-onboarding, 100% zero-float integer milli-token leaky-bucket + sliding-window hierarchy across GLOBAL -> TENANT -> WORKFLOW with constitutional CRITICAL_CONTROL_PLANE emergency headroom, Slowloris auto-reaping, and anti-underreport output-headroom settlement, and 35-engine runtime secret synchronization.",
+      "verified_by_tests": [
+        "tests/test_phase21_invariants.py::TestModelRoutingPinningAndAttestationInvariants.test_bft_dual_role_model_pinning_monotonic_ratchet_shamir_break_glass_and_epoch_rotation",
+        "tests/test_phase21_invariants.py::TestModelRoutingPinningAndAttestationInvariants.test_orchestrator_and_dag_cross_bind_prompt_boundary_and_model_routing_proofs",
+        "tests/test_phase21_invariants.py::TestCryptographicErasureLifecycleInvariants.test_blinded_subject_cek1_etm_dek_zeroization_rfc6962_tombstone_proofs_and_cold_start_hydration",
+        "tests/test_phase21_invariants.py::TestCryptographicErasureLifecycleInvariants.test_shamir_break_glass_subject_reonboarding_ratchets_generation_keeping_preshred_ciphertexts_dead",
+        "tests/test_phase21_invariants.py::TestCryptographicErasureLifecycleInvariants.test_cold_start_hydration_preserves_multigeneration_shamir_reonboard_state_and_nfkc_casefold_equivalence",
+        "tests/test_phase21_invariants.py::TestZeroFloatTokenVelocityAndOrchestratorSyncInvariants.test_zero_float_hierarchical_milli_token_refill_control_plane_headroom_and_output_refund_calculus",
+        "tests/test_phase21_invariants.py::TestZeroFloatTokenVelocityAndOrchestratorSyncInvariants.test_cumulative_speculative_burst_share_and_atomic_35_engine_secret_prevalidation",
+        "tests/test_phase21_invariants.py::TestZeroFloatTokenVelocityAndOrchestratorSyncInvariants.test_35_engine_runtime_secret_sync_zero_float_integer_clock_and_v12_demo_cli_gate"
       ]
     }
   ],
@@ -685,6 +703,18 @@
         "tests/test_phase20_redteam.py::TestPhase20CrossRegionDrAndSanitizationRedTeam.test_dr_blocks_cross_epoch_seq_rollback_unquorumed_tail_jump_revoked_primary_proof_noncanonical_b64_and_tenant_suffix_bleed",
         "tests/test_phase20_redteam.py::TestPhase20CrossRegionDrAndSanitizationRedTeam.test_phase20_32_engine_kv_split_secrets_worms_cf_16kb_base64_and_8192_out_of_order_watermark"
       ]
+    },
+    {
+      "attack_vector": "Single-agent/same-role model manifest BFT quorum forgery, MITM forged-attestation challenge burn, silent revoked-model re-pinning & post-pin BFT signer compromise, inference endpoint cross-model re-binding, silent int4/int8 quantization/temperature/safety-tier/mutating-tool downgrade, mrec1 nonce replay & non-canonical base64url trailing bits, unsealed-prompt mutating model-routed bypass & cross-prompt/cross-model receipt splicing & pre-handler/DAG-sibling single-use proof burn, duplicate DAG node model-routing proofs & speculative escape swallowing, post-attestation model/endpoint/signer revocation bypass, NFKC/casefold tombstone evasion & post-erasure zombie resurrection & pre-emptive tombstone bypass, stale pre-reonboarding erasure-proof misrepresentation & cold-start ledger amnesia, cek1 AAD header/ciphertext tampering & late-registered secret decrypt leak, RFC 6962 tombstone Merkle audit-path geometry tampering, unscoped CRITICAL_CONTROL_PLANE velocity privilege escalation, cross-subject/token vtok1 settlement hijacking, Slowloris expired reservation settlement & 1M-token speculative under-reporting control-plane/cross-tenant starvation, 35-engine kv_bucket/4-offset-urlsafe-Base64/whitespace-split secrets & *_tenant_id bleed, and 8192-entry out-of-order proof eviction replay",
+      "mitigation": "BUILDER + INDEPENDENT_VERIFIER distinct-agent HKDF quorum verified pre-challenge-burn + Shamir-guarded monotonic quantization/safety/temperature/mutating/un-revocation ratchets + live model/endpoint/epoch/pin-signer revocation checks + permanent endpoint-to-model binding + mrec1 HMAC-SHA512 & replay cache + mandatory Layer-6 & DAG wave two-phase prompt_sha256/target_model_id cross-binding for mutating & model-bound tools + ModelRoutingError speculative DAG abort, NFKC+casefold HKDF-blinded zero-raw-subject audit logging + mutable bytearray(32) in-place DEK zeroization + cek1 Encrypt-then-MAC + late-secret decrypt re-scanning + fail-closed ledger-hydrated multi-generation RFC 6962 Tombstone Transparency certificates rejecting stale post-reonboard proofs by default + generation-ratcheted Shamir re-onboarding, zero-float integer milli-token GLOBAL->TENANT->WORKFLOW pools + cumulative speculative burst buckets + velocity:control_plane-gated workflow-bypassing reserved headroom + Slowloris auto-reaping + headroom-preserving & tenant-bounded anti-underreport/output-breach overage charging, and min-sequence _evicted_proof_seq_watermark + atomic 35-engine 4-offset URL-safe Base64/whitespace/kv_bucket scanning.",
+      "verified_by_tests": [
+        "tests/test_phase21_redteam.py::TestPhase21ModelRoutingRedTeam.test_model_routing_blocks_same_agent_role_forgery_mitm_challenge_burn_quantization_temp_mutating_downgrades_and_endpoint_rebinding",
+        "tests/test_phase21_redteam.py::TestPhase21ModelRoutingRedTeam.test_orchestrator_and_dag_block_prompt_model_splicing_revoked_model_and_preserve_unburned_proofs_on_sibling_or_precheck_failure",
+        "tests/test_phase21_redteam.py::TestPhase21CryptographicErasureRedTeam.test_erasure_blocks_zombie_resurrection_preemptive_tombstone_bypass_late_secret_replay_and_merkle_geometry_tamper",
+        "tests/test_phase21_redteam.py::TestPhase21TokenVelocityAndSanitizationRedTeam.test_velocity_blocks_unscoped_control_plane_cross_subject_hijack_input_underreport_overage_and_slowloris_expiry",
+        "tests/test_phase21_redteam.py::TestPhase21TokenVelocityAndSanitizationRedTeam.test_phase21_35_engine_kv_split_secrets_worms_cf_16kb_base64_and_8192_out_of_order_proof_watermark",
+        "tests/test_phase21_redteam.py::TestPhase21TokenVelocityAndSanitizationRedTeam.test_audit_regressions_revoked_model_resurrection_signer_revocation_mutating_prompt_lock_nfkc_erasure_and_overage_headroom_isolation"
+      ]
     }
   ],
   "rollback_plan": {
@@ -693,6 +723,7 @@
       "shield.trip_kill_switch(None)",
       "authority.revoke_cascade(root_token_id)",
       "broker.rotate_epoch(invalidate_previous_epochs=True)",
+      "model_routing_guard.rotate_routing_epoch(invalidate_previous_epochs=True)",
       "prompt_boundary_guard.rotate_boundary_epoch(invalidate_previous_epochs=True)",
       "enclave_attestation.rotate_endorsement_epoch(invalidate_previous_epochs=True)",
       "human_gate.rotate_approver_epoch(invalidate_previous_epochs=True)",
