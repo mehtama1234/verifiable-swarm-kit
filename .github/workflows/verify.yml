@@ -70,6 +70,9 @@ jobs:
       - name: Run North Star 10.0 remote enclave attestation, causal message ordering & provenance watermarking gate
         run: python3 scripts/run_north_star_v10_demo.py --self-test
 
+      - name: Run North Star 11.0 prompt boundary confinement, verifiable sub-swarm compute & cross-region DR failover gate
+        run: python3 scripts/run_north_star_v11_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 

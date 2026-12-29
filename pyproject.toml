@@ -5,8 +5,8 @@ backend-path = ["scripts"]
 
 [project]
 name = "verifiable-swarm-kit"
-version = "10.0.0"
-description = "Zero-dependency zero-trust multi-agent swarm verification, remote TEE enclave quote attestation & MITM channel binding, Lamport-Vector causal message ordering & anti-wormhole/equivocation slashing, Cf-free cryptographic output provenance watermarking & Ouroboros self-ingestion defense, user-intent origin binding, fencing-ratcheted idempotent side-effect outbox, zero-float CKS2020 differential privacy, RFC 6962 span-Merkle citation grounding, dead-man heartbeat watchdog, full-transitive schema evolution, tool supply-chain pinning, anti-amnesia state recovery, adaptive Slowloris admission, Bell-LaPadula/Biba IFC lattices, commit-reveal ceremonies, DRR scheduling, LTL monitors, Shamir (k,n) custody, enclave sandboxes, fencing leases, Byzantine semantic consensus, hybrid PQC anchors, confidential context, saga DAGs, and Merkle transparency."
+version = "11.0.0"
+description = "Zero-dependency zero-trust multi-agent swarm verification, cryptographic prompt-boundary sealing & instruction-hierarchy tool confinement, verifiable deterministic sub-swarm compute & anti-lazy-worker slashing, cross-region quorum DR replication & fenced failover, remote TEE enclave quote attestation & MITM channel binding, Lamport-Vector causal message ordering & anti-wormhole/equivocation slashing, Cf-free cryptographic output provenance watermarking & Ouroboros self-ingestion defense, user-intent origin binding, fencing-ratcheted idempotent side-effect outbox, zero-float CKS2020 differential privacy, RFC 6962 span-Merkle citation grounding, dead-man heartbeat watchdog, full-transitive schema evolution, tool supply-chain pinning, anti-amnesia state recovery, adaptive Slowloris admission, Bell-LaPadula/Biba IFC lattices, commit-reveal ceremonies, DRR scheduling, LTL monitors, Shamir (k,n) custody, enclave sandboxes, fencing leases, Byzantine semantic consensus, hybrid PQC anchors, confidential context, saga DAGs, and Merkle transparency."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { file = "LICENSE" }

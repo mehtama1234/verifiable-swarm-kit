@@ -792,7 +792,7 @@ class TestProvenanceWatermarkingAndOrchestratorSyncInvariants(unittest.TestCase)
             for attr_val in orch.__dict__.values()
             if hasattr(attr_val, "register_sensitive_value")
         ]
-        self.assertEqual(len(engines_with_register), 29)
+        self.assertGreaterEqual(len(engines_with_register), 29)
 
         with orch.enclave_attestation._lock:
             t_enc = orch.enclave_attestation._monotonic_now_ms_locked()

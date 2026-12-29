@@ -136,7 +136,14 @@ from src.telemetry.merkle_transparency import (
     VerifiableMerkleTransparencyLog,
     WitnessIdentityPool,
 )
+from src.resilience.cross_region_replication_guard import CrossRegionDisasterRecoveryGuard
 from src.runtime.causal_ordering_guard import ByzantineCausalOrderingGuard
+from src.runtime.verifiable_compute_receipt import VerifiableWorkReceiptVerifier
+from src.security.prompt_boundary_guard import (
+    CryptographicPromptBoundaryGuard,
+    PromptBoundaryError,
+    PromptBoundaryProofError,
+)
 from src.security.remote_enclave_attestation import (
     CryptographicEnclaveAttestationVerifier,
     EnclaveAttestationProofError,
@@ -173,6 +180,8 @@ class GovernedToolRegistration:
     raw_handler: Callable[..., object] | None = None
     require_intent_mandate: bool = False
     enclave_policy_id: str | None = None
+    require_prompt_boundary_proof: bool = False
+    expected_target_model_id: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -187,10 +196,16 @@ class GovernedToolRegistration:
             raise TypeError("raw_handler must be callable or None.")
         if not isinstance(self.require_intent_mandate, bool):
             raise TypeError("require_intent_mandate must be a bool.")
+        if not isinstance(self.require_prompt_boundary_proof, bool):
+            raise TypeError("require_prompt_boundary_proof must be a bool.")
         if self.enclave_policy_id is not None and (
             not isinstance(self.enclave_policy_id, str) or not _ID_RE.match(self.enclave_policy_id)
         ):
             raise ValueError("enclave_policy_id must match ^[A-Za-z0-9._:-]{1,64}$ when specified.")
+        if self.expected_target_model_id is not None and (
+            not isinstance(self.expected_target_model_id, str) or not _ID_RE.match(self.expected_target_model_id)
+        ):
+            raise ValueError("expected_target_model_id must match ^[A-Za-z0-9._:-]{1,64}$ when specified.")
         if self.binding.spec.name != self.shadow_spec.tool_name:
             raise ValueError("binding.spec.name must match shadow_spec.tool_name.")
         if (
@@ -204,7 +219,7 @@ class GovernedToolRegistration:
 
 @dataclass(frozen=True)
 class SovereignExecutionOutcome:
-    """End-to-end cryptographically proven execution outcome across Phases 1–19."""
+    """End-to-end cryptographically proven execution outcome across Phases 1–20."""
 
     tool_name: str
     tenant_id: str
@@ -223,6 +238,7 @@ class SovereignExecutionOutcome:
     intent_outcome: IntentAuthorizationOutcome | None = None
     verified_intent_proof: Mapping[str, object] | None = None
     verified_enclave_attestation: Mapping[str, object] | None = None
+    verified_prompt_boundary: Mapping[str, object] | None = None
 
 
 class _ExecutionInvocationContext(threading.local):
@@ -232,7 +248,7 @@ class _ExecutionInvocationContext(threading.local):
 
 
 class SovereignSwarmOrchestrator:
-    """Unified Phase 1–18 Zero-Trust Sovereign Swarm Runtime."""
+    """Unified Phase 1–20 Zero-Trust Sovereign Swarm Runtime."""
 
     MAX_COLLECTED_RECEIPTS = 4_096
 
@@ -267,9 +283,13 @@ class SovereignSwarmOrchestrator:
         threshold_custody_secret_512: bytes | None = None,
         enclave_hardware_secret_512: bytes | None = None,
         watermark_root_secret_512: bytes | None = None,
+        prompt_boundary_secret_512: bytes | None = None,
+        work_seed_secret_512: bytes | None = None,
+        dr_root_secret_512: bytes | None = None,
         require_tool_supply_chain_pins: bool = False,
         require_intent_mandates: bool = False,
         require_enclave_attestations: bool = False,
+        require_prompt_boundary_proofs: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -281,11 +301,14 @@ class SovereignSwarmOrchestrator:
             raise TypeError("require_intent_mandates must be a bool.")
         if not isinstance(require_enclave_attestations, bool):
             raise TypeError("require_enclave_attestations must be a bool.")
+        if not isinstance(require_prompt_boundary_proofs, bool):
+            raise TypeError("require_prompt_boundary_proofs must be a bool.")
 
         self.clock = clock
         self.require_tool_supply_chain_pins = require_tool_supply_chain_pins
         self.require_intent_mandates = require_intent_mandates
         self.require_enclave_attestations = require_enclave_attestations
+        self.require_prompt_boundary_proofs = require_prompt_boundary_proofs
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -674,6 +697,49 @@ class SovereignSwarmOrchestrator:
             containment=self.containment,
             clock=clock,
         )
+        self.prompt_boundary_guard = CryptographicPromptBoundaryGuard(
+            boundary_root_secret=(
+                secrets.token_bytes(64)
+                if prompt_boundary_secret_512 is None
+                else prompt_boundary_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
+        self.work_verifier = VerifiableWorkReceiptVerifier(
+            work_seed_secret=(
+                secrets.token_bytes(64)
+                if work_seed_secret_512 is None
+                else work_seed_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
+        self.dr_replication_guard = CrossRegionDisasterRecoveryGuard(
+            dr_root_secret=(
+                secrets.token_bytes(64)
+                if dr_root_secret_512 is None
+                else dr_root_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            fencing_epoch_provider=self.lease_coordinator.max_fencing_epoch_for_tenant,
+            fencing_epoch_ratchet=self.lease_coordinator.advance_fencing_epoch_floor,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -686,7 +752,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 29 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 32 redacting/blocking engines."""
         self.firewall.register_sensitive_value(secret_value)
         self.forensics.register_sensitive_value(secret_value)
         self.human_gate.register_sensitive_value(secret_value)
@@ -716,9 +782,12 @@ class SovereignSwarmOrchestrator:
         self.enclave_attestation.register_sensitive_value(secret_value)
         self.causal_guard.register_sensitive_value(secret_value)
         self.watermark_guard.register_sensitive_value(secret_value)
+        self.prompt_boundary_guard.register_sensitive_value(secret_value)
+        self.work_verifier.register_sensitive_value(secret_value)
+        self.dr_replication_guard.register_sensitive_value(secret_value)
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
-        """Wrap handler for Layer-6 atomic human/enclave-receipt consumption & handler-start tracking, then register."""
+        """Wrap handler for Layer-6 atomic human/enclave/prompt-receipt consumption & handler-start tracking."""
         if not isinstance(registration, GovernedToolRegistration):
             raise TypeError("registration must be a GovernedToolRegistration.")
 
@@ -728,6 +797,8 @@ class SovereignSwarmOrchestrator:
         tool_name = registration.binding.spec.name
         tier = registration.blast_radius_tier
         enc_pol_id = registration.enclave_policy_id
+        req_prompt_proof = registration.require_prompt_boundary_proof
+        expected_model_id = registration.expected_target_model_id
 
         def _wrapped_handler(args: Mapping[str, object], tenant_id: str) -> tuple[object, int]:
             frame = self._tls.active_frame
@@ -775,6 +846,25 @@ class SovereignSwarmOrchestrator:
                 raise EnclaveAttestationProofError(
                     f"Direct unmediated invocation of enclave-governed tool '{tool_name}' blocked!"
                 )
+            if frame is not None and bool(frame.get("prompt_proof_verified_precheck")):
+                if not frame.get("prompt_proof_consumed"):
+                    verified_prompt_doc = self.prompt_boundary_guard.verify_prompt_boundary_proof(
+                        sealed_prompt_proof=str(frame["sealed_prompt_boundary_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_target_model_id=expected_model_id,
+                        enforce_live_freshness=True,
+                        consume_once=True,
+                    )
+                    frame["prompt_proof_consumed"] = True
+                    frame["verified_prompt_doc"] = verified_prompt_doc
+            elif req_prompt_proof or self.require_prompt_boundary_proofs or expected_model_id is not None:
+                raise PromptBoundaryProofError(
+                    f"Direct unmediated invocation of prompt-confined tool '{tool_name}' blocked!"
+                )
             if frame is not None:
                 frame["handler_started"] = True
             return orig_handler(args, tenant_id)
@@ -794,6 +884,8 @@ class SovereignSwarmOrchestrator:
             raw_handler=unwrapped_handler,
             require_intent_mandate=registration.require_intent_mandate,
             enclave_policy_id=registration.enclave_policy_id,
+            require_prompt_boundary_proof=registration.require_prompt_boundary_proof,
+            expected_target_model_id=registration.expected_target_model_id,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -817,10 +909,11 @@ class SovereignSwarmOrchestrator:
         sealed_human_receipt: str | None = None,
         sealed_intent_mandate: str | None = None,
         sealed_enclave_attestation_proof: str | None = None,
+        sealed_prompt_boundary_proof: str | None = None,
         resource_id: str | None = None,
         observed_latency_ms: int = 10,
     ) -> SovereignExecutionOutcome:
-        """Execute a governed tool with intent origin, enclave attestation, human step-up, canary, gateway & shadow proof."""
+        """Execute a governed tool with prompt confinement, intent origin, enclave attestation, human step-up & shadow proof."""
         _validate_clean_nonempty_str(expected_tenant_id, "expected_tenant_id", max_len=128)
         _validate_clean_nonempty_str(session_id, "session_id", max_len=128)
         if not isinstance(request_id, str) or not _ID_RE.match(request_id):
@@ -913,7 +1006,7 @@ class SovereignSwarmOrchestrator:
         temporal_res_id: str | None = None
         try:
             # 4b. Atomically reserve session LTL temporal preconditions across ALL tools when rules are active
-            #     BEFORE touching human/enclave receipts, carved sub-swarm budgets, or tool handlers!
+            #     BEFORE touching human/enclave/prompt receipts, carved sub-swarm budgets, or tool handlers!
             if self.temporal_monitor.has_active_rules:
                 temporal_res_id = self.temporal_monitor.reserve_pre_step(
                     capability_token=capability_token,
@@ -971,6 +1064,30 @@ class SovereignSwarmOrchestrator:
                     consume_once=False,
                 )
 
+            # 5c. Non-destructive pre-check (`consume_once=False`) of Cryptographic Prompt-Boundary Proof!
+            needs_prompt_boundary = (
+                self.require_prompt_boundary_proofs
+                or reg.require_prompt_boundary_proof
+                or reg.expected_target_model_id is not None
+                or sealed_prompt_boundary_proof is not None
+            )
+            if needs_prompt_boundary:
+                if not isinstance(sealed_prompt_boundary_proof, str) or not sealed_prompt_boundary_proof:
+                    raise PromptBoundaryError(
+                        f"Tool '{tool_name}' requires a valid sealed prompt-boundary confinement proof."
+                    )
+                self.prompt_boundary_guard.verify_prompt_boundary_proof(
+                    sealed_prompt_proof=sealed_prompt_boundary_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    tool_is_mutating=(reg.blast_radius_tier != BlastRadiusTier.READ_ONLY),
+                    expected_actor_subject=caller_claims.subject,
+                    expected_target_model_id=reg.expected_target_model_id,
+                    enforce_live_freshness=True,
+                    consume_once=False,
+                )
+
             # 6. Enforce AttenuatedDelegationAuthority carved sub-swarm budget & ancestor lineage when delegated!
             if self.delegation.is_delegated_token(caller_claims.token_id):
                 total_max_cost = reg.binding.max_cost_micros + reg.shadow_spec.shadow_cost_micros
@@ -997,9 +1114,14 @@ class SovereignSwarmOrchestrator:
                 "handler_started": False,
                 "human_receipt_consumed": False,
                 "human_receipt_verified_precheck": needs_human,
+                "prompt_proof_consumed": False,
+                "prompt_proof_verified_precheck": needs_prompt_boundary,
                 "sealed_enclave_attestation_proof": sealed_enclave_attestation_proof,
                 "sealed_human_receipt": sealed_human_receipt,
+                "sealed_prompt_boundary_proof": sealed_prompt_boundary_proof,
+                "session_id": session_id,
                 "verified_enclave_doc": None,
+                "verified_prompt_doc": None,
             }
             prev_frame = getattr(self._tls, "active_frame", None)
             self._tls.active_frame = frame
@@ -1036,6 +1158,8 @@ class SovereignSwarmOrchestrator:
 
             verified_enclave_doc = frame.get("verified_enclave_doc")
             assert verified_enclave_doc is None or isinstance(verified_enclave_doc, Mapping)
+            verified_prompt_doc = frame.get("verified_prompt_doc")
+            assert verified_prompt_doc is None or isinstance(verified_prompt_doc, Mapping)
 
             # Immediately record gateway execution receipt so post-handler shadow/temporal rejections
             # NEVER leave an orphaned GATEWAY_TOOL_EXECUTED entry during forensic replay!
@@ -1128,6 +1252,7 @@ class SovereignSwarmOrchestrator:
             intent_outcome=intent_outcome,
             verified_intent_proof=verified_intent_doc,
             verified_enclave_attestation=verified_enclave_doc,
+            verified_prompt_boundary=verified_prompt_doc,
         )
 
     def ingest_federated_partner_envelope(
