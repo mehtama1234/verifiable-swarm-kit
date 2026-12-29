@@ -61,6 +61,9 @@ jobs:
       - name: Run North Star 7.0 tool supply-chain rug-pull guard, Merkle state snapshot recovery & adaptive admission gate
         run: python3 scripts/run_north_star_v7_demo.py --self-test
 
+      - name: Run North Star 8.0 citation grounding, dead-man watchdog failover & transitive schema evolution gate
+        run: python3 scripts/run_north_star_v8_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 

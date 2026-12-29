@@ -58,6 +58,7 @@ from src.resilience.immunity_synthesizer import (
     CounterexampleImmunitySynthesizer,
     ImmunityPatchContract,
 )
+from src.resilience.liveness_deadman_watchdog import CryptographicDeadManWatchdog
 from src.resilience.offline_triage import OfflineIncidentTriager
 from src.resilience.verifiable_state_recovery import VerifiableStateSnapshotEngine
 from src.runtime.secure_gateway import (
@@ -86,6 +87,7 @@ from src.runtime.temporal_ltl_monitor import (
     TemporalTransitionReceipt,
 )
 from src.runtime.verifiable_dag_engine import VerifiableSpeculativeDagEngine
+from src.runtime.verifiable_schema_registry import VerifiableSchemaEvolutionRegistry
 from src.security.agent_identity import AgentIdentityBroker
 from src.security.ai_firewall import (
     FirewallBlockedError,
@@ -114,6 +116,7 @@ from src.security.ifc_taint_lattice import DynamicIfcFlowGuard
 from src.security.memory_guard import MemoryTrustTier, ZeroTrustMemoryGuard
 from src.security.policy import AuthorizationError, PolicyEngine
 from src.security.pqc_hash_anchor import HashBasedPostQuantumAnchor
+from src.security.provenance_citation_verifier import CryptographicCitationLineageVerifier
 from src.security.release_attester import HermeticReleaseBundleAttester
 from src.security.threshold_custody import ThresholdCustodyCeremonyBroker
 from src.security.tool_supply_chain_guard import ToolSupplyChainAttestationRegistry
@@ -545,6 +548,33 @@ class SovereignSwarmOrchestrator:
             containment=self.containment,
             clock=clock,
         )
+        self.citation_verifier = CryptographicCitationLineageVerifier(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
+        self.liveness_watchdog = CryptographicDeadManWatchdog(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            fencing_epoch_provider=self.lease_coordinator.max_fencing_epoch_for_tenant,
+            fencing_epoch_ratchet=self.lease_coordinator.advance_fencing_epoch_floor,
+            clock=clock,
+        )
+        self.schema_registry = VerifiableSchemaEvolutionRegistry(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -557,7 +587,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 20 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 23 redacting/blocking engines."""
         self.firewall.register_sensitive_value(secret_value)
         self.forensics.register_sensitive_value(secret_value)
         self.human_gate.register_sensitive_value(secret_value)
@@ -578,6 +608,9 @@ class SovereignSwarmOrchestrator:
         self.tool_supply_chain.register_sensitive_value(secret_value)
         self.state_recovery.register_sensitive_value(secret_value)
         self.adaptive_admission.register_sensitive_value(secret_value)
+        self.citation_verifier.register_sensitive_value(secret_value)
+        self.liveness_watchdog.register_sensitive_value(secret_value)
+        self.schema_registry.register_sensitive_value(secret_value)
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
         """Wrap handler for Layer-6 atomic human-receipt consumption & handler-start tracking, then register."""
@@ -672,6 +705,7 @@ class SovereignSwarmOrchestrator:
             expected_tenant_id=expected_tenant_id,
             required_scope="gateway:invoke",
         )
+        self.liveness_watchdog.evaluate_deadman_switches(caller_claims.tenant_id)
         if self.shield.is_kill_switch_active(caller_claims.tenant_id):
             raise KillSwitchTrippedError(f"Emergency kill-switch active for tenant '{caller_claims.tenant_id}'.")
 
