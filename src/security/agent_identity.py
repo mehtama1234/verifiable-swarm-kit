@@ -314,6 +314,13 @@ class AgentIdentityBroker:
         with self._lock:
             return agent_id.lower() in self._revoked_agents
 
+    def is_agent_registered(self, agent_id: str) -> bool:
+        """Return True iff `agent_id` has an issued permanent role binding and has not been revoked."""
+        _validate_id(agent_id, "agent_id")
+        folded = agent_id.lower()
+        with self._lock:
+            return folded in self._permanent_roles and folded not in self._revoked_agents
+
     def revoked_agents_snapshot(self) -> frozenset[str]:
         with self._lock:
             return frozenset(self._revoked_agents)
