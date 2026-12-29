@@ -5,8 +5,8 @@ backend-path = ["scripts"]
 
 [project]
 name = "verifiable-swarm-kit"
-version = "8.0.0"
-description = "Zero-dependency zero-trust multi-agent swarm verification, cryptographic citation & zero-hallucination span-Merkle grounding, anti-precomputation dead-man heartbeat watchdog & fencing-ratcheted orphan takeover, algebraic full-transitive schema evolution, tool supply-chain rug-pull pinning, RFC 6962 anti-amnesia state snapshot recovery, zero-float adaptive Slowloris concurrency admission, Bell-LaPadula/Biba IFC taint lattices, commit-reveal ceremonies, DRR scheduling, LTL monitors, Shamir (k,n) custody, OS-rlimit enclave sandboxes, fencing leases, Byzantine semantic consensus, hybrid PQC anchors, confidential context, saga DAGs, and Merkle transparency."
+version = "9.0.0"
+description = "Zero-dependency zero-trust multi-agent swarm verification, cryptographic user-intent origin binding & goal-hijack defense, fencing-ratcheted idempotent side-effect outbox, zero-float CKS2020 differential privacy & k-anonymity guard, RFC 6962 span-Merkle citation grounding, anti-precomputation dead-man heartbeat watchdog, algebraic full-transitive schema evolution, tool supply-chain rug-pull pinning, anti-amnesia state snapshot recovery, adaptive Slowloris concurrency admission, Bell-LaPadula/Biba IFC taint lattices, commit-reveal ceremonies, DRR scheduling, LTL monitors, Shamir (k,n) custody, OS-rlimit enclave sandboxes, fencing leases, Byzantine semantic consensus, hybrid PQC anchors, confidential context, saga DAGs, and Merkle transparency."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { file = "LICENSE" }
