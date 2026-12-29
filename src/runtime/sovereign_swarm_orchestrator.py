@@ -136,7 +136,15 @@ from src.telemetry.merkle_transparency import (
     VerifiableMerkleTransparencyLog,
     WitnessIdentityPool,
 )
+from src.runtime.causal_ordering_guard import ByzantineCausalOrderingGuard
+from src.security.remote_enclave_attestation import (
+    CryptographicEnclaveAttestationVerifier,
+    EnclaveAttestationProofError,
+    RemoteEnclaveAttestationError,
+    compute_governed_workload_manifest_sha256,
+)
 from src.telemetry.privacy_budget_accountant import ZeroFloatPrivacyBudgetAccountant
+from src.telemetry.provenance_watermark_guard import CryptographicProvenanceWatermarkGuard
 
 
 _ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
@@ -164,6 +172,7 @@ class GovernedToolRegistration:
     description: str = "Governed sovereign swarm tool."
     raw_handler: Callable[..., object] | None = None
     require_intent_mandate: bool = False
+    enclave_policy_id: str | None = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -178,6 +187,10 @@ class GovernedToolRegistration:
             raise TypeError("raw_handler must be callable or None.")
         if not isinstance(self.require_intent_mandate, bool):
             raise TypeError("require_intent_mandate must be a bool.")
+        if self.enclave_policy_id is not None and (
+            not isinstance(self.enclave_policy_id, str) or not _ID_RE.match(self.enclave_policy_id)
+        ):
+            raise ValueError("enclave_policy_id must match ^[A-Za-z0-9._:-]{1,64}$ when specified.")
         if self.binding.spec.name != self.shadow_spec.tool_name:
             raise ValueError("binding.spec.name must match shadow_spec.tool_name.")
         if (
@@ -191,7 +204,7 @@ class GovernedToolRegistration:
 
 @dataclass(frozen=True)
 class SovereignExecutionOutcome:
-    """End-to-end cryptographically proven execution outcome across Phases 1–18."""
+    """End-to-end cryptographically proven execution outcome across Phases 1–19."""
 
     tool_name: str
     tenant_id: str
@@ -209,6 +222,7 @@ class SovereignExecutionOutcome:
     temporal_receipt: TemporalTransitionReceipt | None = None
     intent_outcome: IntentAuthorizationOutcome | None = None
     verified_intent_proof: Mapping[str, object] | None = None
+    verified_enclave_attestation: Mapping[str, object] | None = None
 
 
 class _ExecutionInvocationContext(threading.local):
@@ -251,8 +265,11 @@ class SovereignSwarmOrchestrator:
         pqc_tree_capacity: int = 8,
         semantic_outlier_threshold: int = 3,
         threshold_custody_secret_512: bytes | None = None,
+        enclave_hardware_secret_512: bytes | None = None,
+        watermark_root_secret_512: bytes | None = None,
         require_tool_supply_chain_pins: bool = False,
         require_intent_mandates: bool = False,
+        require_enclave_attestations: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -262,10 +279,13 @@ class SovereignSwarmOrchestrator:
             raise TypeError("require_tool_supply_chain_pins must be a bool.")
         if not isinstance(require_intent_mandates, bool):
             raise TypeError("require_intent_mandates must be a bool.")
+        if not isinstance(require_enclave_attestations, bool):
+            raise TypeError("require_enclave_attestations must be a bool.")
 
         self.clock = clock
         self.require_tool_supply_chain_pins = require_tool_supply_chain_pins
         self.require_intent_mandates = require_intent_mandates
+        self.require_enclave_attestations = require_enclave_attestations
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -618,6 +638,42 @@ class SovereignSwarmOrchestrator:
             threshold_custody=self.threshold_custody,
             clock=clock,
         )
+        self.enclave_attestation = CryptographicEnclaveAttestationVerifier(
+            hardware_root_secret=(
+                secrets.token_bytes(64)
+                if enclave_hardware_secret_512 is None
+                else enclave_hardware_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.causal_guard = ByzantineCausalOrderingGuard(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
+        self.watermark_guard = CryptographicProvenanceWatermarkGuard(
+            watermark_root_secret=(
+                secrets.token_bytes(64)
+                if watermark_root_secret_512 is None
+                else watermark_root_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -630,7 +686,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 26 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 29 redacting/blocking engines."""
         self.firewall.register_sensitive_value(secret_value)
         self.forensics.register_sensitive_value(secret_value)
         self.human_gate.register_sensitive_value(secret_value)
@@ -657,9 +713,12 @@ class SovereignSwarmOrchestrator:
         self.intent_guard.register_sensitive_value(secret_value)
         self.effect_outbox.register_sensitive_value(secret_value)
         self.privacy_accountant.register_sensitive_value(secret_value)
+        self.enclave_attestation.register_sensitive_value(secret_value)
+        self.causal_guard.register_sensitive_value(secret_value)
+        self.watermark_guard.register_sensitive_value(secret_value)
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
-        """Wrap handler for Layer-6 atomic human-receipt consumption & handler-start tracking, then register."""
+        """Wrap handler for Layer-6 atomic human/enclave-receipt consumption & handler-start tracking, then register."""
         if not isinstance(registration, GovernedToolRegistration):
             raise TypeError("registration must be a GovernedToolRegistration.")
 
@@ -668,6 +727,7 @@ class SovereignSwarmOrchestrator:
         orig_fallback = registration.binding.fallback_handler
         tool_name = registration.binding.spec.name
         tier = registration.blast_radius_tier
+        enc_pol_id = registration.enclave_policy_id
 
         def _wrapped_handler(args: Mapping[str, object], tenant_id: str) -> tuple[object, int]:
             frame = self._tls.active_frame
@@ -688,6 +748,33 @@ class SovereignSwarmOrchestrator:
                         consume_once=True,
                     )
                     frame["human_receipt_consumed"] = True
+            if frame is not None and bool(frame.get("enclave_proof_verified_precheck")):
+                if not frame.get("enclave_proof_consumed"):
+                    expected_wk_sha = compute_governed_workload_manifest_sha256(
+                        tenant_id=tenant_id,
+                        tool_name=tool_name,
+                        arguments=args,
+                    )
+                    forbid_dbg = enc_pol_id is None or tier in (
+                        BlastRadiusTier.HIGH_BLAST_RADIUS,
+                        BlastRadiusTier.CRITICAL_IRREVERSIBLE,
+                    )
+                    verified_enc_doc = self.enclave_attestation.verify_enclave_attestation_proof(
+                        sealed_attestation_proof=str(frame["sealed_enclave_attestation_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_policy_id=enc_pol_id,
+                        expected_workload_manifest_sha256=expected_wk_sha,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        forbid_debug_mode=forbid_dbg,
+                        enforce_live_tcb_and_revocation=True,
+                        consume_once=True,
+                    )
+                    frame["enclave_proof_consumed"] = True
+                    frame["verified_enclave_doc"] = verified_enc_doc
+            elif enc_pol_id is not None or self.require_enclave_attestations:
+                raise EnclaveAttestationProofError(
+                    f"Direct unmediated invocation of enclave-governed tool '{tool_name}' blocked!"
+                )
             if frame is not None:
                 frame["handler_started"] = True
             return orig_handler(args, tenant_id)
@@ -706,6 +793,7 @@ class SovereignSwarmOrchestrator:
             description=registration.description,
             raw_handler=unwrapped_handler,
             require_intent_mandate=registration.require_intent_mandate,
+            enclave_policy_id=registration.enclave_policy_id,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -728,10 +816,11 @@ class SovereignSwarmOrchestrator:
         arguments: Mapping[str, object],
         sealed_human_receipt: str | None = None,
         sealed_intent_mandate: str | None = None,
+        sealed_enclave_attestation_proof: str | None = None,
         resource_id: str | None = None,
         observed_latency_ms: int = 10,
     ) -> SovereignExecutionOutcome:
-        """Execute a governed tool with intent origin, human step-up, sub-swarm budget, canary, gateway & shadow proof."""
+        """Execute a governed tool with intent origin, enclave attestation, human step-up, canary, gateway & shadow proof."""
         _validate_clean_nonempty_str(expected_tenant_id, "expected_tenant_id", max_len=128)
         _validate_clean_nonempty_str(session_id, "session_id", max_len=128)
         if not isinstance(request_id, str) or not _ID_RE.match(request_id):
@@ -799,7 +888,7 @@ class SovereignSwarmOrchestrator:
         )
         validated_call = self.firewall.validate_tool_call_json(raw_tool_json)
 
-        # 4a. Atomically reserve cryptographic user-intent mandate BEFORE LTL / human-receipt / budget / handler!
+        # 4a. Atomically reserve cryptographic user-intent mandate BEFORE LTL / human-receipt / enclave / budget / handler!
         intent_res_id: str | None = None
         needs_intent = (
             self.require_intent_mandates
@@ -824,7 +913,7 @@ class SovereignSwarmOrchestrator:
         temporal_res_id: str | None = None
         try:
             # 4b. Atomically reserve session LTL temporal preconditions across ALL tools when rules are active
-            #     BEFORE touching human receipts, carved sub-swarm budgets, or tool handlers!
+            #     BEFORE touching human/enclave receipts, carved sub-swarm budgets, or tool handlers!
             if self.temporal_monitor.has_active_rules:
                 temporal_res_id = self.temporal_monitor.reserve_pre_step(
                     capability_token=capability_token,
@@ -834,7 +923,7 @@ class SovereignSwarmOrchestrator:
                     arguments=validated_call.arguments,
                 )
 
-            # 5. Non-destructive pre-check (`consume_once=False`) of HumanApprovalReceipt + subject binding!
+            # 5a. Non-destructive pre-check (`consume_once=False`) of HumanApprovalReceipt + subject binding!
             needs_human = self.human_gate.requires_human_escalation(reg.blast_radius_tier)
             if needs_human:
                 if not isinstance(sealed_human_receipt, str) or not sealed_human_receipt:
@@ -848,6 +937,37 @@ class SovereignSwarmOrchestrator:
                     expected_action_payload=validated_call.arguments,
                     min_blast_radius_tier=reg.blast_radius_tier,
                     expected_requesting_subject=caller_claims.subject,
+                    consume_once=False,
+                )
+
+            # 5b. Non-destructive pre-check (`consume_once=False`) of Remote Enclave Attestation Proof!
+            needs_enclave = (
+                self.require_enclave_attestations
+                or reg.enclave_policy_id is not None
+                or sealed_enclave_attestation_proof is not None
+            )
+            if needs_enclave:
+                if not isinstance(sealed_enclave_attestation_proof, str) or not sealed_enclave_attestation_proof:
+                    raise RemoteEnclaveAttestationError(
+                        f"Tool '{tool_name}' requires a valid remote enclave attestation proof."
+                    )
+                expected_wk_sha = compute_governed_workload_manifest_sha256(
+                    tenant_id=caller_claims.tenant_id,
+                    tool_name=tool_name,
+                    arguments=validated_call.arguments,
+                )
+                forbid_dbg = reg.enclave_policy_id is None or reg.blast_radius_tier in (
+                    BlastRadiusTier.HIGH_BLAST_RADIUS,
+                    BlastRadiusTier.CRITICAL_IRREVERSIBLE,
+                )
+                self.enclave_attestation.verify_enclave_attestation_proof(
+                    sealed_attestation_proof=sealed_enclave_attestation_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_policy_id=reg.enclave_policy_id,
+                    expected_workload_manifest_sha256=expected_wk_sha,
+                    expected_actor_subject=caller_claims.subject,
+                    forbid_debug_mode=forbid_dbg,
+                    enforce_live_tcb_and_revocation=True,
                     consume_once=False,
                 )
 
@@ -869,13 +989,17 @@ class SovereignSwarmOrchestrator:
                     request_id=request_id,
                 )
 
-            # 8. Execute through 7-layer ZeroTrustExecutionGateway with Layer-6 atomic human receipt consumption
+            # 8. Execute through 7-layer ZeroTrustExecutionGateway with Layer-6 atomic receipt consumption
             frame: dict[str, object] = {
                 "caller_subject": caller_claims.subject,
+                "enclave_proof_consumed": False,
+                "enclave_proof_verified_precheck": needs_enclave,
                 "handler_started": False,
                 "human_receipt_consumed": False,
                 "human_receipt_verified_precheck": needs_human,
+                "sealed_enclave_attestation_proof": sealed_enclave_attestation_proof,
                 "sealed_human_receipt": sealed_human_receipt,
+                "verified_enclave_doc": None,
             }
             prev_frame = getattr(self._tls, "active_frame", None)
             self._tls.active_frame = frame
@@ -909,6 +1033,9 @@ class SovereignSwarmOrchestrator:
                 raise
             finally:
                 self._tls.active_frame = prev_frame
+
+            verified_enclave_doc = frame.get("verified_enclave_doc")
+            assert verified_enclave_doc is None or isinstance(verified_enclave_doc, Mapping)
 
             # Immediately record gateway execution receipt so post-handler shadow/temporal rejections
             # NEVER leave an orphaned GATEWAY_TOOL_EXECUTED entry during forensic replay!
@@ -1000,6 +1127,7 @@ class SovereignSwarmOrchestrator:
             temporal_receipt=temporal_receipt,
             intent_outcome=intent_outcome,
             verified_intent_proof=verified_intent_doc,
+            verified_enclave_attestation=verified_enclave_doc,
         )
 
     def ingest_federated_partner_envelope(
