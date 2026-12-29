@@ -5,8 +5,8 @@ backend-path = ["scripts"]
 
 [project]
 name = "verifiable-swarm-kit"
-version = "9.0.0"
-description = "Zero-dependency zero-trust multi-agent swarm verification, cryptographic user-intent origin binding & goal-hijack defense, fencing-ratcheted idempotent side-effect outbox, zero-float CKS2020 differential privacy & k-anonymity guard, RFC 6962 span-Merkle citation grounding, anti-precomputation dead-man heartbeat watchdog, algebraic full-transitive schema evolution, tool supply-chain rug-pull pinning, anti-amnesia state snapshot recovery, adaptive Slowloris concurrency admission, Bell-LaPadula/Biba IFC taint lattices, commit-reveal ceremonies, DRR scheduling, LTL monitors, Shamir (k,n) custody, OS-rlimit enclave sandboxes, fencing leases, Byzantine semantic consensus, hybrid PQC anchors, confidential context, saga DAGs, and Merkle transparency."
+version = "10.0.0"
+description = "Zero-dependency zero-trust multi-agent swarm verification, remote TEE enclave quote attestation & MITM channel binding, Lamport-Vector causal message ordering & anti-wormhole/equivocation slashing, Cf-free cryptographic output provenance watermarking & Ouroboros self-ingestion defense, user-intent origin binding, fencing-ratcheted idempotent side-effect outbox, zero-float CKS2020 differential privacy, RFC 6962 span-Merkle citation grounding, dead-man heartbeat watchdog, full-transitive schema evolution, tool supply-chain pinning, anti-amnesia state recovery, adaptive Slowloris admission, Bell-LaPadula/Biba IFC lattices, commit-reveal ceremonies, DRR scheduling, LTL monitors, Shamir (k,n) custody, enclave sandboxes, fencing leases, Byzantine semantic consensus, hybrid PQC anchors, confidential context, saga DAGs, and Merkle transparency."
 readme = "README.md"
 requires-python = ">=3.12"
 license = { file = "LICENSE" }

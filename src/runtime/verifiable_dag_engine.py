@@ -57,6 +57,10 @@ from src.security.confidential_context_broker import (
 from src.security.crypto_agility import CryptoAgilityError
 from src.security.human_approval_gate import BlastRadiusTier, HumanApprovalError
 from src.security.policy import AuthorizationError
+from src.security.remote_enclave_attestation import (
+    RemoteEnclaveAttestationError,
+    compute_governed_workload_manifest_sha256,
+)
 from src.telemetry.audit_chain import AuditTamperError, CanaryTripwireError
 
 if TYPE_CHECKING:
@@ -80,6 +84,7 @@ _NON_DISCARDABLE_SECURITY_EXCEPTIONS = (
     ConfidentialContextError,
     AuthorizationError,
     HumanApprovalError,
+    RemoteEnclaveAttestationError,
 )
 
 
@@ -260,6 +265,7 @@ class DagNodeSpec:
     compensation: CompensatingActionContract | None = None
     detokenize_confidential_handles: bool = False
     sealed_human_receipt: str | None = None
+    sealed_enclave_attestation_proof: str | None = None
     resource_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -350,6 +356,10 @@ class DagNodeSpec:
             not isinstance(self.sealed_human_receipt, str) or not self.sealed_human_receipt
         ):
             raise ValueError("sealed_human_receipt must be a non-empty string or None.")
+        if self.sealed_enclave_attestation_proof is not None and (
+            not isinstance(self.sealed_enclave_attestation_proof, str) or not self.sealed_enclave_attestation_proof
+        ):
+            raise ValueError("sealed_enclave_attestation_proof must be a non-empty string or None.")
         if self.promotion_predicate is not None and not callable(self.promotion_predicate):
             raise TypeError("promotion_predicate must be callable or None.")
         if self.compensation is not None and not isinstance(self.compensation, CompensatingActionContract):
@@ -565,6 +575,11 @@ class VerifiableSpeculativeDagEngine:
                         "compensation_name": n.compensation.compensation_name if n.compensation else None,
                         "depends_on": list(n.depends_on),
                         "detokenize": n.detokenize_confidential_handles,
+                        **(
+                            {"has_enclave_proof": True}
+                            if n.sealed_enclave_attestation_proof is not None
+                            else {}
+                        ),
                         "has_human_receipt": n.sealed_human_receipt is not None,
                         "input_bindings": {
                             k: [pair[0], pair[1]] for k, pair in sorted(n.input_bindings.items())
@@ -740,7 +755,7 @@ class VerifiableSpeculativeDagEngine:
         session_id: str,
         governed_map: Mapping[str, object],
     ) -> Mapping[str, object]:
-        """Pre-flight scopes, canary resources, handle detokenization, firewall schema & non-consuming human receipt."""
+        """Pre-flight scopes, canary resources, handle detokenization, firewall schema & non-consuming receipts."""
         if node.resource_id is not None:
             self._orch.canaries.check_resource_access(
                 resource_id=node.resource_id,
@@ -785,6 +800,37 @@ class VerifiableSpeculativeDagEngine:
                 expected_action_payload=validated_call.arguments,
                 min_blast_radius_tier=tier,
                 expected_requesting_subject=caller_subject,
+                consume_once=False,
+            )
+
+        enc_pol_id = getattr(reg, "enclave_policy_id", None)
+        needs_enclave = (
+            bool(getattr(self._orch, "require_enclave_attestations", False))
+            or enc_pol_id is not None
+            or node.sealed_enclave_attestation_proof is not None
+        )
+        if needs_enclave:
+            if not isinstance(node.sealed_enclave_attestation_proof, str) or not node.sealed_enclave_attestation_proof:
+                raise RemoteEnclaveAttestationError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid remote enclave attestation proof."
+                )
+            expected_wk_sha = compute_governed_workload_manifest_sha256(
+                tenant_id=tenant_id,
+                tool_name=node.tool_name,
+                arguments=validated_call.arguments,
+            )
+            forbid_dbg = enc_pol_id is None or tier in (
+                BlastRadiusTier.HIGH_BLAST_RADIUS,
+                BlastRadiusTier.CRITICAL_IRREVERSIBLE,
+            )
+            self._orch.enclave_attestation.verify_enclave_attestation_proof(
+                sealed_attestation_proof=node.sealed_enclave_attestation_proof,
+                expected_tenant_id=tenant_id,
+                expected_policy_id=enc_pol_id,
+                expected_workload_manifest_sha256=expected_wk_sha,
+                expected_actor_subject=caller_subject,
+                forbid_debug_mode=forbid_dbg,
+                enforce_live_tcb_and_revocation=True,
                 consume_once=False,
             )
         return exec_args
@@ -884,6 +930,7 @@ class VerifiableSpeculativeDagEngine:
                 tool_name=node.tool_name,
                 arguments=exec_args,
                 sealed_human_receipt=node.sealed_human_receipt,
+                sealed_enclave_attestation_proof=node.sealed_enclave_attestation_proof,
                 resource_id=node.resource_id,
             )
             clean_output = outcome.frozen_output

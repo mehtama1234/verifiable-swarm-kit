@@ -67,6 +67,9 @@ jobs:
       - name: Run North Star 9.0 intent origin binding, idempotent side-effect outbox & zero-float differential privacy gate
         run: python3 scripts/run_north_star_v9_demo.py --self-test
 
+      - name: Run North Star 10.0 remote enclave attestation, causal message ordering & provenance watermarking gate
+        run: python3 scripts/run_north_star_v10_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 
