@@ -63,6 +63,11 @@ from src.runtime.secure_gateway import (
     RegisteredToolBinding,
     ZeroTrustExecutionGateway,
 )
+from src.runtime.distributed_lease_guard import (
+    FencedResourceStateStore,
+    FencingTokenLeaseCoordinator,
+)
+from src.runtime.semantic_quorum_verifier import ByzantineSemanticQuorumVerifier
 from src.runtime.shadow_verifier import (
     LiveShadowInvariantVerifier,
     ShadowInvariantSpec,
@@ -98,6 +103,7 @@ from src.security.human_approval_gate import (
 )
 from src.security.memory_guard import MemoryTrustTier, ZeroTrustMemoryGuard
 from src.security.policy import AuthorizationError, PolicyEngine
+from src.security.pqc_hash_anchor import HashBasedPostQuantumAnchor
 from src.security.release_attester import HermeticReleaseBundleAttester
 from src.telemetry.audit_chain import CanaryTripwireRegistry, TamperEvidentAuditLog
 from src.telemetry.forensic_replay import (
@@ -206,6 +212,10 @@ class SovereignSwarmOrchestrator:
         witness_root_secret_512: bytes | None = None,
         merkle_log_id: str = "sovereign-merkle-log-v1",
         witness_quorum_threshold: int = 2,
+        pqc_root_seed_512: bytes | None = None,
+        pqc_anchor_id: str = "sovereign-pqc-anchor-v1",
+        pqc_tree_capacity: int = 8,
+        semantic_outlier_threshold: int = 3,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -389,6 +399,46 @@ class SovereignSwarmOrchestrator:
             orchestrator=self,
             confidential_broker=self.confidential_context,
         )
+        self.lease_coordinator = FencingTokenLeaseCoordinator(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            clock=clock,
+        )
+        self.fenced_store = FencedResourceStateStore(
+            lease_coordinator=self.lease_coordinator,
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+        )
+        self.semantic_quorum = ByzantineSemanticQuorumVerifier(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            outlier_quarantine_threshold=semantic_outlier_threshold,
+            clock=clock,
+        )
+        self.pqc_anchor = HashBasedPostQuantumAnchor(
+            anchor_id=pqc_anchor_id,
+            pqc_root_seed=(
+                secrets.token_bytes(64)
+                if pqc_root_seed_512 is None
+                else pqc_root_seed_512
+            ),
+            keyring=self.keyring,
+            audit_log=self.audit,
+            tree_capacity=pqc_tree_capacity,
+            witness_pool=self.witness_pool,
+            min_witness_quorum=witness_quorum_threshold,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -401,7 +451,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 8 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 11 redacting/blocking engines."""
         self.firewall.register_sensitive_value(secret_value)
         self.forensics.register_sensitive_value(secret_value)
         self.human_gate.register_sensitive_value(secret_value)
@@ -410,6 +460,9 @@ class SovereignSwarmOrchestrator:
         self.shadow_verifier.register_sensitive_value(secret_value)
         self.canary_sentinel.register_sensitive_value(secret_value)
         self.confidential_context.register_sensitive_value(secret_value)
+        self.fenced_store.register_sensitive_value(secret_value)
+        self.semantic_quorum.register_sensitive_value(secret_value)
+        self.pqc_anchor.register_sensitive_value(secret_value)
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
         """Wrap handler for Layer-6 atomic human-receipt consumption & handler-start tracking, then register."""
