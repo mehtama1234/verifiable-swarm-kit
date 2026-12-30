@@ -702,6 +702,40 @@ class CryptographicErasureLifecycleGuard:
         )
         return hmac.new(blind_subkey, norm_subj.encode("utf-8"), hashlib.sha256).hexdigest()
 
+    def tombstoned_generation_for_blinded_subject(
+        self,
+        *,
+        tenant_id: str,
+        blinded_subject_id: str,
+    ) -> int:
+        """Return live ledger-hydrated tombstoned generation floor (`0` if unshredded) for `blinded_subject_id`."""
+        _validate_tenant_id(tenant_id, "tenant_id")
+        if not _is_hex64(blinded_subject_id):
+            raise ValueError("blinded_subject_id must be canonical 64-character lowercase SHA-256 hex.")
+        with self._lock:
+            self._hydrate_tombstones_from_ledger_locked(tenant_id)
+            return int(self._tombstoned_generations.get(tenant_id, {}).get(blinded_subject_id, 0))
+
+    def subject_generation_bounds_for_blinded_subject(
+        self,
+        *,
+        tenant_id: str,
+        blinded_subject_id: str,
+    ) -> tuple[int, int]:
+        """Return `(tombstoned_up_to_gen, max_authorized_gen)` for `blinded_subject_id` (defeating future-gen inflation)."""
+        _validate_tenant_id(tenant_id, "tenant_id")
+        if not _is_hex64(blinded_subject_id):
+            raise ValueError("blinded_subject_id must be canonical 64-character lowercase SHA-256 hex.")
+        with self._lock:
+            self._hydrate_tombstones_from_ledger_locked(tenant_id)
+            tomb_gen = int(self._tombstoned_generations.get(tenant_id, {}).get(blinded_subject_id, 0))
+            reonb_gen = int(self._reonboarded_generations.get(tenant_id, {}).get(blinded_subject_id, 0))
+            seen_gen = int(self._max_seen_generations.get(tenant_id, {}).get(blinded_subject_id, 0))
+            slot = self._active_slots.get(tenant_id, {}).get(blinded_subject_id)
+            slot_gen = 0 if slot is None else int(slot.key_generation)
+            max_valid_gen = max(1, tomb_gen, reonb_gen, seen_gen, slot_gen)
+            return tomb_gen, max_valid_gen
+
     def _hydrate_tombstones_from_ledger_locked(self, tenant_id: str) -> None:
         """Fail-closed cold-start hydration of tombstones, re-onboardings, max generations & RFC 6962 tree."""
         if tenant_id in self._hydrated_tenants:
