@@ -79,6 +79,9 @@ jobs:
       - name: Run North Star 13.0 dataset lineage unlearning, cost-bonded anti-Sybil diversity & zk-blinded compliance gate
         run: python3 scripts/run_north_star_v13_demo.py --self-test
 
+      - name: Run North Star 14.0 autonomous code-patch confinement, trajectory goal-drift sentinel & KV-cache isolation gate
+        run: python3 scripts/run_north_star_v14_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 

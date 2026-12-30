@@ -46,9 +46,11 @@ import threading
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Callable
 
+from src.guards.agentic_goal_drift_sentinel import TrajectoryGoalDriftError
 from src.guards.wallet_shield import KillSwitchTrippedError
 from src.runtime.shadow_verifier import ShadowVerificationError
 from src.security.ai_firewall import FirewallBlockedError, _precheck_json_nesting_depth
+from src.security.autonomous_code_patch_guard import CodePatchConfinementError
 from src.security.confidential_context_broker import (
     ConfidentialContextBroker,
     ConfidentialContextError,
@@ -56,6 +58,7 @@ from src.security.confidential_context_broker import (
 )
 from src.security.crypto_agility import CryptoAgilityError
 from src.security.human_approval_gate import BlastRadiusTier, HumanApprovalError
+from src.security.kv_cache_isolation_guard import KvCacheIsolationError
 from src.security.model_routing_attestation_guard import ModelRoutingError, ModelSafetyTier
 from src.security.policy import AuthorizationError
 from src.security.prompt_boundary_guard import PromptBoundaryError
@@ -91,6 +94,9 @@ _NON_DISCARDABLE_SECURITY_EXCEPTIONS = (
     PromptBoundaryError,
     ModelRoutingError,
     DatasetLineageError,
+    CodePatchConfinementError,
+    TrajectoryGoalDriftError,
+    KvCacheIsolationError,
 )
 
 
@@ -275,6 +281,9 @@ class DagNodeSpec:
     sealed_prompt_boundary_proof: str | None = None
     sealed_model_routing_proof: str | None = None
     sealed_dataset_lineage_proof: str | None = None
+    sealed_code_patch_proof: str | None = None
+    sealed_trajectory_proof: str | None = None
+    sealed_kv_cache_proof: str | None = None
     resource_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -381,6 +390,18 @@ class DagNodeSpec:
             not isinstance(self.sealed_dataset_lineage_proof, str) or not self.sealed_dataset_lineage_proof
         ):
             raise ValueError("sealed_dataset_lineage_proof must be a non-empty string or None.")
+        if self.sealed_code_patch_proof is not None and (
+            not isinstance(self.sealed_code_patch_proof, str) or not self.sealed_code_patch_proof
+        ):
+            raise ValueError("sealed_code_patch_proof must be a non-empty string or None.")
+        if self.sealed_trajectory_proof is not None and (
+            not isinstance(self.sealed_trajectory_proof, str) or not self.sealed_trajectory_proof
+        ):
+            raise ValueError("sealed_trajectory_proof must be a non-empty string or None.")
+        if self.sealed_kv_cache_proof is not None and (
+            not isinstance(self.sealed_kv_cache_proof, str) or not self.sealed_kv_cache_proof
+        ):
+            raise ValueError("sealed_kv_cache_proof must be a non-empty string or None.")
         if self.promotion_predicate is not None and not callable(self.promotion_predicate):
             raise TypeError("promotion_predicate must be callable or None.")
         if self.compensation is not None and not isinstance(self.compensation, CompensatingActionContract):
@@ -476,6 +497,9 @@ class VerifiableSpeculativeDagEngine:
         seen_prompt_envelopes: set[str] = set()
         seen_model_envelopes: set[str] = set()
         seen_dataset_envelopes: set[str] = set()
+        seen_patch_envelopes: set[str] = set()
+        seen_traj_envelopes: set[str] = set()
+        seen_kv_envelopes: set[str] = set()
         for spec in nodes:
             if not isinstance(spec, DagNodeSpec):
                 raise TypeError("All nodes must be DagNodeSpec instances.")
@@ -511,6 +535,24 @@ class VerifiableSpeculativeDagEngine:
                         f"Duplicate single-use sealed_dataset_lineage_proof shared across DAG nodes at '{spec.node_id}'."
                     )
                 seen_dataset_envelopes.add(spec.sealed_dataset_lineage_proof)
+            if spec.sealed_code_patch_proof is not None:
+                if spec.sealed_code_patch_proof in seen_patch_envelopes:
+                    raise DagValidationError(
+                        f"Duplicate single-use sealed_code_patch_proof shared across DAG nodes at '{spec.node_id}'."
+                    )
+                seen_patch_envelopes.add(spec.sealed_code_patch_proof)
+            if spec.sealed_trajectory_proof is not None:
+                if spec.sealed_trajectory_proof in seen_traj_envelopes:
+                    raise DagValidationError(
+                        f"Duplicate single-use sealed_trajectory_proof shared across DAG nodes at '{spec.node_id}'."
+                    )
+                seen_traj_envelopes.add(spec.sealed_trajectory_proof)
+            if spec.sealed_kv_cache_proof is not None:
+                if spec.sealed_kv_cache_proof in seen_kv_envelopes:
+                    raise DagValidationError(
+                        f"Duplicate single-use sealed_kv_cache_proof shared across DAG nodes at '{spec.node_id}'."
+                    )
+                seen_kv_envelopes.add(spec.sealed_kv_cache_proof)
             nodes_by_id[spec.node_id] = spec
 
         in_degree: dict[str, int] = {nid: 0 for nid in nodes_by_id}
@@ -649,6 +691,21 @@ class VerifiableSpeculativeDagEngine:
                         **(
                             {"has_dataset_lineage_proof": True}
                             if n.sealed_dataset_lineage_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_code_patch_proof": True}
+                            if n.sealed_code_patch_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_trajectory_proof": True}
+                            if n.sealed_trajectory_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_kv_cache_proof": True}
+                            if n.sealed_kv_cache_proof is not None
                             else {}
                         ),
                         "has_human_receipt": n.sealed_human_receipt is not None,
@@ -1007,6 +1064,7 @@ class VerifiableSpeculativeDagEngine:
             or req_dataset_id is not None
             or node.sealed_dataset_lineage_proof is not None
         )
+        ds_doc: Mapping[str, object] | None = None
         if needs_dataset_lineage:
             if not isinstance(node.sealed_dataset_lineage_proof, str) or not node.sealed_dataset_lineage_proof:
                 raise DatasetLineageError(
@@ -1048,6 +1106,142 @@ class VerifiableSpeculativeDagEngine:
                     f"Duplicate single-use DatasetLineageProof (audit_seq={ds_key[1]}) shared across DAG nodes."
                 )
             seen_proof_seqs.add(ds_key)
+
+        req_patch_id = getattr(reg, "required_patch_id", None)
+        req_patch_proof = bool(getattr(reg, "require_code_patch_proof", False))
+        needs_code_patch = (
+            bool(getattr(self._orch, "require_code_patch_proofs", False))
+            or req_patch_proof
+            or req_patch_id is not None
+            or node.sealed_code_patch_proof is not None
+        )
+        if needs_code_patch:
+            if not isinstance(node.sealed_code_patch_proof, str) or not node.sealed_code_patch_proof:
+                raise CodePatchConfinementError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed code-patch proof."
+                )
+            cp_doc = self._orch.code_patch_guard.verify_code_patch_proof(
+                sealed_code_patch_proof=node.sealed_code_patch_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_patch_id=req_patch_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                enforce_live_revocation_and_policy=True,
+                consume_once=False,
+            )
+            cp_key = ("code_patch", int(cp_doc["audit_seq"]))  # type: ignore[arg-type]
+            if cp_key in seen_proof_seqs:
+                raise CodePatchConfinementError(
+                    f"Duplicate single-use CodePatchProof (audit_seq={cp_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(cp_key)
+
+        req_mission_id = getattr(reg, "required_mission_id", None)
+        req_traj_proof = bool(getattr(reg, "require_trajectory_alignment_proof", False))
+        needs_trajectory = (
+            bool(getattr(self._orch, "require_trajectory_alignment_proofs", False))
+            or req_traj_proof
+            or req_mission_id is not None
+            or node.sealed_trajectory_proof is not None
+        )
+        if needs_trajectory:
+            if not isinstance(node.sealed_trajectory_proof, str) or not node.sealed_trajectory_proof:
+                raise TrajectoryGoalDriftError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed trajectory proof."
+                )
+            tr_doc = self._orch.goal_drift_sentinel.verify_trajectory_alignment_proof(
+                sealed_trajectory_proof=node.sealed_trajectory_proof,
+                expected_tenant_id=tenant_id,
+                expected_mission_id=req_mission_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                enforce_live_mission_health=True,
+                consume_once=False,
+            )
+            tr_key = ("trajectory", int(tr_doc["audit_seq"]))  # type: ignore[arg-type]
+            if tr_key in seen_proof_seqs:
+                raise TrajectoryGoalDriftError(
+                    f"Duplicate single-use TrajectoryAlignmentProof (audit_seq={tr_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(tr_key)
+
+        req_kv_proof = bool(getattr(reg, "require_kv_cache_isolation_proof", False))
+        needs_kv_cache = (
+            bool(getattr(self._orch, "require_kv_cache_isolation_proofs", False))
+            or req_kv_proof
+            or node.sealed_kv_cache_proof is not None
+        )
+        if needs_kv_cache:
+            if not isinstance(node.sealed_kv_cache_proof, str) or not node.sealed_kv_cache_proof:
+                raise KvCacheIsolationError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed KV-cache isolation proof."
+                )
+            bound_kv_model_id = (
+                expected_model_id
+                if expected_model_id is not None
+                else (
+                    str(m_doc["model_id"])
+                    if isinstance(m_doc, Mapping) and m_doc.get("model_id") is not None
+                    else (
+                        str(p_doc["target_model_id"])
+                        if isinstance(p_doc, Mapping) and p_doc.get("target_model_id") is not None
+                        else None
+                    )
+                )
+            )
+            bound_kv_model_pin_gen = (
+                int(m_doc["pin_generation"])  # type: ignore[arg-type]
+                if isinstance(m_doc, Mapping) and m_doc.get("pin_generation") is not None
+                else None
+            )
+            bound_kv_dataset_id = (
+                str(ds_doc["dataset_id"])
+                if isinstance(ds_doc, Mapping) and ds_doc.get("dataset_id") is not None
+                else (str(req_dataset_id).lower() if req_dataset_id is not None else None)
+            )
+            bound_kv_dataset_pin_gen = (
+                int(ds_doc["pin_generation"])  # type: ignore[arg-type]
+                if isinstance(ds_doc, Mapping) and ds_doc.get("pin_generation") is not None
+                else None
+            )
+            kv_doc = self._orch.kv_cache_guard.verify_kv_cache_isolation_proof(
+                sealed_kv_cache_proof=node.sealed_kv_cache_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_model_id=bound_kv_model_id,
+                expected_model_pin_generation=bound_kv_model_pin_gen,
+                expected_dataset_id=bound_kv_dataset_id,
+                expected_dataset_pin_generation=bound_kv_dataset_pin_gen,
+                enforce_live_revocation_and_gdpr=True,
+                consume_once=False,
+            )
+            if bool(kv_doc.get("dataset_id")) and not isinstance(ds_doc, Mapping):
+                raise KvCacheIsolationError(
+                    f"DAG node '{node.node_id}' cannot reuse dataset-derived KV-cache block "
+                    f"(dataset_id={kv_doc.get('dataset_id')!r}) without a verified sealed_dataset_lineage_proof!"
+                )
+            if kv_doc.get("mutating_tools_locked") is True and tier != BlastRadiusTier.READ_ONLY:
+                raise KvCacheIsolationError(
+                    f"Mutating DAG node '{node.node_id}' cannot reuse a mutating_tools_locked=True KV-cache prefix!"
+                )
+            if (
+                isinstance(p_doc, Mapping)
+                and "mutating_tools_locked" in p_doc
+                and bool(p_doc["mutating_tools_locked"]) != bool(kv_doc.get("mutating_tools_locked"))
+            ):
+                raise KvCacheIsolationError(
+                    f"KV-cache mutating_tools_locked mismatch against prompt boundary on DAG node '{node.node_id}'!"
+                )
+            kv_key = ("kv_cache", int(kv_doc["audit_seq"]))  # type: ignore[arg-type]
+            if kv_key in seen_proof_seqs:
+                raise KvCacheIsolationError(
+                    f"Duplicate single-use KvCacheIsolationProof (audit_seq={kv_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(kv_key)
         return exec_args
 
     def execute_dag(
@@ -1099,9 +1293,10 @@ class VerifiableSpeculativeDagEngine:
             ):
                 raise PermissionError("speculative_capability_token tenant mismatch.")
 
-        # 2. Upfront DAG-wide scope & required single-use proof presence precheck across ALL waves
-        #    BEFORE Wave 1 runs or burns any single-use receipt!
+        # 2. Upfront DAG-wide scope, required proof presence & non-destructive (`consume_once=False`) static proof
+        #    verification across ALL waves BEFORE Wave 1 runs or burns any single-use receipt!
         governed_map = {reg.binding.spec.name: reg for reg in self._orch.list_governed_tools()}
+        upfront_seen_seqs: set[tuple[str, int]] = set()
         for nid, node_spec in compiled_dag.nodes_by_id.items():
             reg = governed_map.get(node_spec.tool_name)
             if reg is None:
@@ -1118,62 +1313,248 @@ class VerifiableSpeculativeDagEngine:
 
             upfront_proof_exc: Exception | None = None
             tier = getattr(reg, "blast_radius_tier")
-            if self._orch.human_gate.requires_human_escalation(tier):
-                if not isinstance(node_spec.sealed_human_receipt, str) or not node_spec.sealed_human_receipt:
-                    upfront_proof_exc = HumanApprovalError(
-                        f"Node '{nid}' ({tier.value}) requires a valid HumanApprovalReceipt."
+            try:
+                if self._orch.human_gate.requires_human_escalation(tier):
+                    if not isinstance(node_spec.sealed_human_receipt, str) or not node_spec.sealed_human_receipt:
+                        raise HumanApprovalError(
+                            f"Node '{nid}' ({tier.value}) requires a valid HumanApprovalReceipt."
+                        )
+                enc_pol_id = getattr(reg, "enclave_policy_id", None)
+                if bool(getattr(self._orch, "require_enclave_attestations", False)) or enc_pol_id is not None:
+                    if (
+                        not isinstance(node_spec.sealed_enclave_attestation_proof, str)
+                        or not node_spec.sealed_enclave_attestation_proof
+                    ):
+                        raise RemoteEnclaveAttestationError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid remote enclave attestation proof."
+                        )
+                expected_model_id = getattr(reg, "expected_target_model_id", None)
+                needs_model = (
+                    bool(getattr(self._orch, "require_model_routing_proofs", False))
+                    or bool(getattr(reg, "require_model_routing_proof", False))
+                    or node_spec.sealed_model_routing_proof is not None
+                )
+                needs_prompt = (
+                    bool(getattr(self._orch, "require_prompt_boundary_proofs", False))
+                    or bool(getattr(reg, "require_prompt_boundary_proof", False))
+                    or expected_model_id is not None
+                    or (needs_model and tier != BlastRadiusTier.READ_ONLY)
+                    or node_spec.sealed_prompt_boundary_proof is not None
+                )
+                up_p_doc: Mapping[str, object] | None = None
+                if needs_prompt:
+                    if (
+                        not isinstance(node_spec.sealed_prompt_boundary_proof, str)
+                        or not node_spec.sealed_prompt_boundary_proof
+                    ):
+                        raise PromptBoundaryError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed prompt-boundary proof."
+                        )
+                    up_p_doc = self._orch.prompt_boundary_guard.verify_prompt_boundary_proof(
+                        sealed_prompt_proof=node_spec.sealed_prompt_boundary_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        expected_actor_subject=active_claims.subject,
+                        expected_target_model_id=expected_model_id,
+                        enforce_live_freshness=True,
+                        consume_once=False,
                     )
-            enc_pol_id = getattr(reg, "enclave_policy_id", None)
-            if upfront_proof_exc is None and (
-                bool(getattr(self._orch, "require_enclave_attestations", False)) or enc_pol_id is not None
-            ):
-                if (
-                    not isinstance(node_spec.sealed_enclave_attestation_proof, str)
-                    or not node_spec.sealed_enclave_attestation_proof
+                    up_p_key = ("prompt", int(up_p_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_p_key in upfront_seen_seqs:
+                        raise PromptBoundaryError(
+                            f"Duplicate single-use PromptBoundaryProof (audit_seq={up_p_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_p_key)
+
+                if needs_model and (
+                    not isinstance(node_spec.sealed_model_routing_proof, str)
+                    or not node_spec.sealed_model_routing_proof
                 ):
-                    upfront_proof_exc = RemoteEnclaveAttestationError(
-                        f"Node '{nid}' ('{node_spec.tool_name}') requires a valid remote enclave attestation proof."
+                    raise ModelRoutingError(
+                        f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed model-routing proof."
                     )
-            expected_model_id = getattr(reg, "expected_target_model_id", None)
-            needs_model = (
-                bool(getattr(self._orch, "require_model_routing_proofs", False))
-                or bool(getattr(reg, "require_model_routing_proof", False))
-                or node_spec.sealed_model_routing_proof is not None
-            )
-            needs_prompt = (
-                bool(getattr(self._orch, "require_prompt_boundary_proofs", False))
-                or bool(getattr(reg, "require_prompt_boundary_proof", False))
-                or expected_model_id is not None
-                or (needs_model and tier != BlastRadiusTier.READ_ONLY)
-            )
-            if upfront_proof_exc is None and needs_prompt and (
-                not isinstance(node_spec.sealed_prompt_boundary_proof, str)
-                or not node_spec.sealed_prompt_boundary_proof
-            ):
-                upfront_proof_exc = PromptBoundaryError(
-                    f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed prompt-boundary proof."
+
+                req_ds_id = getattr(reg, "required_dataset_id", None)
+                min_ds_tier = getattr(reg, "min_dataset_trust_tier", DatasetTrustTier.VERIFIED_FIRST_PARTY)
+                needs_ds = (
+                    bool(getattr(self._orch, "require_dataset_lineage_proofs", False))
+                    or bool(getattr(reg, "require_dataset_lineage_proof", False))
+                    or req_ds_id is not None
+                    or node_spec.sealed_dataset_lineage_proof is not None
                 )
-            if upfront_proof_exc is None and (
-                bool(getattr(self._orch, "require_model_routing_proofs", False))
-                or bool(getattr(reg, "require_model_routing_proof", False))
-            ) and (
-                not isinstance(node_spec.sealed_model_routing_proof, str)
-                or not node_spec.sealed_model_routing_proof
-            ):
-                upfront_proof_exc = ModelRoutingError(
-                    f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed model-routing proof."
+                up_ds_doc: Mapping[str, object] | None = None
+                if needs_ds:
+                    if (
+                        not isinstance(node_spec.sealed_dataset_lineage_proof, str)
+                        or not node_spec.sealed_dataset_lineage_proof
+                    ):
+                        raise DatasetLineageError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed dataset-lineage proof."
+                        )
+                    up_ds_model = (
+                        expected_model_id
+                        if expected_model_id is not None
+                        else (
+                            str(up_p_doc["target_model_id"])
+                            if isinstance(up_p_doc, Mapping) and up_p_doc.get("target_model_id") is not None
+                            else None
+                        )
+                    )
+                    up_ds_doc = self._orch.dataset_lineage_guard.verify_dataset_lineage_proof(
+                        sealed_dataset_lineage_proof=node_spec.sealed_dataset_lineage_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_dataset_id=req_ds_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_model_id=up_ds_model,
+                        min_trust_tier=min_ds_tier,
+                        enforce_live_tombstone_and_revocation=True,
+                        consume_once=False,
+                    )
+                    up_ds_key = ("dataset_lineage", int(up_ds_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_ds_key in upfront_seen_seqs:
+                        raise DatasetLineageError(
+                            f"Duplicate single-use DatasetLineageProof (audit_seq={up_ds_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_ds_key)
+
+                req_cp_id = getattr(reg, "required_patch_id", None)
+                needs_cp = (
+                    bool(getattr(self._orch, "require_code_patch_proofs", False))
+                    or bool(getattr(reg, "require_code_patch_proof", False))
+                    or req_cp_id is not None
+                    or node_spec.sealed_code_patch_proof is not None
                 )
-            if upfront_proof_exc is None and (
-                bool(getattr(self._orch, "require_dataset_lineage_proofs", False))
-                or bool(getattr(reg, "require_dataset_lineage_proof", False))
-                or getattr(reg, "required_dataset_id", None) is not None
-            ) and (
-                not isinstance(node_spec.sealed_dataset_lineage_proof, str)
-                or not node_spec.sealed_dataset_lineage_proof
-            ):
-                upfront_proof_exc = DatasetLineageError(
-                    f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed dataset-lineage proof."
+                if needs_cp:
+                    if (
+                        not isinstance(node_spec.sealed_code_patch_proof, str)
+                        or not node_spec.sealed_code_patch_proof
+                    ):
+                        raise CodePatchConfinementError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed code-patch proof."
+                        )
+                    up_cp_doc = self._orch.code_patch_guard.verify_code_patch_proof(
+                        sealed_code_patch_proof=node_spec.sealed_code_patch_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_patch_id=req_cp_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        enforce_live_revocation_and_policy=True,
+                        consume_once=False,
+                    )
+                    up_cp_key = ("code_patch", int(up_cp_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_cp_key in upfront_seen_seqs:
+                        raise CodePatchConfinementError(
+                            f"Duplicate single-use CodePatchProof (audit_seq={up_cp_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_cp_key)
+
+                req_tr_mid = getattr(reg, "required_mission_id", None)
+                needs_tr = (
+                    bool(getattr(self._orch, "require_trajectory_alignment_proofs", False))
+                    or bool(getattr(reg, "require_trajectory_alignment_proof", False))
+                    or req_tr_mid is not None
+                    or node_spec.sealed_trajectory_proof is not None
                 )
+                if needs_tr:
+                    if (
+                        not isinstance(node_spec.sealed_trajectory_proof, str)
+                        or not node_spec.sealed_trajectory_proof
+                    ):
+                        raise TrajectoryGoalDriftError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed trajectory proof."
+                        )
+                    up_tr_doc = self._orch.goal_drift_sentinel.verify_trajectory_alignment_proof(
+                        sealed_trajectory_proof=node_spec.sealed_trajectory_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_mission_id=req_tr_mid,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        enforce_live_mission_health=True,
+                        consume_once=False,
+                    )
+                    up_tr_key = ("trajectory", int(up_tr_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_tr_key in upfront_seen_seqs:
+                        raise TrajectoryGoalDriftError(
+                            f"Duplicate single-use TrajectoryAlignmentProof (audit_seq={up_tr_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_tr_key)
+
+                needs_kv = (
+                    bool(getattr(self._orch, "require_kv_cache_isolation_proofs", False))
+                    or bool(getattr(reg, "require_kv_cache_isolation_proof", False))
+                    or node_spec.sealed_kv_cache_proof is not None
+                )
+                if needs_kv:
+                    if (
+                        not isinstance(node_spec.sealed_kv_cache_proof, str)
+                        or not node_spec.sealed_kv_cache_proof
+                    ):
+                        raise KvCacheIsolationError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed KV-cache isolation proof."
+                        )
+                    up_kv_model = (
+                        expected_model_id
+                        if expected_model_id is not None
+                        else (
+                            str(up_p_doc["target_model_id"])
+                            if isinstance(up_p_doc, Mapping) and up_p_doc.get("target_model_id") is not None
+                            else None
+                        )
+                    )
+                    up_kv_ds_id = (
+                        str(up_ds_doc["dataset_id"])
+                        if isinstance(up_ds_doc, Mapping) and up_ds_doc.get("dataset_id") is not None
+                        else (str(req_ds_id).lower() if req_ds_id is not None else None)
+                    )
+                    up_kv_ds_gen = (
+                        int(up_ds_doc["pin_generation"])  # type: ignore[arg-type]
+                        if isinstance(up_ds_doc, Mapping) and up_ds_doc.get("pin_generation") is not None
+                        else None
+                    )
+                    up_kv_doc = self._orch.kv_cache_guard.verify_kv_cache_isolation_proof(
+                        sealed_kv_cache_proof=node_spec.sealed_kv_cache_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_model_id=up_kv_model,
+                        expected_dataset_id=up_kv_ds_id,
+                        expected_dataset_pin_generation=up_kv_ds_gen,
+                        enforce_live_revocation_and_gdpr=True,
+                        consume_once=False,
+                    )
+                    if bool(up_kv_doc.get("dataset_id")) and not isinstance(up_ds_doc, Mapping):
+                        raise KvCacheIsolationError(
+                            f"DAG node '{nid}' cannot reuse dataset-derived KV-cache block "
+                            f"(dataset_id={up_kv_doc.get('dataset_id')!r}) without a verified sealed_dataset_lineage_proof!"
+                        )
+                    if up_kv_doc.get("mutating_tools_locked") is True and tier != BlastRadiusTier.READ_ONLY:
+                        raise KvCacheIsolationError(
+                            f"Mutating DAG node '{nid}' cannot reuse a mutating_tools_locked=True KV-cache prefix!"
+                        )
+                    if (
+                        isinstance(up_p_doc, Mapping)
+                        and "mutating_tools_locked" in up_p_doc
+                        and bool(up_p_doc["mutating_tools_locked"]) != bool(up_kv_doc.get("mutating_tools_locked"))
+                    ):
+                        raise KvCacheIsolationError(
+                            f"KV-cache mutating_tools_locked mismatch against prompt boundary on DAG node '{nid}'!"
+                        )
+                    up_kv_key = ("kv_cache", int(up_kv_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_kv_key in upfront_seen_seqs:
+                        raise KvCacheIsolationError(
+                            f"Duplicate single-use KvCacheIsolationProof (audit_seq={up_kv_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_kv_key)
+            except _NON_DISCARDABLE_SECURITY_EXCEPTIONS as exc:
+                upfront_proof_exc = exc
+
             if upfront_proof_exc is not None:
                 comp_audit_entry = self._orch.audit.append(
                     tenant_id=primary_claims.tenant_id,
@@ -1243,6 +1624,9 @@ class VerifiableSpeculativeDagEngine:
                 sealed_prompt_boundary_proof=node.sealed_prompt_boundary_proof,
                 sealed_model_routing_proof=node.sealed_model_routing_proof,
                 sealed_dataset_lineage_proof=node.sealed_dataset_lineage_proof,
+                sealed_code_patch_proof=node.sealed_code_patch_proof,
+                sealed_trajectory_proof=node.sealed_trajectory_proof,
+                sealed_kv_cache_proof=node.sealed_kv_cache_proof,
                 resource_id=node.resource_id,
             )
             clean_output = outcome.frozen_output

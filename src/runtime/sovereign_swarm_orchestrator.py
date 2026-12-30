@@ -137,12 +137,27 @@ from src.telemetry.merkle_transparency import (
     VerifiableMerkleTransparencyLog,
     WitnessIdentityPool,
 )
+from src.guards.agentic_goal_drift_sentinel import (
+    TrajectoryAlignmentProofError,
+    TrajectoryGoalDriftError,
+    ZeroFloatTrajectoryGoalDriftSentinel,
+)
 from src.guards.token_velocity_backpressure_guard import ZeroFloatTokenVelocityGovernor
 from src.resilience.cross_region_replication_guard import CrossRegionDisasterRecoveryGuard
 from src.runtime.anti_sybil_diversity_guard import ByzantineAntiSybilDiversityGuard
 from src.runtime.causal_ordering_guard import ByzantineCausalOrderingGuard
 from src.runtime.verifiable_compute_receipt import VerifiableWorkReceiptVerifier
+from src.security.autonomous_code_patch_guard import (
+    CodePatchConfinementError,
+    CodePatchProofError,
+    CryptographicCodePatchConfinementGuard,
+)
 from src.security.cryptographic_erasure_guard import CryptographicErasureLifecycleGuard
+from src.security.kv_cache_isolation_guard import (
+    CryptographicKvCacheIsolationGuard,
+    KvCacheIsolationError,
+    KvCacheProofError,
+)
 from src.security.model_routing_attestation_guard import (
     CryptographicModelRoutingGuard,
     ModelRoutingError,
@@ -205,6 +220,11 @@ class GovernedToolRegistration:
     required_dataset_id: str | None = None
     require_dataset_lineage_proof: bool = False
     min_dataset_trust_tier: DatasetTrustTier = DatasetTrustTier.VERIFIED_FIRST_PARTY
+    required_patch_id: str | None = None
+    require_code_patch_proof: bool = False
+    required_mission_id: str | None = None
+    require_trajectory_alignment_proof: bool = False
+    require_kv_cache_isolation_proof: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -229,6 +249,12 @@ class GovernedToolRegistration:
             raise TypeError("require_dataset_lineage_proof must be a bool.")
         if not isinstance(self.min_dataset_trust_tier, DatasetTrustTier):
             raise TypeError("min_dataset_trust_tier must be a DatasetTrustTier.")
+        if not isinstance(self.require_code_patch_proof, bool):
+            raise TypeError("require_code_patch_proof must be a bool.")
+        if not isinstance(self.require_trajectory_alignment_proof, bool):
+            raise TypeError("require_trajectory_alignment_proof must be a bool.")
+        if not isinstance(self.require_kv_cache_isolation_proof, bool):
+            raise TypeError("require_kv_cache_isolation_proof must be a bool.")
         if self.enclave_policy_id is not None and (
             not isinstance(self.enclave_policy_id, str) or not _ID_RE.match(self.enclave_policy_id)
         ):
@@ -243,6 +269,16 @@ class GovernedToolRegistration:
             or not _MODEL_DATASET_ID_RE.match(self.required_dataset_id)
         ):
             raise ValueError("required_dataset_id must match ^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$ when specified.")
+        if self.required_patch_id is not None and (
+            not isinstance(self.required_patch_id, str)
+            or not _MODEL_DATASET_ID_RE.match(self.required_patch_id)
+        ):
+            raise ValueError("required_patch_id must match ^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$ when specified.")
+        if self.required_mission_id is not None and (
+            not isinstance(self.required_mission_id, str)
+            or not _MODEL_DATASET_ID_RE.match(self.required_mission_id)
+        ):
+            raise ValueError("required_mission_id must match ^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$ when specified.")
         if self.binding.spec.name != self.shadow_spec.tool_name:
             raise ValueError("binding.spec.name must match shadow_spec.tool_name.")
         if (
@@ -256,7 +292,7 @@ class GovernedToolRegistration:
 
 @dataclass(frozen=True)
 class SovereignExecutionOutcome:
-    """End-to-end cryptographically proven execution outcome across Phases 1–22."""
+    """End-to-end cryptographically proven execution outcome across Phases 1–23."""
 
     tool_name: str
     tenant_id: str
@@ -278,6 +314,9 @@ class SovereignExecutionOutcome:
     verified_prompt_boundary: Mapping[str, object] | None = None
     verified_model_routing: Mapping[str, object] | None = None
     verified_dataset_lineage: Mapping[str, object] | None = None
+    verified_code_patch: Mapping[str, object] | None = None
+    verified_trajectory_alignment: Mapping[str, object] | None = None
+    verified_kv_cache_isolation: Mapping[str, object] | None = None
 
 
 class _ExecutionInvocationContext(threading.local):
@@ -287,7 +326,7 @@ class _ExecutionInvocationContext(threading.local):
 
 
 class SovereignSwarmOrchestrator:
-    """Unified Phase 1–22 Zero-Trust Sovereign Swarm Runtime."""
+    """Unified Phase 1–23 Zero-Trust Sovereign Swarm Runtime."""
 
     MAX_COLLECTED_RECEIPTS = 4_096
 
@@ -330,12 +369,16 @@ class SovereignSwarmOrchestrator:
         velocity_ticket_secret_512: bytes | None = None,
         dataset_lineage_secret_512: bytes | None = None,
         compliance_root_secret_512: bytes | None = None,
+        kv_cache_secret_512: bytes | None = None,
         require_tool_supply_chain_pins: bool = False,
         require_intent_mandates: bool = False,
         require_enclave_attestations: bool = False,
         require_prompt_boundary_proofs: bool = False,
         require_model_routing_proofs: bool = False,
         require_dataset_lineage_proofs: bool = False,
+        require_code_patch_proofs: bool = False,
+        require_trajectory_alignment_proofs: bool = False,
+        require_kv_cache_isolation_proofs: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -353,6 +396,12 @@ class SovereignSwarmOrchestrator:
             raise TypeError("require_model_routing_proofs must be a bool.")
         if not isinstance(require_dataset_lineage_proofs, bool):
             raise TypeError("require_dataset_lineage_proofs must be a bool.")
+        if not isinstance(require_code_patch_proofs, bool):
+            raise TypeError("require_code_patch_proofs must be a bool.")
+        if not isinstance(require_trajectory_alignment_proofs, bool):
+            raise TypeError("require_trajectory_alignment_proofs must be a bool.")
+        if not isinstance(require_kv_cache_isolation_proofs, bool):
+            raise TypeError("require_kv_cache_isolation_proofs must be a bool.")
 
         self.clock = clock
         self.require_tool_supply_chain_pins = require_tool_supply_chain_pins
@@ -361,6 +410,9 @@ class SovereignSwarmOrchestrator:
         self.require_prompt_boundary_proofs = require_prompt_boundary_proofs
         self.require_model_routing_proofs = require_model_routing_proofs
         self.require_dataset_lineage_proofs = require_dataset_lineage_proofs
+        self.require_code_patch_proofs = require_code_patch_proofs
+        self.require_trajectory_alignment_proofs = require_trajectory_alignment_proofs
+        self.require_kv_cache_isolation_proofs = require_kv_cache_isolation_proofs
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -876,6 +928,42 @@ class SovereignSwarmOrchestrator:
             threshold_custody=self.threshold_custody,
             clock=clock,
         )
+        self.code_patch_guard = CryptographicCodePatchConfinementGuard(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.goal_drift_sentinel = ZeroFloatTrajectoryGoalDriftSentinel(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.kv_cache_guard = CryptographicKvCacheIsolationGuard(
+            kv_root_secret=(
+                secrets.token_bytes(64)
+                if kv_cache_secret_512 is None
+                else kv_cache_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            subject_blinder=self.crypto_erasure_guard.blind_subject_id,
+            tombstoned_generation_lookup=self.crypto_erasure_guard.tombstoned_generation_for_blinded_subject,
+            subject_generation_bounds_lookup=self.crypto_erasure_guard.subject_generation_bounds_for_blinded_subject,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -888,7 +976,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 38 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 41 redacting/blocking engines."""
         if (
             not isinstance(secret_value, str)
             or len(secret_value) < 8
@@ -948,9 +1036,12 @@ class SovereignSwarmOrchestrator:
         self.dataset_lineage_guard.register_sensitive_value(secret_value)
         self.anti_sybil_guard.register_sensitive_value(secret_value)
         self.compliance_attester.register_sensitive_value(secret_value)
+        self.code_patch_guard.register_sensitive_value(secret_value)
+        self.goal_drift_sentinel.register_sensitive_value(secret_value)
+        self.kv_cache_guard.register_sensitive_value(secret_value)
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
-        """Wrap handler for Layer-6 atomic human/enclave/prompt/model/dataset receipt consumption & handler-start tracking."""
+        """Wrap handler for Layer-6 atomic human/enclave/prompt/model/dataset/patch/drift/kv receipt consumption."""
         if not isinstance(registration, GovernedToolRegistration):
             raise TypeError("registration must be a GovernedToolRegistration.")
 
@@ -967,6 +1058,11 @@ class SovereignSwarmOrchestrator:
         req_dataset_id = registration.required_dataset_id
         req_dataset_proof = registration.require_dataset_lineage_proof
         min_ds_trust_tier = registration.min_dataset_trust_tier
+        req_patch_id = registration.required_patch_id
+        req_patch_proof = registration.require_code_patch_proof
+        req_mission_id = registration.required_mission_id
+        req_traj_proof = registration.require_trajectory_alignment_proof
+        req_kv_proof = registration.require_kv_cache_isolation_proof
 
         def _wrapped_handler(args: Mapping[str, object], tenant_id: str) -> tuple[object, int]:
             frame = self._tls.active_frame
@@ -1115,6 +1211,112 @@ class SovereignSwarmOrchestrator:
                 raise DatasetLineageProofError(
                     f"Direct unmediated invocation of dataset-governed tool '{tool_name}' blocked!"
                 )
+            if frame is not None and bool(frame.get("code_patch_verified_precheck")):
+                if not frame.get("code_patch_consumed"):
+                    verified_patch_doc = self.code_patch_guard.verify_code_patch_proof(
+                        sealed_code_patch_proof=str(frame["sealed_code_patch_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_patch_id=req_patch_id,
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        enforce_live_revocation_and_policy=True,
+                        consume_once=True,
+                    )
+                    frame["code_patch_consumed"] = True
+                    frame["verified_code_patch_doc"] = verified_patch_doc
+            elif req_patch_proof or req_patch_id is not None or self.require_code_patch_proofs:
+                raise CodePatchProofError(
+                    f"Direct unmediated invocation of code-patch-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("trajectory_verified_precheck")):
+                if not frame.get("trajectory_consumed"):
+                    verified_traj_doc = self.goal_drift_sentinel.verify_trajectory_alignment_proof(
+                        sealed_trajectory_proof=str(frame["sealed_trajectory_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_mission_id=req_mission_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        enforce_live_mission_health=True,
+                        consume_once=True,
+                    )
+                    frame["trajectory_consumed"] = True
+                    frame["verified_trajectory_doc"] = verified_traj_doc
+            elif req_traj_proof or req_mission_id is not None or self.require_trajectory_alignment_proofs:
+                raise TrajectoryAlignmentProofError(
+                    f"Direct unmediated invocation of trajectory-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("kv_cache_verified_precheck")):
+                if not frame.get("kv_cache_consumed"):
+                    m_doc_live3 = frame.get("verified_model_doc")
+                    p_doc_live3 = frame.get("verified_prompt_doc")
+                    ds_doc_live3 = frame.get("verified_dataset_doc")
+                    bound_kv_model_id = (
+                        expected_model_id
+                        if expected_model_id is not None
+                        else (
+                            str(m_doc_live3["model_id"])
+                            if isinstance(m_doc_live3, Mapping) and m_doc_live3.get("model_id") is not None
+                            else (
+                                str(p_doc_live3["target_model_id"])
+                                if isinstance(p_doc_live3, Mapping) and p_doc_live3.get("target_model_id") is not None
+                                else None
+                            )
+                        )
+                    )
+                    bound_kv_model_pin_gen = (
+                        int(m_doc_live3["pin_generation"])  # type: ignore[arg-type]
+                        if isinstance(m_doc_live3, Mapping) and m_doc_live3.get("pin_generation") is not None
+                        else None
+                    )
+                    bound_kv_dataset_id = (
+                        str(ds_doc_live3["dataset_id"])
+                        if isinstance(ds_doc_live3, Mapping) and ds_doc_live3.get("dataset_id") is not None
+                        else (str(req_dataset_id).lower() if req_dataset_id is not None else None)
+                    )
+                    bound_kv_dataset_pin_gen = (
+                        int(ds_doc_live3["pin_generation"])  # type: ignore[arg-type]
+                        if isinstance(ds_doc_live3, Mapping) and ds_doc_live3.get("pin_generation") is not None
+                        else None
+                    )
+                    verified_kv_doc = self.kv_cache_guard.verify_kv_cache_isolation_proof(
+                        sealed_kv_cache_proof=str(frame["sealed_kv_cache_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_model_id=bound_kv_model_id,
+                        expected_model_pin_generation=bound_kv_model_pin_gen,
+                        expected_dataset_id=bound_kv_dataset_id,
+                        expected_dataset_pin_generation=bound_kv_dataset_pin_gen,
+                        enforce_live_revocation_and_gdpr=True,
+                        consume_once=True,
+                    )
+                    if bool(verified_kv_doc.get("dataset_id")) and not isinstance(ds_doc_live3, Mapping):
+                        raise KvCacheProofError(
+                            f"Tool '{tool_name}' cannot reuse dataset-derived KV-cache block "
+                            f"(dataset_id={verified_kv_doc.get('dataset_id')!r}) without a verified sealed_dataset_lineage_proof!"
+                        )
+                    if verified_kv_doc.get("mutating_tools_locked") is True and tier != BlastRadiusTier.READ_ONLY:
+                        raise KvCacheProofError(
+                            f"Mutating tool '{tool_name}' cannot reuse a KV-cache prefix materialized under "
+                            f"mutating_tools_locked=True!"
+                        )
+                    if (
+                        isinstance(p_doc_live3, Mapping)
+                        and "mutating_tools_locked" in p_doc_live3
+                        and bool(p_doc_live3["mutating_tools_locked"]) != bool(verified_kv_doc.get("mutating_tools_locked"))
+                    ):
+                        raise KvCacheProofError(
+                            f"KV-cache mutating_tools_locked mismatch against compiled prompt boundary on '{tool_name}'!"
+                        )
+                    frame["kv_cache_consumed"] = True
+                    frame["verified_kv_cache_doc"] = verified_kv_doc
+            elif req_kv_proof or self.require_kv_cache_isolation_proofs:
+                raise KvCacheProofError(
+                    f"Direct unmediated invocation of KV-cache-governed tool '{tool_name}' blocked!"
+                )
             if frame is not None:
                 frame["handler_started"] = True
             return orig_handler(args, tenant_id)
@@ -1141,6 +1343,11 @@ class SovereignSwarmOrchestrator:
             required_dataset_id=registration.required_dataset_id,
             require_dataset_lineage_proof=registration.require_dataset_lineage_proof,
             min_dataset_trust_tier=registration.min_dataset_trust_tier,
+            required_patch_id=registration.required_patch_id,
+            require_code_patch_proof=registration.require_code_patch_proof,
+            required_mission_id=registration.required_mission_id,
+            require_trajectory_alignment_proof=registration.require_trajectory_alignment_proof,
+            require_kv_cache_isolation_proof=registration.require_kv_cache_isolation_proof,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -1167,10 +1374,13 @@ class SovereignSwarmOrchestrator:
         sealed_prompt_boundary_proof: str | None = None,
         sealed_model_routing_proof: str | None = None,
         sealed_dataset_lineage_proof: str | None = None,
+        sealed_code_patch_proof: str | None = None,
+        sealed_trajectory_proof: str | None = None,
+        sealed_kv_cache_proof: str | None = None,
         resource_id: str | None = None,
         observed_latency_ms: int = 10,
     ) -> SovereignExecutionOutcome:
-        """Execute a governed tool with prompt/model/dataset confinement, intent origin, enclave attestation, human step-up & shadow proof."""
+        """Execute a governed tool with full Phase 1–23 confinement, attestation, step-up & shadow proofs."""
         _validate_clean_nonempty_str(expected_tenant_id, "expected_tenant_id", max_len=128)
         _validate_clean_nonempty_str(session_id, "session_id", max_len=128)
         if not isinstance(request_id, str) or not _ID_RE.match(request_id):
@@ -1263,7 +1473,7 @@ class SovereignSwarmOrchestrator:
         temporal_res_id: str | None = None
         try:
             # 4b. Atomically reserve session LTL temporal preconditions across ALL tools when rules are active
-            #     BEFORE touching human/enclave/prompt/model/dataset receipts, carved sub-swarm budgets, or tool handlers!
+            #     BEFORE touching human/enclave/prompt/model/dataset/patch/drift/kv receipts, carved budgets, or handlers!
             if self.temporal_monitor.has_active_rules:
                 temporal_res_id = self.temporal_monitor.reserve_pre_step(
                     capability_token=capability_token,
@@ -1322,8 +1532,6 @@ class SovereignSwarmOrchestrator:
                 )
 
             # 5c. Non-destructive pre-check (`consume_once=False`) of Cryptographic Prompt-Boundary Proof!
-            #     Mutating model-routed tools ALWAYS require a compiled prompt-boundary proof so untrusted
-            #     context (`mutating_tools_locked=True`) can never bypass prompt confinement via raw mrec1!
             needs_model_routing = (
                 self.require_model_routing_proofs
                 or reg.require_model_routing_proof
@@ -1354,8 +1562,7 @@ class SovereignSwarmOrchestrator:
                     consume_once=False,
                 )
 
-            # 5d. Non-destructive pre-check (`consume_once=False`) of Cryptographic Model-Routing Proof
-            #     (automatically cross-binding `prompt_sha256` & `target_model_id` when paired with Step 5c)!
+            # 5d. Non-destructive pre-check (`consume_once=False`) of Cryptographic Model-Routing Proof!
             prechecked_model_doc: Mapping[str, object] | None = None
             if needs_model_routing:
                 if not isinstance(sealed_model_routing_proof, str) or not sealed_model_routing_proof:
@@ -1391,9 +1598,8 @@ class SovereignSwarmOrchestrator:
                     consume_once=False,
                 )
 
-            # 5e. Non-destructive pre-check (`consume_once=False`) of Cryptographic Dataset-Lineage Proof
-            #     (cross-binding `required_dataset_id`, `tool_name`, `session_id`, `actor_subject`, and `model_id`
-            #      plus live GDPR Right-to-Be-Forgotten tombstone non-contamination)!
+            # 5e. Non-destructive pre-check (`consume_once=False`) of Cryptographic Dataset-Lineage Proof!
+            prechecked_ds_doc: Mapping[str, object] | None = None
             needs_dataset_lineage = (
                 self.require_dataset_lineage_proofs
                 or reg.require_dataset_lineage_proof
@@ -1436,6 +1642,124 @@ class SovereignSwarmOrchestrator:
                         f"(target_model_id={prechecked_ds_doc.get('target_model_id')!r}) without a target model or prompt proof!"
                     )
 
+            # 5f. Non-destructive pre-check (`consume_once=False`) of Autonomous Code-Patch Confinement Proof!
+            needs_code_patch = (
+                self.require_code_patch_proofs
+                or reg.require_code_patch_proof
+                or reg.required_patch_id is not None
+                or sealed_code_patch_proof is not None
+            )
+            if needs_code_patch:
+                if not isinstance(sealed_code_patch_proof, str) or not sealed_code_patch_proof:
+                    raise CodePatchConfinementError(
+                        f"Tool '{tool_name}' requires a valid sealed autonomous code-patch confinement proof."
+                    )
+                self.code_patch_guard.verify_code_patch_proof(
+                    sealed_code_patch_proof=sealed_code_patch_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_patch_id=reg.required_patch_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    enforce_live_revocation_and_policy=True,
+                    consume_once=False,
+                )
+
+            # 5g. Non-destructive pre-check (`consume_once=False`) of Zero-Float Trajectory Alignment Proof!
+            needs_trajectory = (
+                self.require_trajectory_alignment_proofs
+                or reg.require_trajectory_alignment_proof
+                or reg.required_mission_id is not None
+                or sealed_trajectory_proof is not None
+            )
+            if needs_trajectory:
+                if not isinstance(sealed_trajectory_proof, str) or not sealed_trajectory_proof:
+                    raise TrajectoryGoalDriftError(
+                        f"Tool '{tool_name}' requires a valid sealed trajectory goal-alignment proof."
+                    )
+                self.goal_drift_sentinel.verify_trajectory_alignment_proof(
+                    sealed_trajectory_proof=sealed_trajectory_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_mission_id=reg.required_mission_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    enforce_live_mission_health=True,
+                    consume_once=False,
+                )
+
+            # 5h. Non-destructive pre-check (`consume_once=False`) of Multi-Tenant KV-Cache Isolation Proof!
+            needs_kv_cache = (
+                self.require_kv_cache_isolation_proofs
+                or reg.require_kv_cache_isolation_proof
+                or sealed_kv_cache_proof is not None
+            )
+            if needs_kv_cache:
+                if not isinstance(sealed_kv_cache_proof, str) or not sealed_kv_cache_proof:
+                    raise KvCacheIsolationError(
+                        f"Tool '{tool_name}' requires a valid sealed KV-cache side-channel isolation proof."
+                    )
+                pre_kv_model_id = (
+                    reg.expected_target_model_id
+                    if reg.expected_target_model_id is not None
+                    else (
+                        str(prechecked_model_doc["model_id"])
+                        if prechecked_model_doc is not None and prechecked_model_doc.get("model_id") is not None
+                        else (
+                            str(prechecked_prompt_doc["target_model_id"])
+                            if prechecked_prompt_doc is not None and prechecked_prompt_doc.get("target_model_id") is not None
+                            else None
+                        )
+                    )
+                )
+                pre_kv_model_pin_gen = (
+                    int(prechecked_model_doc["pin_generation"])  # type: ignore[arg-type]
+                    if prechecked_model_doc is not None and prechecked_model_doc.get("pin_generation") is not None
+                    else None
+                )
+                pre_kv_dataset_id = (
+                    str(prechecked_ds_doc["dataset_id"])
+                    if prechecked_ds_doc is not None and prechecked_ds_doc.get("dataset_id") is not None
+                    else (str(reg.required_dataset_id).lower() if reg.required_dataset_id is not None else None)
+                )
+                pre_kv_dataset_pin_gen = (
+                    int(prechecked_ds_doc["pin_generation"])  # type: ignore[arg-type]
+                    if prechecked_ds_doc is not None and prechecked_ds_doc.get("pin_generation") is not None
+                    else None
+                )
+                prechecked_kv_doc = self.kv_cache_guard.verify_kv_cache_isolation_proof(
+                    sealed_kv_cache_proof=sealed_kv_cache_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_model_id=pre_kv_model_id,
+                    expected_model_pin_generation=pre_kv_model_pin_gen,
+                    expected_dataset_id=pre_kv_dataset_id,
+                    expected_dataset_pin_generation=pre_kv_dataset_pin_gen,
+                    enforce_live_revocation_and_gdpr=True,
+                    consume_once=False,
+                )
+                if bool(prechecked_kv_doc.get("dataset_id")) and prechecked_ds_doc is None:
+                    raise KvCacheProofError(
+                        f"Tool '{tool_name}' cannot reuse dataset-derived KV-cache block "
+                        f"(dataset_id={prechecked_kv_doc.get('dataset_id')!r}) without a verified sealed_dataset_lineage_proof!"
+                    )
+                if prechecked_kv_doc.get("mutating_tools_locked") is True and reg.blast_radius_tier != BlastRadiusTier.READ_ONLY:
+                    raise KvCacheProofError(
+                        f"Mutating tool '{tool_name}' cannot reuse a KV-cache prefix materialized under "
+                        f"mutating_tools_locked=True!"
+                    )
+                if (
+                    prechecked_prompt_doc is not None
+                    and "mutating_tools_locked" in prechecked_prompt_doc
+                    and bool(prechecked_prompt_doc["mutating_tools_locked"])
+                    != bool(prechecked_kv_doc.get("mutating_tools_locked"))
+                ):
+                    raise KvCacheProofError(
+                        f"KV-cache mutating_tools_locked mismatch against compiled prompt boundary on '{tool_name}'!"
+                    )
+
             # 6. Enforce AttenuatedDelegationAuthority carved sub-swarm budget & ancestor lineage when delegated!
             if self.delegation.is_delegated_token(caller_claims.token_id):
                 total_max_cost = reg.binding.max_cost_micros + reg.shadow_spec.shadow_cost_micros
@@ -1457,6 +1781,8 @@ class SovereignSwarmOrchestrator:
             # 8. Execute through 7-layer ZeroTrustExecutionGateway with Layer-6 atomic receipt consumption
             frame: dict[str, object] = {
                 "caller_subject": caller_claims.subject,
+                "code_patch_consumed": False,
+                "code_patch_verified_precheck": needs_code_patch,
                 "dataset_lineage_consumed": False,
                 "dataset_lineage_verified_precheck": needs_dataset_lineage,
                 "enclave_proof_consumed": False,
@@ -1464,20 +1790,30 @@ class SovereignSwarmOrchestrator:
                 "handler_started": False,
                 "human_receipt_consumed": False,
                 "human_receipt_verified_precheck": needs_human,
+                "kv_cache_consumed": False,
+                "kv_cache_verified_precheck": needs_kv_cache,
                 "model_routing_consumed": False,
                 "model_routing_verified_precheck": needs_model_routing,
                 "prompt_proof_consumed": False,
                 "prompt_proof_verified_precheck": needs_prompt_boundary,
+                "sealed_code_patch_proof": sealed_code_patch_proof,
                 "sealed_dataset_lineage_proof": sealed_dataset_lineage_proof,
                 "sealed_enclave_attestation_proof": sealed_enclave_attestation_proof,
                 "sealed_human_receipt": sealed_human_receipt,
+                "sealed_kv_cache_proof": sealed_kv_cache_proof,
                 "sealed_model_routing_proof": sealed_model_routing_proof,
                 "sealed_prompt_boundary_proof": sealed_prompt_boundary_proof,
+                "sealed_trajectory_proof": sealed_trajectory_proof,
                 "session_id": session_id,
+                "trajectory_consumed": False,
+                "trajectory_verified_precheck": needs_trajectory,
+                "verified_code_patch_doc": None,
                 "verified_dataset_doc": None,
                 "verified_enclave_doc": None,
+                "verified_kv_cache_doc": None,
                 "verified_model_doc": prechecked_model_doc,
                 "verified_prompt_doc": prechecked_prompt_doc,
+                "verified_trajectory_doc": None,
             }
             prev_frame = getattr(self._tls, "active_frame", None)
             self._tls.active_frame = frame
@@ -1520,6 +1856,12 @@ class SovereignSwarmOrchestrator:
             assert verified_model_doc is None or isinstance(verified_model_doc, Mapping)
             verified_dataset_doc = frame.get("verified_dataset_doc") if needs_dataset_lineage else None
             assert verified_dataset_doc is None or isinstance(verified_dataset_doc, Mapping)
+            verified_code_patch_doc = frame.get("verified_code_patch_doc") if needs_code_patch else None
+            assert verified_code_patch_doc is None or isinstance(verified_code_patch_doc, Mapping)
+            verified_trajectory_doc = frame.get("verified_trajectory_doc") if needs_trajectory else None
+            assert verified_trajectory_doc is None or isinstance(verified_trajectory_doc, Mapping)
+            verified_kv_cache_doc = frame.get("verified_kv_cache_doc") if needs_kv_cache else None
+            assert verified_kv_cache_doc is None or isinstance(verified_kv_cache_doc, Mapping)
 
             # Immediately record gateway execution receipt so post-handler shadow/temporal rejections
             # NEVER leave an orphaned GATEWAY_TOOL_EXECUTED entry during forensic replay!
@@ -1615,6 +1957,9 @@ class SovereignSwarmOrchestrator:
             verified_prompt_boundary=verified_prompt_doc,
             verified_model_routing=verified_model_doc,
             verified_dataset_lineage=verified_dataset_doc,
+            verified_code_patch=verified_code_patch_doc,
+            verified_trajectory_alignment=verified_trajectory_doc,
+            verified_kv_cache_isolation=verified_kv_cache_doc,
         )
 
     def ingest_federated_partner_envelope(
