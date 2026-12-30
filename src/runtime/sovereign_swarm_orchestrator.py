@@ -38,6 +38,7 @@ import secrets
 import threading
 import time
 from typing import Callable
+import unicodedata
 
 from src.guards.adaptive_concurrency_guard import AdaptiveConcurrencyAdmissionGuard
 from src.guards.wallet_shield import (
@@ -138,6 +139,7 @@ from src.telemetry.merkle_transparency import (
 )
 from src.guards.token_velocity_backpressure_guard import ZeroFloatTokenVelocityGovernor
 from src.resilience.cross_region_replication_guard import CrossRegionDisasterRecoveryGuard
+from src.runtime.anti_sybil_diversity_guard import ByzantineAntiSybilDiversityGuard
 from src.runtime.causal_ordering_guard import ByzantineCausalOrderingGuard
 from src.runtime.verifiable_compute_receipt import VerifiableWorkReceiptVerifier
 from src.security.cryptographic_erasure_guard import CryptographicErasureLifecycleGuard
@@ -158,11 +160,19 @@ from src.security.remote_enclave_attestation import (
     RemoteEnclaveAttestationError,
     compute_governed_workload_manifest_sha256,
 )
+from src.security.training_data_lineage_guard import (
+    CryptographicDatasetLineageGuard,
+    DatasetLineageError,
+    DatasetLineageProofError,
+    DatasetTrustTier,
+)
+from src.telemetry.constitutional_compliance_attester import ConstitutionalComplianceAttester
 from src.telemetry.privacy_budget_accountant import ZeroFloatPrivacyBudgetAccountant
 from src.telemetry.provenance_watermark_guard import CryptographicProvenanceWatermarkGuard
 
 
 _ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
+_MODEL_DATASET_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$")
 
 
 def _validate_clean_nonempty_str(value: object, label: str, *, max_len: int = 128) -> str:
@@ -192,6 +202,9 @@ class GovernedToolRegistration:
     expected_target_model_id: str | None = None
     require_model_routing_proof: bool = False
     min_model_safety_tier: ModelSafetyTier = ModelSafetyTier.STANDARD_ALIGNED
+    required_dataset_id: str | None = None
+    require_dataset_lineage_proof: bool = False
+    min_dataset_trust_tier: DatasetTrustTier = DatasetTrustTier.VERIFIED_FIRST_PARTY
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -212,14 +225,24 @@ class GovernedToolRegistration:
             raise TypeError("require_model_routing_proof must be a bool.")
         if not isinstance(self.min_model_safety_tier, ModelSafetyTier):
             raise TypeError("min_model_safety_tier must be a ModelSafetyTier.")
+        if not isinstance(self.require_dataset_lineage_proof, bool):
+            raise TypeError("require_dataset_lineage_proof must be a bool.")
+        if not isinstance(self.min_dataset_trust_tier, DatasetTrustTier):
+            raise TypeError("min_dataset_trust_tier must be a DatasetTrustTier.")
         if self.enclave_policy_id is not None and (
             not isinstance(self.enclave_policy_id, str) or not _ID_RE.match(self.enclave_policy_id)
         ):
             raise ValueError("enclave_policy_id must match ^[A-Za-z0-9._:-]{1,64}$ when specified.")
         if self.expected_target_model_id is not None and (
-            not isinstance(self.expected_target_model_id, str) or not _ID_RE.match(self.expected_target_model_id)
+            not isinstance(self.expected_target_model_id, str)
+            or not _MODEL_DATASET_ID_RE.match(self.expected_target_model_id)
         ):
-            raise ValueError("expected_target_model_id must match ^[A-Za-z0-9._:-]{1,64}$ when specified.")
+            raise ValueError("expected_target_model_id must match ^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$ when specified.")
+        if self.required_dataset_id is not None and (
+            not isinstance(self.required_dataset_id, str)
+            or not _MODEL_DATASET_ID_RE.match(self.required_dataset_id)
+        ):
+            raise ValueError("required_dataset_id must match ^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$ when specified.")
         if self.binding.spec.name != self.shadow_spec.tool_name:
             raise ValueError("binding.spec.name must match shadow_spec.tool_name.")
         if (
@@ -233,7 +256,7 @@ class GovernedToolRegistration:
 
 @dataclass(frozen=True)
 class SovereignExecutionOutcome:
-    """End-to-end cryptographically proven execution outcome across Phases 1–21."""
+    """End-to-end cryptographically proven execution outcome across Phases 1–22."""
 
     tool_name: str
     tenant_id: str
@@ -254,6 +277,7 @@ class SovereignExecutionOutcome:
     verified_enclave_attestation: Mapping[str, object] | None = None
     verified_prompt_boundary: Mapping[str, object] | None = None
     verified_model_routing: Mapping[str, object] | None = None
+    verified_dataset_lineage: Mapping[str, object] | None = None
 
 
 class _ExecutionInvocationContext(threading.local):
@@ -263,7 +287,7 @@ class _ExecutionInvocationContext(threading.local):
 
 
 class SovereignSwarmOrchestrator:
-    """Unified Phase 1–21 Zero-Trust Sovereign Swarm Runtime."""
+    """Unified Phase 1–22 Zero-Trust Sovereign Swarm Runtime."""
 
     MAX_COLLECTED_RECEIPTS = 4_096
 
@@ -304,11 +328,14 @@ class SovereignSwarmOrchestrator:
         model_routing_secret_512: bytes | None = None,
         crypto_erasure_secret_512: bytes | None = None,
         velocity_ticket_secret_512: bytes | None = None,
+        dataset_lineage_secret_512: bytes | None = None,
+        compliance_root_secret_512: bytes | None = None,
         require_tool_supply_chain_pins: bool = False,
         require_intent_mandates: bool = False,
         require_enclave_attestations: bool = False,
         require_prompt_boundary_proofs: bool = False,
         require_model_routing_proofs: bool = False,
+        require_dataset_lineage_proofs: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -324,6 +351,8 @@ class SovereignSwarmOrchestrator:
             raise TypeError("require_prompt_boundary_proofs must be a bool.")
         if not isinstance(require_model_routing_proofs, bool):
             raise TypeError("require_model_routing_proofs must be a bool.")
+        if not isinstance(require_dataset_lineage_proofs, bool):
+            raise TypeError("require_dataset_lineage_proofs must be a bool.")
 
         self.clock = clock
         self.require_tool_supply_chain_pins = require_tool_supply_chain_pins
@@ -331,6 +360,7 @@ class SovereignSwarmOrchestrator:
         self.require_enclave_attestations = require_enclave_attestations
         self.require_prompt_boundary_proofs = require_prompt_boundary_proofs
         self.require_model_routing_proofs = require_model_routing_proofs
+        self.require_dataset_lineage_proofs = require_dataset_lineage_proofs
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -804,6 +834,48 @@ class SovereignSwarmOrchestrator:
             containment=self.containment,
             clock=clock,
         )
+        self.dataset_lineage_guard = CryptographicDatasetLineageGuard(
+            lineage_root_secret=(
+                secrets.token_bytes(64)
+                if dataset_lineage_secret_512 is None
+                else dataset_lineage_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            subject_blinder=self.crypto_erasure_guard.blind_subject_id,
+            tombstone_generation_lookup=self.crypto_erasure_guard.tombstoned_generation_for_blinded_subject,
+            subject_generation_bounds_lookup=self.crypto_erasure_guard.subject_generation_bounds_for_blinded_subject,
+            clock=clock,
+        )
+        self.anti_sybil_guard = ByzantineAntiSybilDiversityGuard(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.compliance_attester = ConstitutionalComplianceAttester(
+            compliance_root_secret=(
+                secrets.token_bytes(64)
+                if compliance_root_secret_512 is None
+                else compliance_root_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -816,9 +888,23 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 35 redacting/blocking engines."""
-        if not isinstance(secret_value, str) or len(secret_value) < 8 or not secret_value.strip() or "\x00" in secret_value:
-            raise ValueError("Sensitive runtime secret must be a non-empty string >= 8 chars without NUL bytes.")
+        """Atomically register a sensitive runtime secret across ALL 38 redacting/blocking engines."""
+        if (
+            not isinstance(secret_value, str)
+            or len(secret_value) < 8
+            or len(secret_value) > 4_096
+            or len(secret_value.strip()) < 8
+            or "\x00" in secret_value
+        ):
+            raise ValueError(
+                "Sensitive runtime secret must be a string <= 4096 chars with >= 8 non-whitespace chars and no NUL bytes."
+            )
+        for ch in secret_value:
+            code = ord(ch)
+            if code < 0x20 or code == 0x7F or (0xE0000 <= code <= 0xE007F):
+                raise ValueError("Sensitive runtime secret cannot contain ASCII control or Unicode Tag characters.")
+            if unicodedata.category(ch) in ("Cf", "Cs"):
+                raise ValueError("Sensitive runtime secret cannot contain Unicode format/surrogate characters.")
         try:
             secret_value.encode("utf-8")
         except UnicodeEncodeError as exc:
@@ -859,9 +945,12 @@ class SovereignSwarmOrchestrator:
         self.model_routing_guard.register_sensitive_value(secret_value)
         self.crypto_erasure_guard.register_sensitive_value(secret_value)
         self.velocity_governor.register_sensitive_value(secret_value)
+        self.dataset_lineage_guard.register_sensitive_value(secret_value)
+        self.anti_sybil_guard.register_sensitive_value(secret_value)
+        self.compliance_attester.register_sensitive_value(secret_value)
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
-        """Wrap handler for Layer-6 atomic human/enclave/prompt/model-routing receipt consumption & handler-start tracking."""
+        """Wrap handler for Layer-6 atomic human/enclave/prompt/model/dataset receipt consumption & handler-start tracking."""
         if not isinstance(registration, GovernedToolRegistration):
             raise TypeError("registration must be a GovernedToolRegistration.")
 
@@ -875,6 +964,9 @@ class SovereignSwarmOrchestrator:
         expected_model_id = registration.expected_target_model_id
         req_model_proof = registration.require_model_routing_proof
         min_safety_tier = registration.min_model_safety_tier
+        req_dataset_id = registration.required_dataset_id
+        req_dataset_proof = registration.require_dataset_lineage_proof
+        min_ds_trust_tier = registration.min_dataset_trust_tier
 
         def _wrapped_handler(args: Mapping[str, object], tenant_id: str) -> tuple[object, int]:
             frame = self._tls.active_frame
@@ -959,7 +1051,7 @@ class SovereignSwarmOrchestrator:
                         if expected_model_id is not None
                         else (
                             str(p_doc_live["target_model_id"])
-                            if isinstance(p_doc_live, Mapping) and "target_model_id" in p_doc_live
+                            if isinstance(p_doc_live, Mapping) and p_doc_live.get("target_model_id") is not None
                             else None
                         )
                     )
@@ -982,6 +1074,46 @@ class SovereignSwarmOrchestrator:
             elif req_model_proof or self.require_model_routing_proofs:
                 raise ModelRoutingProofError(
                     f"Direct unmediated invocation of model-pinned tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("dataset_lineage_verified_precheck")):
+                if not frame.get("dataset_lineage_consumed"):
+                    m_doc_live = frame.get("verified_model_doc")
+                    p_doc_live2 = frame.get("verified_prompt_doc")
+                    bound_ds_model_id = (
+                        expected_model_id
+                        if expected_model_id is not None
+                        else (
+                            str(m_doc_live["model_id"])
+                            if isinstance(m_doc_live, Mapping) and m_doc_live.get("model_id") is not None
+                            else (
+                                str(p_doc_live2["target_model_id"])
+                                if isinstance(p_doc_live2, Mapping) and p_doc_live2.get("target_model_id") is not None
+                                else None
+                            )
+                        )
+                    )
+                    verified_ds_doc = self.dataset_lineage_guard.verify_dataset_lineage_proof(
+                        sealed_dataset_lineage_proof=str(frame["sealed_dataset_lineage_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_dataset_id=req_dataset_id,
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_model_id=bound_ds_model_id,
+                        min_trust_tier=min_ds_trust_tier,
+                        enforce_live_tombstone_and_revocation=True,
+                        consume_once=True,
+                    )
+                    if verified_ds_doc.get("target_model_id") is not None and bound_ds_model_id is None:
+                        raise DatasetLineageProofError(
+                            f"Tool '{tool_name}' cannot bind model-restricted dataset proof "
+                            f"(target_model_id={verified_ds_doc.get('target_model_id')!r}) without a target model or prompt proof!"
+                        )
+                    frame["dataset_lineage_consumed"] = True
+                    frame["verified_dataset_doc"] = verified_ds_doc
+            elif req_dataset_proof or req_dataset_id is not None or self.require_dataset_lineage_proofs:
+                raise DatasetLineageProofError(
+                    f"Direct unmediated invocation of dataset-governed tool '{tool_name}' blocked!"
                 )
             if frame is not None:
                 frame["handler_started"] = True
@@ -1006,6 +1138,9 @@ class SovereignSwarmOrchestrator:
             expected_target_model_id=registration.expected_target_model_id,
             require_model_routing_proof=registration.require_model_routing_proof,
             min_model_safety_tier=registration.min_model_safety_tier,
+            required_dataset_id=registration.required_dataset_id,
+            require_dataset_lineage_proof=registration.require_dataset_lineage_proof,
+            min_dataset_trust_tier=registration.min_dataset_trust_tier,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -1031,10 +1166,11 @@ class SovereignSwarmOrchestrator:
         sealed_enclave_attestation_proof: str | None = None,
         sealed_prompt_boundary_proof: str | None = None,
         sealed_model_routing_proof: str | None = None,
+        sealed_dataset_lineage_proof: str | None = None,
         resource_id: str | None = None,
         observed_latency_ms: int = 10,
     ) -> SovereignExecutionOutcome:
-        """Execute a governed tool with prompt/model confinement, intent origin, enclave attestation, human step-up & shadow proof."""
+        """Execute a governed tool with prompt/model/dataset confinement, intent origin, enclave attestation, human step-up & shadow proof."""
         _validate_clean_nonempty_str(expected_tenant_id, "expected_tenant_id", max_len=128)
         _validate_clean_nonempty_str(session_id, "session_id", max_len=128)
         if not isinstance(request_id, str) or not _ID_RE.match(request_id):
@@ -1127,7 +1263,7 @@ class SovereignSwarmOrchestrator:
         temporal_res_id: str | None = None
         try:
             # 4b. Atomically reserve session LTL temporal preconditions across ALL tools when rules are active
-            #     BEFORE touching human/enclave/prompt/model receipts, carved sub-swarm budgets, or tool handlers!
+            #     BEFORE touching human/enclave/prompt/model/dataset receipts, carved sub-swarm budgets, or tool handlers!
             if self.temporal_monitor.has_active_rules:
                 temporal_res_id = self.temporal_monitor.reserve_pre_step(
                     capability_token=capability_token,
@@ -1220,6 +1356,7 @@ class SovereignSwarmOrchestrator:
 
             # 5d. Non-destructive pre-check (`consume_once=False`) of Cryptographic Model-Routing Proof
             #     (automatically cross-binding `prompt_sha256` & `target_model_id` when paired with Step 5c)!
+            prechecked_model_doc: Mapping[str, object] | None = None
             if needs_model_routing:
                 if not isinstance(sealed_model_routing_proof, str) or not sealed_model_routing_proof:
                     raise ModelRoutingError(
@@ -1235,11 +1372,11 @@ class SovereignSwarmOrchestrator:
                     if reg.expected_target_model_id is not None
                     else (
                         str(prechecked_prompt_doc["target_model_id"])
-                        if prechecked_prompt_doc is not None and "target_model_id" in prechecked_prompt_doc
+                        if prechecked_prompt_doc is not None and prechecked_prompt_doc.get("target_model_id") is not None
                         else None
                     )
                 )
-                self.model_routing_guard.verify_model_routing_proof(
+                prechecked_model_doc = self.model_routing_guard.verify_model_routing_proof(
                     sealed_model_routing_proof=sealed_model_routing_proof,
                     expected_tenant_id=caller_claims.tenant_id,
                     expected_session_id=session_id,
@@ -1253,6 +1390,51 @@ class SovereignSwarmOrchestrator:
                     enforce_live_revocation_and_epoch=True,
                     consume_once=False,
                 )
+
+            # 5e. Non-destructive pre-check (`consume_once=False`) of Cryptographic Dataset-Lineage Proof
+            #     (cross-binding `required_dataset_id`, `tool_name`, `session_id`, `actor_subject`, and `model_id`
+            #      plus live GDPR Right-to-Be-Forgotten tombstone non-contamination)!
+            needs_dataset_lineage = (
+                self.require_dataset_lineage_proofs
+                or reg.require_dataset_lineage_proof
+                or reg.required_dataset_id is not None
+                or sealed_dataset_lineage_proof is not None
+            )
+            if needs_dataset_lineage:
+                if not isinstance(sealed_dataset_lineage_proof, str) or not sealed_dataset_lineage_proof:
+                    raise DatasetLineageError(
+                        f"Tool '{tool_name}' requires a valid sealed dataset-lineage & unlearning proof."
+                    )
+                pre_ds_model_id = (
+                    reg.expected_target_model_id
+                    if reg.expected_target_model_id is not None
+                    else (
+                        str(prechecked_model_doc["model_id"])
+                        if prechecked_model_doc is not None and prechecked_model_doc.get("model_id") is not None
+                        else (
+                            str(prechecked_prompt_doc["target_model_id"])
+                            if prechecked_prompt_doc is not None and prechecked_prompt_doc.get("target_model_id") is not None
+                            else None
+                        )
+                    )
+                )
+                prechecked_ds_doc = self.dataset_lineage_guard.verify_dataset_lineage_proof(
+                    sealed_dataset_lineage_proof=sealed_dataset_lineage_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_dataset_id=reg.required_dataset_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_model_id=pre_ds_model_id,
+                    min_trust_tier=reg.min_dataset_trust_tier,
+                    enforce_live_tombstone_and_revocation=True,
+                    consume_once=False,
+                )
+                if prechecked_ds_doc.get("target_model_id") is not None and pre_ds_model_id is None:
+                    raise DatasetLineageProofError(
+                        f"Tool '{tool_name}' cannot bind model-restricted dataset proof "
+                        f"(target_model_id={prechecked_ds_doc.get('target_model_id')!r}) without a target model or prompt proof!"
+                    )
 
             # 6. Enforce AttenuatedDelegationAuthority carved sub-swarm budget & ancestor lineage when delegated!
             if self.delegation.is_delegated_token(caller_claims.token_id):
@@ -1275,6 +1457,8 @@ class SovereignSwarmOrchestrator:
             # 8. Execute through 7-layer ZeroTrustExecutionGateway with Layer-6 atomic receipt consumption
             frame: dict[str, object] = {
                 "caller_subject": caller_claims.subject,
+                "dataset_lineage_consumed": False,
+                "dataset_lineage_verified_precheck": needs_dataset_lineage,
                 "enclave_proof_consumed": False,
                 "enclave_proof_verified_precheck": needs_enclave,
                 "handler_started": False,
@@ -1284,13 +1468,15 @@ class SovereignSwarmOrchestrator:
                 "model_routing_verified_precheck": needs_model_routing,
                 "prompt_proof_consumed": False,
                 "prompt_proof_verified_precheck": needs_prompt_boundary,
+                "sealed_dataset_lineage_proof": sealed_dataset_lineage_proof,
                 "sealed_enclave_attestation_proof": sealed_enclave_attestation_proof,
                 "sealed_human_receipt": sealed_human_receipt,
                 "sealed_model_routing_proof": sealed_model_routing_proof,
                 "sealed_prompt_boundary_proof": sealed_prompt_boundary_proof,
                 "session_id": session_id,
+                "verified_dataset_doc": None,
                 "verified_enclave_doc": None,
-                "verified_model_doc": None,
+                "verified_model_doc": prechecked_model_doc,
                 "verified_prompt_doc": prechecked_prompt_doc,
             }
             prev_frame = getattr(self._tls, "active_frame", None)
@@ -1330,8 +1516,10 @@ class SovereignSwarmOrchestrator:
             assert verified_enclave_doc is None or isinstance(verified_enclave_doc, Mapping)
             verified_prompt_doc = frame.get("verified_prompt_doc") if needs_prompt_boundary else None
             assert verified_prompt_doc is None or isinstance(verified_prompt_doc, Mapping)
-            verified_model_doc = frame.get("verified_model_doc")
+            verified_model_doc = frame.get("verified_model_doc") if needs_model_routing else None
             assert verified_model_doc is None or isinstance(verified_model_doc, Mapping)
+            verified_dataset_doc = frame.get("verified_dataset_doc") if needs_dataset_lineage else None
+            assert verified_dataset_doc is None or isinstance(verified_dataset_doc, Mapping)
 
             # Immediately record gateway execution receipt so post-handler shadow/temporal rejections
             # NEVER leave an orphaned GATEWAY_TOOL_EXECUTED entry during forensic replay!
@@ -1426,6 +1614,7 @@ class SovereignSwarmOrchestrator:
             verified_enclave_attestation=verified_enclave_doc,
             verified_prompt_boundary=verified_prompt_doc,
             verified_model_routing=verified_model_doc,
+            verified_dataset_lineage=verified_dataset_doc,
         )
 
     def ingest_federated_partner_envelope(

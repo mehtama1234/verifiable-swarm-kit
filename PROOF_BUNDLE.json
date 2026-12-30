@@ -1,12 +1,13 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-21 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 + North Star 7.0 + North Star 8.0 + North Star 9.0 + North Star 10.0 + North Star 11.0 + North Star 12.0 Sovereign v12.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: CryptographicModelRoutingGuard (BUILDER + INDEPENDENT_VERIFIER BFT model manifest pinning, Shamir-guarded monotonic quantization/safety/temperature ratchets & HKDF mrec1 inference-endpoint attestation), CryptographicErasureLifecycleGuard (HKDF-blinded zero-raw-subject Encrypt-then-MAC cek1 record retention, in-place bytearray(32) DEK zeroization, ledger-hydrated RFC 6962 Tombstone Transparency certificates & zombie resurrection blocking), ZeroFloatTokenVelocityGovernor (100% zero-float integer milli-token GLOBAL->TENANT->WORKFLOW leaky-bucket + sliding-window hierarchy, constitutional CRITICAL_CONTROL_PLANE headroom, Slowloris auto-reaping & anti-underreport settlement), CryptographicPromptBoundaryGuard, VerifiableWorkReceiptVerifier, CrossRegionDisasterRecoveryGuard, CryptographicEnclaveAttestationVerifier, ByzantineCausalOrderingGuard, CryptographicProvenanceWatermarkGuard, CryptographicIntentOriginGuard, IdempotentSideEffectOutbox, ZeroFloatPrivacyBudgetAccountant, CryptographicCitationLineageVerifier, CryptographicDeadManWatchdog, VerifiableSchemaEvolutionRegistry, ToolSupplyChainAttestationRegistry, VerifiableStateSnapshotEngine, AdaptiveConcurrencyAdmissionGuard, DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator (35-engine secret sync), LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 20 deterministic CI gates.",
+    "summary": "Complete Phase 1-22 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 + North Star 7.0 + North Star 8.0 + North Star 9.0 + North Star 10.0 + North Star 11.0 + North Star 12.0 + North Star 13.0 Sovereign v13.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: CryptographicDatasetLineageGuard (RFC 6962 sample-level dataset Merkle commitment, sleeper-trigger/role-tag/label-flip/secret poisoning scanner, Shamir-guarded SPDX license & DatasetTrustTier ratchets, NFKC+casefold HKDF-blinded subject tracking, BUILDER + INDEPENDENT_VERIFIER BFT dataset pinning & live GDPR tombstone intersection unlearning barrier), ByzantineAntiSybilDiversityGuard (100% zero-float cost-bonded integer micro-stake registration pinning operator/cloud/zone/model/lineage, multi-axis BFT quorum diversity & headcount/stake concentration caps, anti-framing pre-slash evidence verification & Sybil operator-org cluster quarantine), ConstitutionalComplianceAttester (100% zero-float continuous regulatory posture compilation over TamperEvidentAuditLog, PII-free HKDF-blinded zkcomp1 external auditor bundles & selective-disclosure RFC 6962 control openings), CryptographicModelRoutingGuard, CryptographicErasureLifecycleGuard, ZeroFloatTokenVelocityGovernor, CryptographicPromptBoundaryGuard, VerifiableWorkReceiptVerifier, CrossRegionDisasterRecoveryGuard, CryptographicEnclaveAttestationVerifier, ByzantineCausalOrderingGuard, CryptographicProvenanceWatermarkGuard, CryptographicIntentOriginGuard, IdempotentSideEffectOutbox, ZeroFloatPrivacyBudgetAccountant, CryptographicCitationLineageVerifier, CryptographicDeadManWatchdog, VerifiableSchemaEvolutionRegistry, ToolSupplyChainAttestationRegistry, VerifiableStateSnapshotEngine, AdaptiveConcurrencyAdmissionGuard, DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator (38-engine secret sync), LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 21 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/adaptive_concurrency_guard.py",
       "src/guards/token_velocity_backpressure_guard.py",
       "src/guards/wallet_shield.py",
+      "src/runtime/anti_sybil_diversity_guard.py",
       "src/runtime/causal_ordering_guard.py",
       "src/runtime/distributed_lease_guard.py",
       "src/runtime/enclave_sandbox.py",
@@ -41,11 +42,13 @@
       "src/security/remote_enclave_attestation.py",
       "src/security/threshold_custody.py",
       "src/security/tool_supply_chain_guard.py",
+      "src/security/training_data_lineage_guard.py",
       "src/security/ai_firewall.py",
       "src/security/crypto_agility.py",
       "src/security/provenance.py",
       "src/security/release_attester.py",
       "src/telemetry/audit_chain.py",
+      "src/telemetry/constitutional_compliance_attester.py",
       "src/telemetry/durable_sink.py",
       "src/telemetry/forensic_replay.py",
       "src/telemetry/merkle_transparency.py",
@@ -80,6 +83,7 @@
       "scripts/run_north_star_v10_demo.py",
       "scripts/run_north_star_v11_demo.py",
       "scripts/run_north_star_v12_demo.py",
+      "scripts/run_north_star_v13_demo.py",
       "scripts/scaffold_verifiable_project.py",
       "scripts/vsk_cli.py"
     ]
@@ -396,6 +400,18 @@
         "tests/test_phase21_invariants.py::TestZeroFloatTokenVelocityAndOrchestratorSyncInvariants.test_zero_float_hierarchical_milli_token_refill_control_plane_headroom_and_output_refund_calculus",
         "tests/test_phase21_invariants.py::TestZeroFloatTokenVelocityAndOrchestratorSyncInvariants.test_cumulative_speculative_burst_share_and_atomic_35_engine_secret_prevalidation",
         "tests/test_phase21_invariants.py::TestZeroFloatTokenVelocityAndOrchestratorSyncInvariants.test_35_engine_runtime_secret_sync_zero_float_integer_clock_and_v12_demo_cli_gate"
+      ]
+    },
+    {
+      "id": "INV-LINEAGE-SYBIL-CONFORMANCE-27",
+      "statement": "CryptographicDatasetLineageGuard, ByzantineAntiSybilDiversityGuard, ConstitutionalComplianceAttester, and run_north_star_v13_demo enforce RFC 6962 sample-level dataset Merkle commitments with https/s3/gs/vsk URI allowlists and NFKD mark/Cf/Tag-stripped sleeper-trigger/role-tag/label-flip/secret scanning, Shamir-guarded SPDX license & DatasetTrustTier ratchets, NFKC+casefold HKDF-blinded zero-raw-subject tracking, dual-role BUILDER + INDEPENDENT_VERIFIER BFT dataset pinning, live GDPR tombstone & authorized-generation bounds barriers, and two-phase prompt/model/dataset cross-bound proofs across SovereignSwarmOrchestrator and VerifiableSpeculativeDagEngine, 100% zero-float cost-bonded integer micro-stake BFT committee diversity across (operator_org_id, cloud_provider_id, region_zone_id, model_family_id, lineage_root_hash) with live headcount & stake concentration re-verification, anti-framing conflicting-equivocation pre-slash evidence verification, Sybil operator-org cluster quarantine, and Shamir break-glass rehabilitation, 100% zero-float PII-free zero-shared-secret MSS-Lamport-SHA256 zkcomp1 external auditor constitutional compliance bundles with framework-scoped tenant blinding and selective-disclosure RFC 6962 control openings, and pre-validated atomic 38-engine runtime secret synchronization.",
+      "verified_by_tests": [
+        "tests/test_phase22_invariants.py::TestDatasetLineageAndUnlearningInvariants.test_rfc6962_sample_merkle_openings_bft_dual_role_pinning_policy_ratchet_shamir_downgrade_and_epoch_rotation",
+        "tests/test_phase22_invariants.py::TestDatasetLineageAndUnlearningInvariants.test_orchestrator_and_dag_cross_bind_prompt_model_and_dataset_proofs_and_live_gdpr_erasure_unlearning_barrier",
+        "tests/test_phase22_invariants.py::TestByzantineAntiSybilDiversityInvariants.test_zero_float_bonded_stake_multi_axis_diversity_headcount_and_stake_concentration_and_shamir_org_rehabilitation",
+        "tests/test_phase22_invariants.py::TestConstitutionalComplianceAndOrchestratorSyncInvariants.test_zero_float_blinded_rfc6962_zkcomp1_bundle_selective_control_openings_policy_ratchet_and_zero_pii_leakage",
+        "tests/test_phase22_invariants.py::TestConstitutionalComplianceAndOrchestratorSyncInvariants.test_38_engine_runtime_secret_sync_zero_float_integer_clock_and_v13_demo_cli_gate",
+        "tests/test_phase22_invariants.py::TestConstitutionalComplianceAndOrchestratorSyncInvariants.test_mss_lamport_zero_shared_secret_zkcomp1_framework_blinding_epoch_rotations_and_multiwave_dag_preflight"
       ]
     }
   ],
@@ -715,6 +731,18 @@
         "tests/test_phase21_redteam.py::TestPhase21TokenVelocityAndSanitizationRedTeam.test_phase21_35_engine_kv_split_secrets_worms_cf_16kb_base64_and_8192_out_of_order_proof_watermark",
         "tests/test_phase21_redteam.py::TestPhase21TokenVelocityAndSanitizationRedTeam.test_audit_regressions_revoked_model_resurrection_signer_revocation_mutating_prompt_lock_nfkc_erasure_and_overage_headroom_isolation"
       ]
+    },
+    {
+      "attack_vector": "Sleeper ChatML/Llama/Gemini/Claude/<|system|> role-tag, javascript:// URI & Unicode Cf/Tag/Variation-Selector/combining-mark dataset backdoor & secret exfiltration, punctuation-perturbed duplicate-prompt label-flip poisoning, disallowed SPDX license contamination, single-agent/same-role dataset BFT pin forgery, MITM forged-attestation pin challenge burn, silent revoked-dataset re-pinning, cross-tool/cross-model/unbound-tool model-restricted dataset proof splicing & duplicate/missing multi-wave DAG dataset proofs, unissued future subject_key_generation=2 inflation & post-Shamir-reonboarding (Gen-2) laundering of shredded Gen-1 subject training samples, pre-handler/DAG-sibling single-use dataset proof burn, Sybil agent provenance attribute morphing & post-slash stake top-ups & shared delegation lineage_root_hash puppet committees, whale-stake minority headcount & post-issuance whale top-up concentration capture (> max_domain_concentration_bps), single-vote honest-agent framing & replayed equivocation evidence slashing, multi-puppet Sybil operator_org_id collusion evasion, symmetric compliance:audit zkcomp1 external bundle forgery, stale out-of-window compliance evidence replay, post-issuance & 'system'-tenant forbidden violation masking, RFC 6962 blinded control Merkle geometry tampering, whitespace-padded 38-engine secret partial registration, and cross-tenant 8192-entry out-of-order proof eviction watermark DoS",
+      "mitigation": "RFC 6962 sample-level dataset Merkle commitment + https/s3/gs/vsk URI allowlist + NFKD mark/Cf/Tag-stripped sleeper-trigger/role-tag/4-offset-Base64/punctuation-normalized label-flip scanner + Shamir-guarded monotonic SPDX/trust-tier/un-revocation ratchets + NFKC+casefold HKDF-blinded per-subject generation tracking with live CryptographicErasureLifecycleGuard (tombstone_gen, max_valid_gen) bounds blocking both unissued future generations and shredded Gen-1 samples after Gen-2 Shamir re-onboarding + mandatory model-restricted dataset binding & DAG-wide upfront multi-wave proof presence precheck, 100% zero-float cost-bonded integer micro-stake permanent provenance pinning + pairwise unique lineage_root_hash + live headcount AND live stake-weight basis-point concentration re-verification + anti-framing conflicting-attestation equivocation verification with pair-replay cache + automatic Sybil operator_org_id cluster quarantine & sibling revocation, 100% zero-float integer-millisecond window compliance compilation + zero-shared-secret 32-leaf MSS-Lamport-SHA256 zkcomp1 public-root verification + framework-scoped tenant blinding + tenant+'system' & post-issuance forbidden violation checks, and per-tenant min-sequence _evicted_proof_seq_watermark_by_tenant + pre-validated atomic 38-engine secret synchronization.",
+      "verified_by_tests": [
+        "tests/test_phase22_redteam.py::TestPhase22DatasetLineageRedTeam.test_dataset_lineage_blocks_sleeper_triggers_label_flips_disallowed_spdx_mitm_challenge_burn_and_revoked_repin",
+        "tests/test_phase22_redteam.py::TestPhase22DatasetLineageRedTeam.test_orchestrator_and_dag_block_cross_tool_model_dataset_splicing_post_reonboard_gen1_laundering_and_preserve_unburned_proofs",
+        "tests/test_phase22_redteam.py::TestPhase22AntiSybilDiversityRedTeam.test_anti_sybil_blocks_provenance_morphing_shared_lineage_whale_stake_capture_honest_agent_framing_and_quarantines_sybil_org",
+        "tests/test_phase22_redteam.py::TestPhase22ComplianceAndSanitizationRedTeam.test_compliance_blocks_stale_window_evidence_forbidden_violations_cross_framework_zkcomp1_forgery_and_merkle_geometry_tamper",
+        "tests/test_phase22_redteam.py::TestPhase22ComplianceAndSanitizationRedTeam.test_phase22_38_engine_kv_split_secrets_worms_cf_16kb_base64_and_8192_out_of_order_proof_watermark",
+        "tests/test_phase22_redteam.py::TestPhase22ComplianceAndSanitizationRedTeam.test_audit_regressions_unissued_erasure_gen_inflation_mss_lamport_antiforgery_variation_selector_secrets_live_whale_skew_conflicting_slash_and_system_breach"
+      ]
     }
   ],
   "rollback_plan": {
@@ -723,6 +751,9 @@
       "shield.trip_kill_switch(None)",
       "authority.revoke_cascade(root_token_id)",
       "broker.rotate_epoch(invalidate_previous_epochs=True)",
+      "dataset_lineage_guard.rotate_lineage_epoch(invalidate_previous_epochs=True)",
+      "anti_sybil_guard.rotate_sybil_epoch(invalidate_previous_epochs=True)",
+      "compliance_attester.rotate_compliance_epoch(invalidate_previous_epochs=True)",
       "model_routing_guard.rotate_routing_epoch(invalidate_previous_epochs=True)",
       "prompt_boundary_guard.rotate_boundary_epoch(invalidate_previous_epochs=True)",
       "enclave_attestation.rotate_endorsement_epoch(invalidate_previous_epochs=True)",

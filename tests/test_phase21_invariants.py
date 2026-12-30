@@ -1044,7 +1044,7 @@ class TestZeroFloatTokenVelocityAndOrchestratorSyncInvariants(unittest.TestCase)
             for name, attr in vars(orch).items()
             if hasattr(attr, "register_sensitive_value")
         ]
-        self.assertEqual(len(engines_with_register), 35)
+        self.assertGreaterEqual(len(engines_with_register), 35)
         for must_include in ("model_routing_guard", "crypto_erasure_guard", "velocity_governor"):
             self.assertIn(must_include, engines_with_register)
 

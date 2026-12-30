@@ -63,6 +63,7 @@ from src.security.remote_enclave_attestation import (
     RemoteEnclaveAttestationError,
     compute_governed_workload_manifest_sha256,
 )
+from src.security.training_data_lineage_guard import DatasetLineageError, DatasetTrustTier
 from src.telemetry.audit_chain import AuditTamperError, CanaryTripwireError
 
 if TYPE_CHECKING:
@@ -89,6 +90,7 @@ _NON_DISCARDABLE_SECURITY_EXCEPTIONS = (
     RemoteEnclaveAttestationError,
     PromptBoundaryError,
     ModelRoutingError,
+    DatasetLineageError,
 )
 
 
@@ -272,6 +274,7 @@ class DagNodeSpec:
     sealed_enclave_attestation_proof: str | None = None
     sealed_prompt_boundary_proof: str | None = None
     sealed_model_routing_proof: str | None = None
+    sealed_dataset_lineage_proof: str | None = None
     resource_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -374,6 +377,10 @@ class DagNodeSpec:
             not isinstance(self.sealed_model_routing_proof, str) or not self.sealed_model_routing_proof
         ):
             raise ValueError("sealed_model_routing_proof must be a non-empty string or None.")
+        if self.sealed_dataset_lineage_proof is not None and (
+            not isinstance(self.sealed_dataset_lineage_proof, str) or not self.sealed_dataset_lineage_proof
+        ):
+            raise ValueError("sealed_dataset_lineage_proof must be a non-empty string or None.")
         if self.promotion_predicate is not None and not callable(self.promotion_predicate):
             raise TypeError("promotion_predicate must be callable or None.")
         if self.compensation is not None and not isinstance(self.compensation, CompensatingActionContract):
@@ -468,6 +475,7 @@ class VerifiableSpeculativeDagEngine:
         seen_enclave_envelopes: set[str] = set()
         seen_prompt_envelopes: set[str] = set()
         seen_model_envelopes: set[str] = set()
+        seen_dataset_envelopes: set[str] = set()
         for spec in nodes:
             if not isinstance(spec, DagNodeSpec):
                 raise TypeError("All nodes must be DagNodeSpec instances.")
@@ -497,6 +505,12 @@ class VerifiableSpeculativeDagEngine:
                         f"Duplicate single-use sealed_model_routing_proof shared across DAG nodes at '{spec.node_id}'."
                     )
                 seen_model_envelopes.add(spec.sealed_model_routing_proof)
+            if spec.sealed_dataset_lineage_proof is not None:
+                if spec.sealed_dataset_lineage_proof in seen_dataset_envelopes:
+                    raise DagValidationError(
+                        f"Duplicate single-use sealed_dataset_lineage_proof shared across DAG nodes at '{spec.node_id}'."
+                    )
+                seen_dataset_envelopes.add(spec.sealed_dataset_lineage_proof)
             nodes_by_id[spec.node_id] = spec
 
         in_degree: dict[str, int] = {nid: 0 for nid in nodes_by_id}
@@ -630,6 +644,11 @@ class VerifiableSpeculativeDagEngine:
                         **(
                             {"has_model_routing_proof": True}
                             if n.sealed_model_routing_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_dataset_lineage_proof": True}
+                            if n.sealed_dataset_lineage_proof is not None
                             else {}
                         ),
                         "has_human_receipt": n.sealed_human_receipt is not None,
@@ -938,6 +957,7 @@ class VerifiableSpeculativeDagEngine:
                 )
             seen_proof_seqs.add(p_key)
 
+        m_doc: Mapping[str, object] | None = None
         if needs_model_routing:
             if not isinstance(node.sealed_model_routing_proof, str) or not node.sealed_model_routing_proof:
                 raise ModelRoutingError(
@@ -953,7 +973,7 @@ class VerifiableSpeculativeDagEngine:
                 if expected_model_id is not None
                 else (
                     str(p_doc["target_model_id"])
-                    if isinstance(p_doc, Mapping) and "target_model_id" in p_doc
+                    if isinstance(p_doc, Mapping) and p_doc.get("target_model_id") is not None
                     else None
                 )
             )
@@ -977,6 +997,57 @@ class VerifiableSpeculativeDagEngine:
                     f"Duplicate single-use ModelRoutingProof (audit_seq={m_key[1]}) shared across DAG nodes."
                 )
             seen_proof_seqs.add(m_key)
+
+        req_dataset_id = getattr(reg, "required_dataset_id", None)
+        req_dataset_proof = bool(getattr(reg, "require_dataset_lineage_proof", False))
+        min_ds_trust_tier = getattr(reg, "min_dataset_trust_tier", DatasetTrustTier.VERIFIED_FIRST_PARTY)
+        needs_dataset_lineage = (
+            bool(getattr(self._orch, "require_dataset_lineage_proofs", False))
+            or req_dataset_proof
+            or req_dataset_id is not None
+            or node.sealed_dataset_lineage_proof is not None
+        )
+        if needs_dataset_lineage:
+            if not isinstance(node.sealed_dataset_lineage_proof, str) or not node.sealed_dataset_lineage_proof:
+                raise DatasetLineageError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed dataset-lineage proof."
+                )
+            bound_ds_model_id = (
+                expected_model_id
+                if expected_model_id is not None
+                else (
+                    str(m_doc["model_id"])
+                    if isinstance(m_doc, Mapping) and m_doc.get("model_id") is not None
+                    else (
+                        str(p_doc["target_model_id"])
+                        if isinstance(p_doc, Mapping) and p_doc.get("target_model_id") is not None
+                        else None
+                    )
+                )
+            )
+            ds_doc = self._orch.dataset_lineage_guard.verify_dataset_lineage_proof(
+                sealed_dataset_lineage_proof=node.sealed_dataset_lineage_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_dataset_id=req_dataset_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_model_id=bound_ds_model_id,
+                min_trust_tier=min_ds_trust_tier,
+                enforce_live_tombstone_and_revocation=True,
+                consume_once=False,
+            )
+            if ds_doc.get("target_model_id") is not None and bound_ds_model_id is None:
+                raise DatasetLineageError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') cannot bind model-restricted dataset proof "
+                    f"(target_model_id={ds_doc.get('target_model_id')!r}) without a target model or prompt proof!"
+                )
+            ds_key = ("dataset_lineage", int(ds_doc["audit_seq"]))  # type: ignore[arg-type]
+            if ds_key in seen_proof_seqs:
+                raise DatasetLineageError(
+                    f"Duplicate single-use DatasetLineageProof (audit_seq={ds_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(ds_key)
         return exec_args
 
     def execute_dag(
@@ -1028,7 +1099,8 @@ class VerifiableSpeculativeDagEngine:
             ):
                 raise PermissionError("speculative_capability_token tenant mismatch.")
 
-        # 2. Upfront DAG-wide scope precheck BEFORE any wave runs or touches any single-use HumanApprovalReceipt!
+        # 2. Upfront DAG-wide scope & required single-use proof presence precheck across ALL waves
+        #    BEFORE Wave 1 runs or burns any single-use receipt!
         governed_map = {reg.binding.spec.name: reg for reg in self._orch.list_governed_tools()}
         for nid, node_spec in compiled_dag.nodes_by_id.items():
             reg = governed_map.get(node_spec.tool_name)
@@ -1043,6 +1115,98 @@ class VerifiableSpeculativeDagEngine:
                 raise AuthorizationError(
                     f"Caller lacks required tool scope '{reg.binding.required_scope}' for DAG node '{nid}'."
                 )
+
+            upfront_proof_exc: Exception | None = None
+            tier = getattr(reg, "blast_radius_tier")
+            if self._orch.human_gate.requires_human_escalation(tier):
+                if not isinstance(node_spec.sealed_human_receipt, str) or not node_spec.sealed_human_receipt:
+                    upfront_proof_exc = HumanApprovalError(
+                        f"Node '{nid}' ({tier.value}) requires a valid HumanApprovalReceipt."
+                    )
+            enc_pol_id = getattr(reg, "enclave_policy_id", None)
+            if upfront_proof_exc is None and (
+                bool(getattr(self._orch, "require_enclave_attestations", False)) or enc_pol_id is not None
+            ):
+                if (
+                    not isinstance(node_spec.sealed_enclave_attestation_proof, str)
+                    or not node_spec.sealed_enclave_attestation_proof
+                ):
+                    upfront_proof_exc = RemoteEnclaveAttestationError(
+                        f"Node '{nid}' ('{node_spec.tool_name}') requires a valid remote enclave attestation proof."
+                    )
+            expected_model_id = getattr(reg, "expected_target_model_id", None)
+            needs_model = (
+                bool(getattr(self._orch, "require_model_routing_proofs", False))
+                or bool(getattr(reg, "require_model_routing_proof", False))
+                or node_spec.sealed_model_routing_proof is not None
+            )
+            needs_prompt = (
+                bool(getattr(self._orch, "require_prompt_boundary_proofs", False))
+                or bool(getattr(reg, "require_prompt_boundary_proof", False))
+                or expected_model_id is not None
+                or (needs_model and tier != BlastRadiusTier.READ_ONLY)
+            )
+            if upfront_proof_exc is None and needs_prompt and (
+                not isinstance(node_spec.sealed_prompt_boundary_proof, str)
+                or not node_spec.sealed_prompt_boundary_proof
+            ):
+                upfront_proof_exc = PromptBoundaryError(
+                    f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed prompt-boundary proof."
+                )
+            if upfront_proof_exc is None and (
+                bool(getattr(self._orch, "require_model_routing_proofs", False))
+                or bool(getattr(reg, "require_model_routing_proof", False))
+            ) and (
+                not isinstance(node_spec.sealed_model_routing_proof, str)
+                or not node_spec.sealed_model_routing_proof
+            ):
+                upfront_proof_exc = ModelRoutingError(
+                    f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed model-routing proof."
+                )
+            if upfront_proof_exc is None and (
+                bool(getattr(self._orch, "require_dataset_lineage_proofs", False))
+                or bool(getattr(reg, "require_dataset_lineage_proof", False))
+                or getattr(reg, "required_dataset_id", None) is not None
+            ) and (
+                not isinstance(node_spec.sealed_dataset_lineage_proof, str)
+                or not node_spec.sealed_dataset_lineage_proof
+            ):
+                upfront_proof_exc = DatasetLineageError(
+                    f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed dataset-lineage proof."
+                )
+            if upfront_proof_exc is not None:
+                comp_audit_entry = self._orch.audit.append(
+                    tenant_id=primary_claims.tenant_id,
+                    actor=primary_claims.subject,
+                    action="DAG_EXECUTION_COMPENSATED",
+                    details={
+                        "compensated_nodes": [],
+                        "dag_id": compiled_dag.dag_id,
+                        "failed_node_id": nid,
+                        "plan_sha256": compiled_dag.plan_sha256,
+                    },
+                )
+                comp_doc = {
+                    "actor_subject": primary_claims.subject,
+                    "audit_head_hash": comp_audit_entry.entry_hash,
+                    "commit_audit_seq": comp_audit_entry.seq,
+                    "compensated_nodes": [],
+                    "dag_id": compiled_dag.dag_id,
+                    "failed_node_id": nid,
+                    "plan_sha256": compiled_dag.plan_sha256,
+                    "tenant_id": primary_claims.tenant_id,
+                }
+                sealed_comp = self._orch.keyring.seal(
+                    payload=json.dumps(comp_doc, separators=(",", ":"), sort_keys=True).encode("utf-8"),
+                    purpose="dag:compensation-proof-v1",
+                )
+                raise DagExecutionAbortedError(
+                    f"DAG '{compiled_dag.dag_id}' aborted upfront at '{nid}' before Wave 1 execution.",
+                    failed_node_id=nid,
+                    cause=upfront_proof_exc,
+                    compensation_records=(),
+                    sealed_compensation_proof=sealed_comp,
+                ) from upfront_proof_exc
 
         exec_seq = next(self._exec_counter)
         node_statuses: dict[str, DagNodeStatus] = {}
@@ -1078,6 +1242,7 @@ class VerifiableSpeculativeDagEngine:
                 sealed_enclave_attestation_proof=node.sealed_enclave_attestation_proof,
                 sealed_prompt_boundary_proof=node.sealed_prompt_boundary_proof,
                 sealed_model_routing_proof=node.sealed_model_routing_proof,
+                sealed_dataset_lineage_proof=node.sealed_dataset_lineage_proof,
                 resource_id=node.resource_id,
             )
             clean_output = outcome.frozen_output
