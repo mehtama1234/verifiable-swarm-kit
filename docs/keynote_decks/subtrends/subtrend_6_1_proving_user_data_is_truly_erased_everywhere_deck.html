@@ -232,7 +232,7 @@
             <h3 style="margin-top:8px;">Why One-Sided <code>gen &gt; tombstone_gen</code> Fails Open</h3>
             <ul class="clean">
               <li><strong>The Exploit:</strong> An ingestion script or malicious insider tags a dataset sample or GPU cache block with <code>generation = 99</code> while Alice is still on <code>Generation 1</code>.</li>
-              <li><strong>One-Sided Failure:</strong> When Alice deletes her account (<code>tombstone_gen = 1</code>), checking only `99 > 1<code> returns </code>True`—making the pre-inflated record immortal!</li>
+              <li><strong>One-Sided Failure:</strong> When Alice deletes her account (<code>tombstone_gen = 1</code>), checking only <code>99 &gt; 1</code> returns <code>True</code>—making the pre-inflated record immortal!</li>
               <li><strong>Two-Sided Fix:</strong> Every dataset and cache check enforces <code>tombstone_gen &lt; record_gen &le; max_issued_gen</code> live against the authoritative erasure registry.</li>
             </ul>
           </div>

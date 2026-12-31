@@ -82,6 +82,15 @@ jobs:
       - name: Run North Star 14.0 autonomous code-patch confinement, trajectory goal-drift sentinel & KV-cache isolation gate
         run: python3 scripts/run_north_star_v14_demo.py --self-test
 
+      - name: Run exhaustive finite-state protocol model checker gate
+        run: python3 scripts/formal_model_checker.py --self-test
+
+      - name: Run Python 3.12 AST security mutation-kill gate
+        run: python3 scripts/mutation_kill_gate.py --self-test
+
+      - name: Run North Star 15.0 computer-use DOM guard, A2A commerce escrow & cyber-physical Simplex CBF gate
+        run: python3 scripts/run_north_star_v15_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 

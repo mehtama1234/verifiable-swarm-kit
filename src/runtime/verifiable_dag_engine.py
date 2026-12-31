@@ -47,8 +47,10 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Callable
 
 from src.guards.agentic_goal_drift_sentinel import TrajectoryGoalDriftError
+from src.guards.cyber_physical_simplex_guard import CyberPhysicalSimplexError
 from src.guards.wallet_shield import KillSwitchTrippedError
 from src.runtime.shadow_verifier import ShadowVerificationError
+from src.security.agentic_commerce_escrow_guard import AgenticCommerceError
 from src.security.ai_firewall import FirewallBlockedError, _precheck_json_nesting_depth
 from src.security.autonomous_code_patch_guard import CodePatchConfinementError
 from src.security.confidential_context_broker import (
@@ -60,6 +62,7 @@ from src.security.crypto_agility import CryptoAgilityError
 from src.security.human_approval_gate import BlastRadiusTier, HumanApprovalError
 from src.security.kv_cache_isolation_guard import KvCacheIsolationError
 from src.security.model_routing_attestation_guard import ModelRoutingError, ModelSafetyTier
+from src.security.multimodal_computer_use_guard import ComputerUseDomError
 from src.security.policy import AuthorizationError
 from src.security.prompt_boundary_guard import PromptBoundaryError
 from src.security.remote_enclave_attestation import (
@@ -97,6 +100,9 @@ _NON_DISCARDABLE_SECURITY_EXCEPTIONS = (
     CodePatchConfinementError,
     TrajectoryGoalDriftError,
     KvCacheIsolationError,
+    ComputerUseDomError,
+    AgenticCommerceError,
+    CyberPhysicalSimplexError,
 )
 
 
@@ -284,6 +290,9 @@ class DagNodeSpec:
     sealed_code_patch_proof: str | None = None
     sealed_trajectory_proof: str | None = None
     sealed_kv_cache_proof: str | None = None
+    sealed_computer_use_proof: str | None = None
+    sealed_commerce_proof: str | None = None
+    sealed_simplex_proof: str | None = None
     resource_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -370,38 +379,21 @@ class DagNodeSpec:
                 raise ValueError("resource_id must be a non-empty string <= 128 chars or None.")
             if any(ord(ch) < 0x20 or ord(ch) == 0x7F for ch in self.resource_id):
                 raise ValueError("resource_id cannot contain ASCII control characters.")
-        if self.sealed_human_receipt is not None and (
-            not isinstance(self.sealed_human_receipt, str) or not self.sealed_human_receipt
+        for s_lbl, s_val in (
+            ("sealed_human_receipt", self.sealed_human_receipt),
+            ("sealed_enclave_attestation_proof", self.sealed_enclave_attestation_proof),
+            ("sealed_prompt_boundary_proof", self.sealed_prompt_boundary_proof),
+            ("sealed_model_routing_proof", self.sealed_model_routing_proof),
+            ("sealed_dataset_lineage_proof", self.sealed_dataset_lineage_proof),
+            ("sealed_code_patch_proof", self.sealed_code_patch_proof),
+            ("sealed_trajectory_proof", self.sealed_trajectory_proof),
+            ("sealed_kv_cache_proof", self.sealed_kv_cache_proof),
+            ("sealed_computer_use_proof", self.sealed_computer_use_proof),
+            ("sealed_commerce_proof", self.sealed_commerce_proof),
+            ("sealed_simplex_proof", self.sealed_simplex_proof),
         ):
-            raise ValueError("sealed_human_receipt must be a non-empty string or None.")
-        if self.sealed_enclave_attestation_proof is not None and (
-            not isinstance(self.sealed_enclave_attestation_proof, str) or not self.sealed_enclave_attestation_proof
-        ):
-            raise ValueError("sealed_enclave_attestation_proof must be a non-empty string or None.")
-        if self.sealed_prompt_boundary_proof is not None and (
-            not isinstance(self.sealed_prompt_boundary_proof, str) or not self.sealed_prompt_boundary_proof
-        ):
-            raise ValueError("sealed_prompt_boundary_proof must be a non-empty string or None.")
-        if self.sealed_model_routing_proof is not None and (
-            not isinstance(self.sealed_model_routing_proof, str) or not self.sealed_model_routing_proof
-        ):
-            raise ValueError("sealed_model_routing_proof must be a non-empty string or None.")
-        if self.sealed_dataset_lineage_proof is not None and (
-            not isinstance(self.sealed_dataset_lineage_proof, str) or not self.sealed_dataset_lineage_proof
-        ):
-            raise ValueError("sealed_dataset_lineage_proof must be a non-empty string or None.")
-        if self.sealed_code_patch_proof is not None and (
-            not isinstance(self.sealed_code_patch_proof, str) or not self.sealed_code_patch_proof
-        ):
-            raise ValueError("sealed_code_patch_proof must be a non-empty string or None.")
-        if self.sealed_trajectory_proof is not None and (
-            not isinstance(self.sealed_trajectory_proof, str) or not self.sealed_trajectory_proof
-        ):
-            raise ValueError("sealed_trajectory_proof must be a non-empty string or None.")
-        if self.sealed_kv_cache_proof is not None and (
-            not isinstance(self.sealed_kv_cache_proof, str) or not self.sealed_kv_cache_proof
-        ):
-            raise ValueError("sealed_kv_cache_proof must be a non-empty string or None.")
+            if s_val is not None and (not isinstance(s_val, str) or not s_val):
+                raise ValueError(f"{s_lbl} must be a non-empty string or None.")
         if self.promotion_predicate is not None and not callable(self.promotion_predicate):
             raise TypeError("promotion_predicate must be callable or None.")
         if self.compensation is not None and not isinstance(self.compensation, CompensatingActionContract):
@@ -492,67 +484,33 @@ class VerifiableSpeculativeDagEngine:
         governed_map = {reg.binding.spec.name: reg for reg in self._orch.list_governed_tools()}
 
         nodes_by_id: dict[str, DagNodeSpec] = {}
-        seen_human_envelopes: set[str] = set()
-        seen_enclave_envelopes: set[str] = set()
-        seen_prompt_envelopes: set[str] = set()
-        seen_model_envelopes: set[str] = set()
-        seen_dataset_envelopes: set[str] = set()
-        seen_patch_envelopes: set[str] = set()
-        seen_traj_envelopes: set[str] = set()
-        seen_kv_envelopes: set[str] = set()
+        seen_envelopes_by_kind: dict[str, set[str]] = {}
         for spec in nodes:
             if not isinstance(spec, DagNodeSpec):
                 raise TypeError("All nodes must be DagNodeSpec instances.")
             if spec.node_id in nodes_by_id:
                 raise DagValidationError(f"Duplicate node_id '{spec.node_id}' in DAG '{dag_id}'.")
-            if spec.sealed_human_receipt is not None:
-                if spec.sealed_human_receipt in seen_human_envelopes:
-                    raise DagValidationError(
-                        f"Duplicate single-use sealed_human_receipt shared across DAG nodes at '{spec.node_id}'."
-                    )
-                seen_human_envelopes.add(spec.sealed_human_receipt)
-            if spec.sealed_enclave_attestation_proof is not None:
-                if spec.sealed_enclave_attestation_proof in seen_enclave_envelopes:
-                    raise DagValidationError(
-                        f"Duplicate single-use sealed_enclave_attestation_proof shared across DAG nodes at '{spec.node_id}'."
-                    )
-                seen_enclave_envelopes.add(spec.sealed_enclave_attestation_proof)
-            if spec.sealed_prompt_boundary_proof is not None:
-                if spec.sealed_prompt_boundary_proof in seen_prompt_envelopes:
-                    raise DagValidationError(
-                        f"Duplicate single-use sealed_prompt_boundary_proof shared across DAG nodes at '{spec.node_id}'."
-                    )
-                seen_prompt_envelopes.add(spec.sealed_prompt_boundary_proof)
-            if spec.sealed_model_routing_proof is not None:
-                if spec.sealed_model_routing_proof in seen_model_envelopes:
-                    raise DagValidationError(
-                        f"Duplicate single-use sealed_model_routing_proof shared across DAG nodes at '{spec.node_id}'."
-                    )
-                seen_model_envelopes.add(spec.sealed_model_routing_proof)
-            if spec.sealed_dataset_lineage_proof is not None:
-                if spec.sealed_dataset_lineage_proof in seen_dataset_envelopes:
-                    raise DagValidationError(
-                        f"Duplicate single-use sealed_dataset_lineage_proof shared across DAG nodes at '{spec.node_id}'."
-                    )
-                seen_dataset_envelopes.add(spec.sealed_dataset_lineage_proof)
-            if spec.sealed_code_patch_proof is not None:
-                if spec.sealed_code_patch_proof in seen_patch_envelopes:
-                    raise DagValidationError(
-                        f"Duplicate single-use sealed_code_patch_proof shared across DAG nodes at '{spec.node_id}'."
-                    )
-                seen_patch_envelopes.add(spec.sealed_code_patch_proof)
-            if spec.sealed_trajectory_proof is not None:
-                if spec.sealed_trajectory_proof in seen_traj_envelopes:
-                    raise DagValidationError(
-                        f"Duplicate single-use sealed_trajectory_proof shared across DAG nodes at '{spec.node_id}'."
-                    )
-                seen_traj_envelopes.add(spec.sealed_trajectory_proof)
-            if spec.sealed_kv_cache_proof is not None:
-                if spec.sealed_kv_cache_proof in seen_kv_envelopes:
-                    raise DagValidationError(
-                        f"Duplicate single-use sealed_kv_cache_proof shared across DAG nodes at '{spec.node_id}'."
-                    )
-                seen_kv_envelopes.add(spec.sealed_kv_cache_proof)
+            for env_attr in (
+                "sealed_human_receipt",
+                "sealed_enclave_attestation_proof",
+                "sealed_prompt_boundary_proof",
+                "sealed_model_routing_proof",
+                "sealed_dataset_lineage_proof",
+                "sealed_code_patch_proof",
+                "sealed_trajectory_proof",
+                "sealed_kv_cache_proof",
+                "sealed_computer_use_proof",
+                "sealed_commerce_proof",
+                "sealed_simplex_proof",
+            ):
+                env_val = getattr(spec, env_attr)
+                if env_val is not None:
+                    seen_set = seen_envelopes_by_kind.setdefault(env_attr, set())
+                    if env_val in seen_set:
+                        raise DagValidationError(
+                            f"Duplicate single-use {env_attr} shared across DAG nodes at '{spec.node_id}'."
+                        )
+                    seen_set.add(env_val)
             nodes_by_id[spec.node_id] = spec
 
         in_degree: dict[str, int] = {nid: 0 for nid in nodes_by_id}
@@ -706,6 +664,21 @@ class VerifiableSpeculativeDagEngine:
                         **(
                             {"has_kv_cache_proof": True}
                             if n.sealed_kv_cache_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_computer_use_proof": True}
+                            if n.sealed_computer_use_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_commerce_proof": True}
+                            if n.sealed_commerce_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_simplex_proof": True}
+                            if n.sealed_simplex_proof is not None
                             else {}
                         ),
                         "has_human_receipt": n.sealed_human_receipt is not None,
@@ -1242,6 +1215,97 @@ class VerifiableSpeculativeDagEngine:
                     f"Duplicate single-use KvCacheIsolationProof (audit_seq={kv_key[1]}) shared across DAG nodes."
                 )
             seen_proof_seqs.add(kv_key)
+
+        req_cu_pol_id = getattr(reg, "required_computer_use_policy_id", None)
+        req_cu_proof = bool(getattr(reg, "require_computer_use_proof", False))
+        needs_computer_use = (
+            bool(getattr(self._orch, "require_computer_use_proofs", False))
+            or req_cu_proof
+            or req_cu_pol_id is not None
+            or node.sealed_computer_use_proof is not None
+        )
+        if needs_computer_use:
+            if not isinstance(node.sealed_computer_use_proof, str) or not node.sealed_computer_use_proof:
+                raise ComputerUseDomError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed computer-use DOM proof."
+                )
+            cu_doc = self._orch.computer_use_guard.verify_computer_use_proof(
+                sealed_computer_use_proof=node.sealed_computer_use_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_policy_id=req_cu_pol_id,
+                tool_is_mutating=(getattr(getattr(reg, "blast_radius_tier", None), "value", "") != "READ_ONLY"),
+                consume_once=False,
+            )
+            self._orch._verify_computer_use_argument_binding(cu_doc, validated_call.arguments, node.tool_name)
+            cu_key = ("computer_use", int(cu_doc["audit_seq"]))  # type: ignore[arg-type]
+            if cu_key in seen_proof_seqs:
+                raise ComputerUseDomError(
+                    f"Duplicate single-use ComputerUseProof (audit_seq={cu_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(cu_key)
+
+        req_comm_mandate_id = getattr(reg, "required_commerce_mandate_id", None)
+        req_comm_proof = bool(getattr(reg, "require_commerce_dvp_proof", False))
+        needs_commerce = (
+            bool(getattr(self._orch, "require_commerce_dvp_proofs", False))
+            or req_comm_proof
+            or req_comm_mandate_id is not None
+            or node.sealed_commerce_proof is not None
+        )
+        if needs_commerce:
+            if not isinstance(node.sealed_commerce_proof, str) or not node.sealed_commerce_proof:
+                raise AgenticCommerceError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed commerce DvP proof."
+                )
+            comm_doc = self._orch.commerce_guard.verify_commerce_dvp_proof(
+                sealed_commerce_proof=node.sealed_commerce_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_mandate_id=req_comm_mandate_id,
+                consume_once=False,
+            )
+            self._orch._verify_commerce_argument_binding(comm_doc, validated_call.arguments, node.tool_name)
+            comm_key = ("commerce", int(comm_doc["audit_seq"]))  # type: ignore[arg-type]
+            if comm_key in seen_proof_seqs:
+                raise AgenticCommerceError(
+                    f"Duplicate single-use CommerceDvpProof (audit_seq={comm_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(comm_key)
+
+        req_sx_env_id = getattr(reg, "required_simplex_envelope_id", None)
+        req_sx_proof = bool(getattr(reg, "require_simplex_proof", False))
+        needs_simplex = (
+            bool(getattr(self._orch, "require_simplex_proofs", False))
+            or req_sx_proof
+            or req_sx_env_id is not None
+            or node.sealed_simplex_proof is not None
+        )
+        if needs_simplex:
+            if not isinstance(node.sealed_simplex_proof, str) or not node.sealed_simplex_proof:
+                raise CyberPhysicalSimplexError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed Simplex safety proof."
+                )
+            sx_doc = self._orch.simplex_guard.verify_simplex_proof(
+                sealed_simplex_proof=node.sealed_simplex_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_envelope_id=req_sx_env_id,
+                consume_once=False,
+            )
+            self._orch._verify_simplex_argument_binding(sx_doc, validated_call.arguments, node.tool_name)
+            sx_key = ("simplex", int(sx_doc["audit_seq"]))  # type: ignore[arg-type]
+            if sx_key in seen_proof_seqs:
+                raise CyberPhysicalSimplexError(
+                    f"Duplicate single-use SimplexProof (audit_seq={sx_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(sx_key)
         return exec_args
 
     def execute_dag(
@@ -1552,6 +1616,121 @@ class VerifiableSpeculativeDagEngine:
                             f"Duplicate single-use KvCacheIsolationProof (audit_seq={up_kv_key[1]}) shared across DAG nodes."
                         )
                     upfront_seen_seqs.add(up_kv_key)
+
+                up_cu_pol_id = getattr(reg, "required_computer_use_policy_id", None)
+                needs_cu = (
+                    bool(getattr(self._orch, "require_computer_use_proofs", False))
+                    or bool(getattr(reg, "require_computer_use_proof", False))
+                    or up_cu_pol_id is not None
+                    or node_spec.sealed_computer_use_proof is not None
+                )
+                if needs_cu:
+                    if (
+                        not isinstance(node_spec.sealed_computer_use_proof, str)
+                        or not node_spec.sealed_computer_use_proof
+                    ):
+                        raise ComputerUseDomError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed computer-use DOM proof."
+                        )
+                    up_cu_doc = self._orch.computer_use_guard.verify_computer_use_proof(
+                        sealed_computer_use_proof=node_spec.sealed_computer_use_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_policy_id=up_cu_pol_id,
+                        tool_is_mutating=(getattr(getattr(reg, "blast_radius_tier", None), "value", "") != "READ_ONLY"),
+                        consume_once=False,
+                    )
+                    self._orch._verify_computer_use_argument_binding(
+                        up_cu_doc, node_spec.static_arguments, node_spec.tool_name
+                    )
+                    if node_spec.speculative_fallbacks:
+                        self._orch._verify_computer_use_argument_binding(
+                            up_cu_doc, node_spec.speculative_fallbacks, node_spec.tool_name
+                        )
+                    up_cu_key = ("computer_use", int(up_cu_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_cu_key in upfront_seen_seqs:
+                        raise ComputerUseDomError(
+                            f"Duplicate single-use ComputerUseProof (audit_seq={up_cu_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_cu_key)
+
+                up_comm_mid = getattr(reg, "required_commerce_mandate_id", None)
+                needs_comm = (
+                    bool(getattr(self._orch, "require_commerce_dvp_proofs", False))
+                    or bool(getattr(reg, "require_commerce_dvp_proof", False))
+                    or up_comm_mid is not None
+                    or node_spec.sealed_commerce_proof is not None
+                )
+                if needs_comm:
+                    if (
+                        not isinstance(node_spec.sealed_commerce_proof, str)
+                        or not node_spec.sealed_commerce_proof
+                    ):
+                        raise AgenticCommerceError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed commerce DvP proof."
+                        )
+                    up_comm_doc = self._orch.commerce_guard.verify_commerce_dvp_proof(
+                        sealed_commerce_proof=node_spec.sealed_commerce_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_mandate_id=up_comm_mid,
+                        consume_once=False,
+                    )
+                    self._orch._verify_commerce_argument_binding(
+                        up_comm_doc, node_spec.static_arguments, node_spec.tool_name
+                    )
+                    if node_spec.speculative_fallbacks:
+                        self._orch._verify_commerce_argument_binding(
+                            up_comm_doc, node_spec.speculative_fallbacks, node_spec.tool_name
+                        )
+                    up_comm_key = ("commerce", int(up_comm_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_comm_key in upfront_seen_seqs:
+                        raise AgenticCommerceError(
+                            f"Duplicate single-use CommerceDvpProof (audit_seq={up_comm_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_comm_key)
+
+                up_sx_eid = getattr(reg, "required_simplex_envelope_id", None)
+                needs_sx = (
+                    bool(getattr(self._orch, "require_simplex_proofs", False))
+                    or bool(getattr(reg, "require_simplex_proof", False))
+                    or up_sx_eid is not None
+                    or node_spec.sealed_simplex_proof is not None
+                )
+                if needs_sx:
+                    if (
+                        not isinstance(node_spec.sealed_simplex_proof, str)
+                        or not node_spec.sealed_simplex_proof
+                    ):
+                        raise CyberPhysicalSimplexError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed Simplex safety proof."
+                        )
+                    up_sx_doc = self._orch.simplex_guard.verify_simplex_proof(
+                        sealed_simplex_proof=node_spec.sealed_simplex_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_envelope_id=up_sx_eid,
+                        consume_once=False,
+                    )
+                    self._orch._verify_simplex_argument_binding(
+                        up_sx_doc, node_spec.static_arguments, node_spec.tool_name
+                    )
+                    if node_spec.speculative_fallbacks:
+                        self._orch._verify_simplex_argument_binding(
+                            up_sx_doc, node_spec.speculative_fallbacks, node_spec.tool_name
+                        )
+                    up_sx_key = ("simplex", int(up_sx_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_sx_key in upfront_seen_seqs:
+                        raise CyberPhysicalSimplexError(
+                            f"Duplicate single-use SimplexProof (audit_seq={up_sx_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_sx_key)
             except _NON_DISCARDABLE_SECURITY_EXCEPTIONS as exc:
                 upfront_proof_exc = exc
 
@@ -1627,6 +1806,9 @@ class VerifiableSpeculativeDagEngine:
                 sealed_code_patch_proof=node.sealed_code_patch_proof,
                 sealed_trajectory_proof=node.sealed_trajectory_proof,
                 sealed_kv_cache_proof=node.sealed_kv_cache_proof,
+                sealed_computer_use_proof=node.sealed_computer_use_proof,
+                sealed_commerce_proof=node.sealed_commerce_proof,
+                sealed_simplex_proof=node.sealed_simplex_proof,
                 resource_id=node.resource_id,
             )
             clean_output = outcome.frozen_output

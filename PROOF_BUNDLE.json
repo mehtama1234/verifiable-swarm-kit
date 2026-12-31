@@ -1,11 +1,12 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-23 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 + North Star 7.0 + North Star 8.0 + North Star 9.0 + North Star 10.0 + North Star 11.0 + North Star 12.0 + North Star 13.0 + North Star 14.0 Sovereign v14.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: CryptographicCodePatchConfinementGuard (Trojan-Source Cf/BiDi/Tag & PEP 3131 homoglyph blocker, deep Python 3.12 AST metaprogramming/dunder/tautological-assert scanner, anti-assertion-erosion & Shamir-guarded path/blast-radius confinement, RFC 6962 file-diff Merkle openings & 3-role BFT patch pinning), ZeroFloatTrajectoryGoalDriftSentinel (100% zero-float 10,000-bps anti-stuffing trajectory alignment, Shamir-ratcheted ObjectiveAnchorContract, Goodhart evaluation-target & stagnant-state progress-spoofing blockers, instrumental scope/subagent/probe power-seeking guards & hash-chained trajectory proofs), CryptographicKvCacheIsolationGuard (HKDF-SHA512 kvblk1 prefix keys isolating tenant/principal/clearance/model/dataset/mutating-lock contexts, kvrec1 VRAM page-integrity receipts defeating LeftoverLocals & live token-revocation/GDPR Right-to-Be-Forgotten in-place key zeroization), CryptographicDatasetLineageGuard, ByzantineAntiSybilDiversityGuard, ConstitutionalComplianceAttester, CryptographicModelRoutingGuard, CryptographicErasureLifecycleGuard, ZeroFloatTokenVelocityGovernor, CryptographicPromptBoundaryGuard, VerifiableWorkReceiptVerifier, CrossRegionDisasterRecoveryGuard, CryptographicEnclaveAttestationVerifier, ByzantineCausalOrderingGuard, CryptographicProvenanceWatermarkGuard, CryptographicIntentOriginGuard, IdempotentSideEffectOutbox, ZeroFloatPrivacyBudgetAccountant, CryptographicCitationLineageVerifier, CryptographicDeadManWatchdog, VerifiableSchemaEvolutionRegistry, ToolSupplyChainAttestationRegistry, VerifiableStateSnapshotEngine, AdaptiveConcurrencyAdmissionGuard, DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator (41-engine secret sync), LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 22 deterministic CI gates.",
+    "summary": "Complete Phase 1-24 (North Star 1.0 + North Star 2.0 + North Star 3.0 + North Star 4.0 + North Star 5.0 + North Star 6.0 + North Star 7.0 + North Star 8.0 + North Star 9.0 + North Star 10.0 + North Star 11.0 + North Star 12.0 + North Star 13.0 + North Star 14.0 + North Star 15.0 Sovereign v15.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture: CryptographicComputerUseDomGuard (RFC 6962 DOM accessibility-tree snapshot pinning, zero-opacity/pointer-events-none/opaque-occluder/Punycode/cross-origin clickjacking blocker, cross-element & 3-field multimodal screen/OCR/audio-caption secret/injection scanner & mutating-action lockdown), CryptographicAgenticCommerceGuard (Principal-Executor + Buyer-Seller SoD mandates, zero-float basis-point slippage & liability ceilings, RFC 6962 Section 2.1 deliverable Merkle opening DvP atomic settlement & clawback), ZeroFloatCyberPhysicalSimplexGuard (100% zero-float Lui-Sha Simplex baseline controller + discrete-time Ames Control Barrier Function forward invariance & dead-man sensor freshness), Exhaustive BFS Finite-State Protocol Model Checker (1,048 states, 4,635 transitions, 0 counterexamples + 5/5 bug injections), Python 3.12 AST Security Mutation-Kill Gate (14/14 killed = 10,000 bps), CryptographicCodePatchConfinementGuard, ZeroFloatTrajectoryGoalDriftSentinel, CryptographicKvCacheIsolationGuard, CryptographicDatasetLineageGuard, ByzantineAntiSybilDiversityGuard, ConstitutionalComplianceAttester, CryptographicModelRoutingGuard, CryptographicErasureLifecycleGuard, ZeroFloatTokenVelocityGovernor, CryptographicPromptBoundaryGuard, VerifiableWorkReceiptVerifier, CrossRegionDisasterRecoveryGuard, CryptographicEnclaveAttestationVerifier, ByzantineCausalOrderingGuard, CryptographicProvenanceWatermarkGuard, CryptographicIntentOriginGuard, IdempotentSideEffectOutbox, ZeroFloatPrivacyBudgetAccountant, CryptographicCitationLineageVerifier, CryptographicDeadManWatchdog, VerifiableSchemaEvolutionRegistry, ToolSupplyChainAttestationRegistry, VerifiableStateSnapshotEngine, AdaptiveConcurrencyAdmissionGuard, DynamicIfcFlowGuard, CommitRevealAntiCollusionCoordinator, ByzantineFairSwarmScheduler, TemporalSequenceMonitor, ThresholdCustodyCeremonyBroker, HermeticSubprocessSandbox & sandbox_worker_main, FencingTokenLeaseCoordinator & FencedResourceStateStore, ByzantineSemanticQuorumVerifier, HashBasedPostQuantumAnchor, ConfidentialContextBroker, VerifiableSpeculativeDagEngine, VerifiableMerkleTransparencyLog & SplitViewWitnessGossip, SovereignMcpJsonRpcAdapter & SovereignHttpWebhookGuard, DurableAppendOnlyAuditSink, vsk_cli & pep517_backend, SovereignSwarmOrchestrator (44-engine secret sync), LiveShadowInvariantVerifier, FederatedSwarmTrustBroker, RuntimeCanaryDriftSentinel, CounterexampleImmunitySynthesizer, HumanEscalationGate, HermeticReleaseBundleAttester, scaffold_verifiable_project, VerifiableReferenceSwarmApp, ZeroTrustEgressBroker, DeterministicForensicReplayer, ZeroTrustExecutionGateway, AttenuatedDelegationAuthority, AgentIdentityBroker, VerificationQuorumGate, ZeroTrustMemoryGuard, WalletShield, PolicyEngine, UntrustedOutputFirewall, CryptoAgileKeyRing, GovernanceProvenanceVerifier, TamperEvidentAuditLog & CanaryTripwireRegistry, SelfHealingCoordinator, OfflineIncidentTriager, ChaosCampaignRunner, Proof Cockpit exporter, and 25 deterministic CI gates.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/adaptive_concurrency_guard.py",
       "src/guards/agentic_goal_drift_sentinel.py",
+      "src/guards/cyber_physical_simplex_guard.py",
       "src/guards/token_velocity_backpressure_guard.py",
       "src/guards/wallet_shield.py",
       "src/runtime/anti_sybil_diversity_guard.py",
@@ -26,6 +27,7 @@
       "src/runtime/verifiable_dag_engine.py",
       "src/runtime/verifiable_schema_registry.py",
       "src/security/agent_identity.py",
+      "src/security/agentic_commerce_escrow_guard.py",
       "src/security/autonomous_code_patch_guard.py",
       "src/security/commit_reveal_ceremony.py",
       "src/security/confidential_context_broker.py",
@@ -38,6 +40,7 @@
       "src/security/kv_cache_isolation_guard.py",
       "src/security/memory_guard.py",
       "src/security/model_routing_attestation_guard.py",
+      "src/security/multimodal_computer_use_guard.py",
       "src/security/policy.py",
       "src/security/pqc_hash_anchor.py",
       "src/security/prompt_boundary_guard.py",
@@ -66,6 +69,8 @@
       "src/resilience/offline_triage.py",
       "src/resilience/verifiable_state_recovery.py",
       "src/resilience/chaos_fuzzer.py",
+      "scripts/formal_model_checker.py",
+      "scripts/mutation_kill_gate.py",
       "scripts/pep517_backend.py",
       "scripts/policy_gate.py",
       "scripts/proof_bundle_gate.py",
@@ -88,6 +93,7 @@
       "scripts/run_north_star_v12_demo.py",
       "scripts/run_north_star_v13_demo.py",
       "scripts/run_north_star_v14_demo.py",
+      "scripts/run_north_star_v15_demo.py",
       "scripts/scaffold_verifiable_project.py",
       "scripts/vsk_cli.py"
     ]
@@ -429,6 +435,28 @@
         "tests/test_phase23_invariants.py::TestKvCacheSideChannelIsolationInvariants.test_hkdf_kvblk1_domain_separation_kvrec1_vram_receipt_live_gdpr_erasure_and_token_revocation_shredding",
         "tests/test_phase23_invariants.py::TestKvCacheSideChannelIsolationInvariants.test_41_engine_runtime_secret_sync_zero_float_integer_clock_and_v14_demo_cli_gate",
         "tests/test_phase23_invariants.py::TestKvCacheSideChannelIsolationInvariants.test_verifier_keyring_graceful_verify_only_rotation_preserves_warm_kv_blocks_while_key_revocation_shreds"
+      ]
+    },
+    {
+      "id": "INV-COMPUTER-USE-DOM-29",
+      "statement": "CryptographicComputerUseDomGuard, SovereignSwarmOrchestrator, and VerifiableSpeculativeDagEngine enforce RFC 6962 accessibility-DOM Merkle commitments, ASCII non-Punycode allowed_origin_hosts across main frames and subframes, exact zero-float target opacity/contrast/dimension/viewport bounds, blocking of both opaque click-intercepting z-index occluders and visible pointer-events:none lure covers, cross-element sibling span + 3-field intra-element + cross-channel (DOM + OCR + ASR + typed_text) prompt-injection and 44-engine runtime secret scanning, TOCTOU DOM/viewport pins, Shamir-guarded surface policy ratchets, and single-use typed_text/action_kind/mutating-bound security:computer-use-dom-v1 proofs.",
+      "verified_by_tests": [
+        "tests/test_phase24_invariants.py::TestComputerUseDomInvariants.test_dom_visibility_exact_boundaries_shamir_ratchet_toctou_and_epoch_rotation"
+      ]
+    },
+    {
+      "id": "INV-AGENTIC-COMMERCE-DVP-30",
+      "statement": "CryptographicAgenticCommerceGuard enforces case-insensitive Principal-Executor, Principal-Seller, and Buyer-Seller Separation of Duties on procurement mandates, Shamir-guarded monotonic budget/slippage/liability/principal/buyer_org ratchets, URL/HTML-decoded punctuation-folded and alphanumeric-collapsed forbidden contract clause blocking, contract_terms_sha256-bound seller quote signatures, collision-free >58-char proposal_id challenge binding, RFC 6962 Section 2.1 non-power-of-two deliverable Merkle openings, principal-authorized expired/disputed escrow clawback refunds, and live-mandate/revocation-verified single-use security:agentic-commerce-dvp-v1 Delivery-versus-Payment proofs bound across all payout/SKU/seller arguments.",
+      "verified_by_tests": [
+        "tests/test_phase24_invariants.py::TestAgenticCommerceDvpInvariants.test_bilateral_sod_rfc6962_non_power_of_two_merkle_dvp_clawback_and_shamir_mandate_ratchet"
+      ]
+    },
+    {
+      "id": "INV-CYBER-PHYSICAL-SIMPLEX-MODELCHECK-31",
+      "statement": "ZeroFloatCyberPhysicalSimplexGuard, formal_model_checker, mutation_kill_gate, and run_north_star_v15_demo enforce 100% zero-float Lui-Sha Simplex baseline actuation clamping and discrete-time Ames Control Barrier Function forward invariance with fail-closed slew bounds on out-of-envelope excursions, dead-man sensor freshness in [0, max_sensor_staleness_ms], Shamir-guarded safe_fallback_milli and envelope bounds ratchets, strict non-bool integer setpoint binding and upfront multi-wave DAG argument preflight across SovereignSwarmOrchestrator and VerifiableSpeculativeDagEngine, pre-validated atomic 44-engine runtime secret synchronization, exhaustive BFS finite-state protocol model checking (0 counterexamples across 5 distributed protocols), and 10,000-bps (100.0%) Python 3.12 AST security mutation-kill verification.",
+      "verified_by_tests": [
+        "tests/test_phase24_invariants.py::TestCyberPhysicalSimplexAndModelCheckerInvariants.test_simplex_cbf_lattice_forward_invariance_sensor_freshness_and_shamir_fallback_ratchet",
+        "tests/test_phase24_invariants.py::TestCyberPhysicalSimplexAndModelCheckerInvariants.test_orchestrator_dag_44_engine_secret_sync_model_checker_mutation_gate_and_v15_ceremony"
       ]
     }
   ],
@@ -774,6 +802,17 @@
         "tests/test_phase23_redteam.py::TestPhase23KvCacheAndSanitizationRedTeam.test_phase23_41_engine_variation_selector_kv_split_secrets_worms_base64_and_8192_out_of_order_proof_watermark",
         "tests/test_phase23_redteam.py::TestPhase23KvCacheAndSanitizationRedTeam.test_redteam_blocks_kvrec1_vram_receipt_replay_stale_model_gen_dataset_kv_smuggling_and_consume_false_tenant_leak"
       ]
+    },
+    {
+      "attack_vector": "CSS pointer-events:none opaque visual lure covers & opaque z-index clickjack occluders, Punycode xn-- IDN homographs & unlisted cross-origin phishing subframes, cross-span sibling & 3-field intra-element & cross-channel (DOM+OCR+ASR+typed_text) secret/worm fragmentation, SCROLL_READ & typed_text splicing onto mutating browser tools, principal_subject/buyer_org_id mandate hijacking without Shamir, case-variant Principal-Executor & Principal-Seller SoD bypass, UNCAPPED__INDEMNITY/colon/camelCase/URL/HTML-encoded forbidden clause evasions, post-quote contract_terms_text swapping, post-lock mandate tightening & seller/token revocation bypass at DvP settlement, payout/SKU argument splicing, 59..64-char escrow_id truncation collisions, unscanned seller evidence_summary secret exfiltration, unrecoverable out-of-envelope Simplex slew jumps, future sensor timestamp freshness extension, unguarded safe_fallback_milli shifts, bool/float setpoint equality confusion, Wave-2 DAG static mismatch burning Wave-1 single-use proofs, 44-engine Variation-Selector/4-offset-Base64 secret leaks, 8192-entry out-of-order proof eviction replay, and mutation_kill_gate path-escape/symlink/.pyc timestamp collisions",
+      "mitigation": "RFC 6962 accessibility-DOM Merkle binding blocking both non-pointer-events-none overlapping occluders and opacity_bps>0 pointer-events:none visual lure covers + ASCII non-Punycode allowed_origin_hosts across main/subframes + cross-element/3-field-permutation/cross-channel scanner + live policy/mutating/typed_text_sha256 proof binding, contract_terms_sha256-bound seller quotes + URL/HTML-decoded punctuation-folded AND alphanumeric-collapsed clause matching + Shamir-bound principal_subject/buyer_org_id + case-insensitive 3-way SoD + collision-free _safe_proposal_id + live mandate/token/seller checks at DvP & proof consumption + full payout/SKU/seller argument binding, single-step slew-bounded compute_safe_baseline_step failing closed on unrecoverable excursions + [0, max_sensor_staleness_ms] sensor freshness + Shamir-bound safe_fallback_milli + strict non-bool int setpoint binding + upfront multi-wave DAG argument preflight, python3 -I -B symlink/path-checked AST mutation harness, and min-sequence _evicted_seq_watermark_by_tenant + pre-validated atomic 44-engine secret synchronization.",
+      "verified_by_tests": [
+        "tests/test_phase24_redteam.py::TestPhase24ComputerUseRedTeam.test_blocks_pointer_events_none_visual_lure_opaque_occluder_punycode_and_unlisted_subframes",
+        "tests/test_phase24_redteam.py::TestPhase24ComputerUseRedTeam.test_blocks_cross_span_3field_multimodal_secret_splits_and_scroll_read_typed_text_splicing",
+        "tests/test_phase24_redteam.py::TestPhase24AgenticCommerceRedTeam.test_blocks_principal_hijack_case_sod_clause_evasions_post_lock_mandate_tightening_and_payout_splicing",
+        "tests/test_phase24_redteam.py::TestPhase24SimplexDagAndSanitizationRedTeam.test_blocks_unrecoverable_simplex_excursion_bool_float_setpoints_and_wave2_dag_proof_burn",
+        "tests/test_phase24_redteam.py::TestPhase24SimplexDagAndSanitizationRedTeam.test_44_engine_variation_selector_base64_secrets_8192_watermark_and_mutation_gate_path_escape"
+      ]
     }
   ],
   "rollback_plan": {
@@ -782,6 +821,9 @@
       "shield.trip_kill_switch(None)",
       "authority.revoke_cascade(root_token_id)",
       "broker.rotate_epoch(invalidate_previous_epochs=True)",
+      "computer_use_guard.rotate_computer_use_epoch(invalidate_previous_epochs=True)",
+      "commerce_guard.rotate_commerce_epoch(invalidate_previous_epochs=True)",
+      "simplex_guard.rotate_simplex_epoch(invalidate_previous_epochs=True)",
       "code_patch_guard.rotate_patch_epoch(invalidate_previous_epochs=True)",
       "goal_drift_sentinel.rotate_trajectory_epoch(invalidate_previous_epochs=True)",
       "kv_cache_guard.rotate_kv_cache_epoch(invalidate_previous_epochs=True)",
