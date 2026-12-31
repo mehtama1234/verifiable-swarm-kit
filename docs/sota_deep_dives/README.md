@@ -1,27 +1,37 @@
-# Verifiable AI Swarms & Zero-Trust Agentic Systems — SOTA Research & Keynote Library (`6` Trends · `18` Deep Dives · `25` Keynote Decks · `336` Slides)
+# Verifiable AI Swarms & Zero-Trust Agentic Systems — SOTA Research, Keynotes, Live Simulator & Integration Library (`7` Trends · `21` Deep Dives · `30` Keynote Decks · `408` Slides)
 
-> **Plain-English Thesis:** Generative AI removed the barrier to *producing* complex software and firing autonomous API calls without supplying the engineering guarantees needed to *prove how systems fail*. Across authentication and code patching, cost and queue governance, prompt and shared GPU memory isolation, multi-agent distributed state and consensus, persistent-threat resilience, and provable deletion/privacy/post-quantum custody, probabilistic "ask another language model" filters degrade rapidly under adaptive multi-turn loops (`93%–97%` bypass rates, `30+` MCP CVEs in 60 days, CI supply-chain compromises, and cross-tenant GPU cache leaks).
+> **Plain-English Thesis:** Generative AI removed the barrier to *producing* complex software, clicking live browsers, signing cross-company purchases, and driving physical infrastructure without supplying the engineering guarantees needed to *prove how systems fail*. Across authentication and code patching, cost and queue governance, prompt and shared GPU memory isolation, multi-agent distributed state and consensus, persistent-threat resilience, provable deletion/privacy/post-quantum custody, and multimodal browser/commerce/cyber-physical actuation, probabilistic "ask another language model" filters degrade rapidly under adaptive multi-turn loops (`93%–97%` bypass rates, `30+` MCP CVEs in 60 days, CI supply-chain compromises, cross-tenant GPU cache leaks, and invisible DOM overlays).
 >
-> This library provides **18 plain-English, zero-cliché, zero-internal-jargon SOTA research writeups** paired **1-to-1 with 18 dedicated Subtrend Keynote Slide Decks**, **6 Per-Trend Keynote Slide Decks**, and **1 Flagship 24-Slide Master Platform & Ecosystem Keynote Deck** (`25` Zero-CDN HTML/SVG decks totaling **`336` visual slides**)—examining for every single subbullet: **(1) Exact Problem & 2025–2026 Incidents**, **(2) Why Naive Fixes Fail (4+ structural/math traps)**, **(3) 2024–2026 SOTA Research & Approaches Compared**, **(4) Startup-by-Startup Problem, Technical Approach & Unsolved Architectural Gap**, **(5) Real Exploits Caught by Our Red-Team Swarm**, **(6) Open Industry Frontiers**, **(7) What Our 41-Engine Production Platform Covers & Measured Results (with Honesty Boundaries)**, and **(8) One-Command Offline Disproof Tests**.
+> This library provides **21 plain-English, zero-cliché, zero-internal-jargon SOTA research writeups (`105,630+` words)** paired **1-to-1 with 21 dedicated Subtrend Keynote Slide Decks**, **7 Per-Trend Keynote Slide Decks**, **1 Production Platform & 70-Startup Reference Keynote**, **1 Main-Stage 100%-Illustrated Flagship Visionary Keynote** (`30` Zero-CDN HTML/SVG decks totaling **`408` visual slides**), **1 Interactive "Break-the-Swarm" Live Exploit vs. Proof-Kernel Simulator**, and **3 Day-1 Engineering & CISO 30-60-90 Rollout Playbooks**—examining for every single subbullet: **(1) Exact Problem & 2025–2026 Incidents**, **(2) Why Naive Fixes Fail (4+ structural/math traps)**, **(3) 2024–2026 SOTA Research & Approaches Compared**, **(4) Startup-by-Startup Problem, Technical Approach & Unsolved Architectural Gap**, **(5) Real Exploits Caught by Our Red-Team Swarm**, **(6) Open Industry Frontiers**, **(7) What Our 44-Engine Production Platform Covers & Measured Results (with Honesty Boundaries)**, and **(8) One-Command Offline Disproof Tests**.
 
 ---
 
-## Visual Keynote Slide Decks (`26` Self-Contained Coffee & Cream Zero-CDN HTML/SVG Decks · `354` Slides · `185` SVGs)
+## Interactive Live Simulator & Day-1 Production Playbooks
 
-### Main-Stage Visionary, Platform Reference & Per-Trend Keynote Decks (`138` Slides)
-- **★ Main-Stage Flagship Visionary Keynote (`18` 100%-Illustrated Visual Slides · `45` Custom SVGs & Vector Icons · Zero Internal Jargon):** [`../keynote_decks/flagship_visionary_keynote_verifiable_ai_swarms.html`](../keynote_decks/flagship_visionary_keynote_verifiable_ai_swarms.html)
-- **Interactive All-26-Decks Suite Hub (`354` Slides & `185` Inline SVGs in One Instant Deck-Switcher Page):** [`../keynote_decks/all_25_keynotes_interactive_hub.html`](../keynote_decks/all_25_keynotes_interactive_hub.html)
-- **Production Platform & 60-Startup Reference Keynote (`24` Slides — Full Production Platform Map + All 6 Trends + 60+ Startups & M&A):** [`../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html`](../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html)
+- **★ Interactive "Break-the-Swarm" Live Exploit vs. Proof-Kernel Simulator (`7` Playable World Attacks · `7` Toggleable Physical Gates · Live FIPS 180-4 SHA-256 Receipt Inspector · Zero-CDN HTML/SVG):** [`../simulator/break_the_swarm_live_simulator.html`](../simulator/break_the_swarm_live_simulator.html)
+- **Integration Playbooks Index:** [`../integration_playbooks/README.md`](../integration_playbooks/README.md)
+- **Day-1 Engineering Playbook — Drop-In MCP, HTTP Webhook, LangGraph & Multi-Agent SDK Wiring (Tested Python 3.12 Patterns):** [`../integration_playbooks/day1_mcp_langgraph_and_agent_sdk_wiring.md`](../integration_playbooks/day1_mcp_langgraph_and_agent_sdk_wiring.md)
+- **CISO & VP Engineering 30-60-90 Day Production Rollout Guide & 10-Question Vendor Scorecard:** [`../integration_playbooks/ciso_and_engineering_30_60_90_day_rollout.md`](../integration_playbooks/ciso_and_engineering_30_60_90_day_rollout.md)
+
+---
+
+## Visual Keynote Slide Decks (`30` Self-Contained Coffee & Cream Zero-CDN HTML/SVG Decks · `408` Slides · `210+` SVGs)
+
+### Main-Stage Visionary, Platform Reference & Per-Trend Keynote Decks (`156` Slides)
+- **★ Main-Stage Flagship Visionary Keynote (`20` 100%-Illustrated Visual Slides · `50+` Custom SVGs & Vector Icons · Zero Internal Jargon):** [`../keynote_decks/flagship_visionary_keynote_verifiable_ai_swarms.html`](../keynote_decks/flagship_visionary_keynote_verifiable_ai_swarms.html)
+- **Interactive All-30-Decks Suite Hub (`408` Slides & `210+` Inline SVGs in One Instant Deck-Switcher Page):** [`../keynote_decks/all_25_keynotes_interactive_hub.html`](../keynote_decks/all_25_keynotes_interactive_hub.html)
+- **Production Platform & 70-Startup Reference Keynote (`24` Slides — Full 44-Engine Production Platform Map + All 7 Trends + 70+ Startups & M&A):** [`../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html`](../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html)
 - **Trend 1 Deep Keynote (`16` Slides):** [`../keynote_decks/trend1_stopping_ai_written_security_flaws_deck.html`](../keynote_decks/trend1_stopping_ai_written_security_flaws_deck.html)
 - **Trend 2 Deep Keynote (`16` Slides):** [`../keynote_decks/trend2_wallet_attacks_and_runaway_loops_deck.html`](../keynote_decks/trend2_wallet_attacks_and_runaway_loops_deck.html)
 - **Trend 3 Deep Keynote (`16` Slides):** [`../keynote_decks/trend3_prompts_tools_models_and_gpu_memory_deck.html`](../keynote_decks/trend3_prompts_tools_models_and_gpu_memory_deck.html)
 - **Trend 4 Deep Keynote (`16` Slides):** [`../keynote_decks/trend4_multi_agent_coordination_without_cheating_deck.html`](../keynote_decks/trend4_multi_agent_coordination_without_cheating_deck.html)
 - **Trend 5 Deep Keynote (`16` Slides):** [`../keynote_decks/trend5_patient_attackers_and_safe_self_healing_deck.html`](../keynote_decks/trend5_patient_attackers_and_safe_self_healing_deck.html)
 - **Trend 6 Deep Keynote (`16` Slides):** [`../keynote_decks/trend6_proving_deletion_privacy_and_compliance_deck.html`](../keynote_decks/trend6_proving_deletion_privacy_and_compliance_deck.html)
+- **Trend 7 Deep Keynote (`16` Slides):** [`../keynote_decks/trend7_multimodal_browser_commerce_and_physical_safety_deck.html`](../keynote_decks/trend7_multimodal_browser_commerce_and_physical_safety_deck.html)
 
 ---
 
-## Complete 18-Subtrend SOTA Deep-Dive Briefs & Dedicated 12-Slide Subtrend Keynote Decks (`216` Subtrend Slides)
+## Complete 21-Subtrend SOTA Deep-Dive Briefs & Dedicated 12-Slide Subtrend Keynote Decks (`252` Subtrend Slides)
 
 ### Trend 1: Stopping AI Agents from Writing Their Own Security Rules & Backdoors
 - **`1.1`** **Why AI Must Never Invent Its Own Login, Encryption, or Permission Code**
@@ -88,3 +98,14 @@
 - **`6.3`** **Upgrading Encryption for the Post-Quantum Era & Splitting Emergency Keys**
   - Deep-Dive Brief: [`6_3_post_quantum_signatures_and_splitting_emergency_keys.md`](trend6_proving_deletion_privacy_and_compliance/6_3_post_quantum_signatures_and_splitting_emergency_keys.md)
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_6_3_post_quantum_signatures_and_splitting_emergency_keys_deck.html`](../keynote_decks/subtrends/subtrend_6_3_post_quantum_signatures_and_splitting_emergency_keys_deck.html)
+
+### Trend 7: Browser Computer-Use, Agent-to-Agent Commerce & Physical Safety Envelopes
+- **`7.1`** **Stopping Browser Clickjacking, Screen Overlays & Multimodal Audio/Image Hijacks**
+  - Deep-Dive Brief: [`7_1_stopping_browser_screen_and_multimodal_hijacks.md`](trend7_multimodal_browser_commerce_and_physical_safety/7_1_stopping_browser_screen_and_multimodal_hijacks.md)
+  - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_7_1_stopping_browser_screen_and_multimodal_hijacks_deck.html`](../keynote_decks/subtrends/subtrend_7_1_stopping_browser_screen_and_multimodal_hijacks_deck.html)
+- **`7.2`** **Verifiable Agent-to-Agent Cross-Company Commerce, Escrow & Liability**
+  - Deep-Dive Brief: [`7_2_verifiable_agent_to_agent_commerce_escrow_and_liability.md`](trend7_multimodal_browser_commerce_and_physical_safety/7_2_verifiable_agent_to_agent_commerce_escrow_and_liability.md)
+  - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_7_2_verifiable_agent_to_agent_commerce_escrow_and_liability_deck.html`](../keynote_decks/subtrends/subtrend_7_2_verifiable_agent_to_agent_commerce_escrow_and_liability_deck.html)
+- **`7.3`** **Cyber-Physical & Infrastructure Safety Envelopes — Simplex Fallbacks & Control Barrier Math**
+  - Deep-Dive Brief: [`7_3_cyber_physical_and_infrastructure_safety_envelopes.md`](trend7_multimodal_browser_commerce_and_physical_safety/7_3_cyber_physical_and_infrastructure_safety_envelopes.md)
+  - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_7_3_cyber_physical_and_infrastructure_safety_envelopes_deck.html`](../keynote_decks/subtrends/subtrend_7_3_cyber_physical_and_infrastructure_safety_envelopes_deck.html)

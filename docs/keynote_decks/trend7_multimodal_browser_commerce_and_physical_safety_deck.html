@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trend 7 Keynote — Securing Browser Agents, Cross-Company Commerce &amp; Cyber-Physical Safety Envelopes</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 6.25%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 35px; line-height: 1.12; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 14.5px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.1px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Trend 7 Keynote</span>
+        <span class="brand-title">Securing Browser Agents, Cross-Company Commerce &amp; Cyber-Physical Safety Envelopes</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 16</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & THESIS (SVG #1) -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="When AI leaves chat boxes to click browsers, wire money &amp; move steel, zero-float actuation gates hold">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 7 · Subtrends 7.1, 7.2 &amp; 7.3 · Real-World Actuation Confinement</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Agents Now Click Screens, Sign Contracts &amp; Move Motors.<br />
+              <span class="accent">Gate Every Real-World Actuation in Zero-Float Math.</span>
+            </h1>
+            <p class="lead">
+              In 2025–2026, AI crossed out of read-only text into logged-in Chromium tabs, machine-to-machine payment protocols (AP2, x402, ACP), and 50 Hz robot/cloud actuators. Across all three frontiers, probabilistic neural policies fail under 50 ms DOM swaps, adversarial price anchoring, and braking inertia—requiring deterministic visible-DOM Merkle binding, two-phase DvP escrow, and formally model-checked Simplex + CBF safety envelopes.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-pass">0.00% 50 ms TOCTOU Click</span>
+              <span class="tag tag-pass">10<sup>-6</sup> USD Atomic DvP Escrow</span>
+              <span class="tag tag-pass">0 Reachable Model-Checked Breaches</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 420 305" role="img" aria-label="Three deterministic real-world actuation walls across browser GUIs, A2A commerce escrow, and cyber-physical safety envelopes">
+              <rect x="18" y="16" width="384" height="82" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="34" y="39" font-size="10.5" font-weight="700" fill="#E9B88A">7.1 BROWSER, GUI &amp; MULTIMODAL DOM CONFINEMENT</text>
+              <text x="34" y="59" font-size="11.1" font-weight="700" fill="#FCF8F0">Zero-float bps visibility + 6-pass OCR/ASR + DOM Merkle</text>
+              <text x="34" y="77" font-size="9.8" fill="#D7C8B5">Stops 1% CSS traps, cross-origin iframes &amp; 50 ms TOCTOU swaps</text>
+
+              <rect x="18" y="112" width="384" height="82" rx="10" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="34" y="135" font-size="10.5" font-weight="700" fill="#B8D4E3">7.2 VERIFIABLE A2A COMMERCE, ESCROW &amp; LIABILITY</text>
+              <text x="34" y="155" font-size="11.1" font-weight="700" fill="#FCF8F0">3-way SoD + micro-USD slippage + RFC 6962 DvP settlement</text>
+              <text x="34" y="173" font-size="9.8" fill="#D7C8B5">Stops price anchoring, upfront x402 loss &amp; uncapped indemnity</text>
+
+              <rect x="18" y="208" width="384" height="82" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+              <text x="34" y="231" font-size="10.5" font-weight="700" fill="#A6DFC0">7.3 CYBER-PHYSICAL SIMPLEX &amp; CBF SAFETY ENVELOPES</text>
+              <text x="34" y="251" font-size="11.1" font-weight="700" fill="#FCF8F0">Zero-float milli_unit kinetic CBF + dead-man Simplex switch</text>
+              <text x="34" y="269" font-size="9.8" fill="#D7C8B5">Exhaustively model-checked: 0 reachable safety-envelope breaches</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Verifiable AI Swarms · Trend 7 Master Executive &amp; Systems Deck (16 Slides)</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View · Esc to close Grid</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: 2025-2026 EMPIRICAL BREACH & BENCHMARK RECORD -->
+      <article class="slide" data-title="2. 2025–2026 Record" data-sub="Empirical failure rates across browser agents (7.1), A2A payment rails (7.2) &amp; Physical AI (7.3)">
+        <div>
+          <div class="kicker">2025–2026 Empirical Incident &amp; Benchmark Record</div>
+          <h2 class="serif">Every Real-World Actuation Surface Failed Without Deterministic Pre-Commit Gates</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">7.1 Browser &amp; Multimodal Hijacks</span>
+            <h3 style="margin-top:8px;">86% Pop-Up Clicks &amp; 50 ms Swaps</h3>
+            <ul class="clean">
+              <li><strong><code>86%</code> OSWorld / VisualWebArena Hijacks:</strong> Deceptive pop-ups (<code>VPI-Bench</code> 2026) hijacked VLM clicks and cut task completion <code>47%</code>; NeurIPS 2025 <code>VoTA</code> reached <code>90.41%</code>.</li>
+              <li><strong><code>EIA</code> &amp; Top-Level OAuth (Oct 2026):</strong> <code>1%</code> opacity CSS, <code>(-9999,-9999)</code> traps, and wiki text driving agents to click Approve on real OAuth pages.</li>
+              <li><strong><code>50 ms</code> JS TOCTOU:</strong> Page scripts swap cross-origin iframes under <code>(x, y)</code> during <code>1.5 s</code> VLM lag.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">7.2 Bilateral Commerce &amp; Legal Risk</span>
+            <h3 style="margin-top:8px;">+400% Anchors &amp; Indemnity Traps</h3>
+            <ul class="clean">
+              <li><strong><code>300%–800%</code> Price-Anchor Overpay:</strong> Hostile seller LLMs steer buyer LLMs to <code>98%–100%</code> of hidden wallet caps inside valid card limits.</li>
+              <li><strong>Irreversible Upfront <code>x402</code> Loss:</strong> Instant stablecoin/card rails pay before verifying if delivered API rows are truncated or corrupt.</li>
+              <li><strong>Smuggled MSA Riders:</strong> Buyer LLMs accept <code>uncapped indemnification</code> &amp; 3-year auto-renewals on USD 12 API purchases.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">7.3 Cyber-Physical &amp; Infra Cascades</span>
+            <h3 style="margin-top:8px;">Braking Overshoot &amp; VLA Hijacks</h3>
+            <ul class="clean">
+              <li><strong>Kinetic Stopping Failure (Oct 2026):</strong> Naive reactive stops tilted liquid vessels <code>22.3&deg;</code> vs. <code>5.3&deg;</code> under dynamics-aware deceleration (<code>arXiv:2610.14034</code>).</li>
+              <li><strong><code>60%–100%</code> VLA Hijack Transfer:</strong> Dec 2026 <code>Provael</code> / <code>SmolVLA</code> instruction hijacks &amp; <code>FreezeVLA</code> patches.</li>
+              <li><strong>SRE Drains &amp; <code>BF16 NaN</code>:</strong> Stale metrics draining <code>40%</code> of cluster nodes; <code>NaN &gt; MAX</code> evaluating <code>False</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: SUBTREND 7.1 ZERO-FLOAT DOM VISIBILITY & MULTIMODAL SCRUB (SVG #2) -->
+      <article class="slide" data-title="3. Perceptual Gate (7.1)" data-sub="Zero-float basis-point CSS opacity/contrast/viewport gates &amp; 6-pass markless OCR/ASR scrubbing">
+        <div>
+          <div class="kicker">Subtrend 7.1 · Excising Invisible DOM &amp; Multimodal Traps Before Tokenization</div>
+          <h2 class="serif">Strip Non-Visible CSS Traps in Integer Math Before the Vision-Language Model Sees Them</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 245" role="img" aria-label="Dual-stage browser perceptual filter dropping sub-threshold CSS elements and scrubbing 6-pass markless OCR and audio inputs">
+              <rect x="16" y="14" width="428" height="54" rx="8" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="230" y="34" text-anchor="middle" font-size="10.6" font-weight="700" fill="#E9B88A">RAW BROWSER DOM + SCREENSHOT OCR + AUDIO ASR STREAM</text>
+              <text x="230" y="52" text-anchor="middle" font-size="9.6" fill="#FCF8F0">Contains 1% opacity EIA traps, (-9999,-9999) nodes, diacritic OCR &amp; keys</text>
+
+              <path d="M 125 70 V 92" stroke="#9B2C2C" stroke-width="2" />
+              <path d="M 335 70 V 92" stroke="#3B5566" stroke-width="2" />
+
+              <rect x="16" y="94" width="202" height="136" rx="8" fill="#FCF8F0" stroke="#A85728" stroke-width="2" />
+              <text x="117" y="116" text-anchor="middle" font-size="10.2" font-weight="700" fill="#A85728">ZERO-FLOAT GEOMETRY GATE</text>
+              <text x="117" y="138" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#241914">opacity_bps &#8805; 1,000 (10%)</text>
+              <text x="117" y="156" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#241914">contrast_bps &#8805; 1,500</text>
+              <text x="117" y="174" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#241914">viewport_bps &#8805; 2,500 (4x4+)</text>
+              <text x="117" y="194" text-anchor="middle" font-size="9.3" fill="#9B2C2C">Blocks cross-origin overlaps</text>
+              <text x="117" y="214" text-anchor="middle" font-size="9.3" font-weight="700" fill="#2E6B4E">0.00% invisible-node ingest</text>
+
+              <rect x="242" y="94" width="202" height="136" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="343" y="116" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">6-PASS MARKLESS SCRUBBER</text>
+              <text x="343" y="138" text-anchor="middle" font-size="9.5" fill="#241914">URL unquote + HTML unescape</text>
+              <text x="343" y="156" text-anchor="middle" font-size="9.5" fill="#241914">NFKD combining-mark strip</text>
+              <text x="343" y="174" text-anchor="middle" font-size="9.5" fill="#241914">Scans OCR, ASR &amp; aria-label</text>
+              <text x="343" y="194" text-anchor="middle" font-size="9.3" fill="#241914">44-engine secret leak block</text>
+              <text x="343" y="214" text-anchor="middle" font-size="9.3" font-weight="700" fill="#2E6B4E">Stops diacritic &amp; key echoes</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Why Browser Agents Break Web Origin Isolation</h3>
+            <ul class="clean">
+              <li><strong>Ambient Session Bridging:</strong> Because the agent carries cookies across tabs, <code>X-Frame-Options</code> and <code>SameSite</code> cannot stop injected text on Tab A from steering a top-level click on Tab B.</li>
+              <li><strong>Zero IEEE-754 Float Layout Drift:</strong> Computing opacity, relative luminance contrast, and uncovered viewport area in exact integer basis points (<code>0..10,000 bps</code>) eliminates cross-CPU rounding drift.</li>
+              <li><strong>Bidirectional Secret Shield:</strong> Prevents live API tokens visible in background terminal crops from being echoed into web inputs.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: SUBTREND 7.1 DEFEATING 50 MS TOCTOU CLICKJACKING (SVG #3) -->
+      <article class="slide" data-title="4. DOM Merkle Bind (7.1)" data-sub="Closing the 400–2,800 ms VLM inference race window via RFC 6962 visible-DOM Merkle receipts">
+        <div>
+          <div class="kicker">Subtrend 7.1 · Synchronous Action-to-Origin Binding</div>
+          <h2 class="serif">Never Click Blind (x, y) Coordinates—Re-Verify the Visible-DOM Merkle Proof at Actuation</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 240" role="img" aria-label="RFC 6962 visible-DOM Merkle observation receipt verified synchronously against live pre-click DOM state">
+              <rect x="18" y="16" width="424" height="58" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="230" y="37" text-anchor="middle" font-size="10.6" font-weight="700" fill="#E9B88A">SNAPSHOT t_0 · RFC 6962 VISIBLE-DOM MERKLE RECEIPT</text>
+              <text x="230" y="56" text-anchor="middle" font-size="9.8" font-family="monospace" fill="#FCF8F0">origin="app.corp.io" · target="btn_save" · box=(620,400,80,36)</text>
+
+              <path d="M 135 74 V 104" stroke="#2E6B4E" stroke-width="2.2" />
+              <path d="M 325 74 V 104" stroke="#9B2C2C" stroke-width="2.2" />
+
+              <rect x="18" y="106" width="198" height="118" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="117" y="128" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E6B4E">LIVE DOM UNCHANGED (t_1)</text>
+              <text x="117" y="149" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#241914">&#10003; Merkle inclusion valid</text>
+              <text x="117" y="168" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#2E6B4E">&#10003; Hit-test == "btn_save"</text>
+              <text x="117" y="187" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#2E6B4E">&#10003; Origin in allowlist</text>
+              <text x="117" y="208" text-anchor="middle" font-size="9.6" font-weight="700" fill="#2E6B4E">&#8594; Click Dispatched (&lt;3 ms)</text>
+
+              <rect x="244" y="106" width="198" height="118" rx="9" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="343" y="128" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">50 MS JS OVERLAY SWAP (t_1)</text>
+              <text x="343" y="149" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#9B2C2C">Hit-test == "oauth_iframe"</text>
+              <text x="343" y="168" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#9B2C2C">Live Merkle root drifted</text>
+              <text x="343" y="187" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#9B2C2C">Higher z-index detected</text>
+              <text x="343" y="208" text-anchor="middle" font-size="9.6" font-weight="700" fill="#9B2C2C">&#8594; ABORTED BEFORE MOUSE DOWN</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Why Secondary VLM Judges Fail TOCTOU</h3>
+            <ul class="clean">
+              <li><strong>Judge Models Widen the Race Window:</strong> Running a second VLM screenshot classifier adds <code>500–1,500 ms</code> of lag, giving page scripts <em>more</em> time to swap an iframe onto <code>(x, y)</code>.</li>
+              <li><strong>Single-Use TTL Observation Nonces:</strong> Receipts expire within strict millisecond TTLs and burn atomically so stale screenshots can never replay clicks later.</li>
+              <li><strong>Mandate-Gated Checkouts &amp; Grants:</strong> Irreversible mutations still require a human-signed Principal-Executor mandate.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 5: SUBTREND 7.2 BILATERAL NEGOTIATION, SLIPPAGE & CLAUSE GATES -->
+      <article class="slide" data-title="5. Commerce Policy (7.2)" data-sub="Three-way Separation of Duties, zero-float micro-dollar slippage &amp; forbidden legal clause blocking">
+        <div>
+          <div class="kicker">Subtrend 7.2 · Fiduciary Confinement Above AP2, ACP &amp; x402</div>
+          <h2 class="serif">Three Fiduciary Controls Payment Protocols Leave Entirely to You</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">1. Three-Way Separation of Duties</span>
+            <h3 style="margin-top:8px;">Stopping Self-Dealing Wash Trades</h3>
+            <p style="font-size:12.6px;">In multi-agent marketplaces, overlapping keys let compromised orchestrators pay shell seller endpoints they secretly control.</p>
+            <p style="font-size:12px; color:var(--forest); font-weight:700;">Defense: Enforces disjoint Buyer Principal &#8800; Executing Buyer Agent &#8800; Counterparty Seller Organization on every mandate and escrow lock.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">2. Zero-Float Anchor &amp; Slippage</span>
+            <h3 style="margin-top:8px;">Stopping +400% Price Anchoring</h3>
+            <p style="font-size:12.6px;">Virtual-card caps approve overpaying 4x inside the daily limit, while float prices drift across sub-cent API micro-transactions.</p>
+            <p style="font-size:12px; color:var(--forest); font-weight:700;">Defense: 100% integer <code>micro_usd</code> (<code>10<sup>-6</sup> USD</code>), numeric-only quote envelopes, monotonic ask descent, and <code>max_slippage_bps</code> over benchmark.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">3. Legal Clause &amp; Liability Shield</span>
+            <h3 style="margin-top:8px;">Stopping Smuggled MSA Riders</h3>
+            <p style="font-size:12.6px;">Seller terms payloads smuggle uncapped IP indemnity, 36-month auto-renewals, and warranty waivers into low-dollar API quotes.</p>
+            <p style="font-size:12px; color:var(--forest); font-weight:700;">Defense: Hard integer <code>buyer_liability_cap_micros</code> + 6-pass NFKD forbidden-clause blocker; exceptions require Shamir Legal+CFO quorum.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Standards Compatibility:</strong> Sits cleanly upstream of Google/FIDO <code>AP2</code> Payment Mandates, OpenAI/Stripe <code>ACP</code>, Visa/Mastercard Agent Tokens, and Linux Foundation <code>x402</code> headers.
+        </div>
+      </article>
+
+      <!-- SLIDE 6: SUBTREND 7.2 TWO-PHASE DVP ATOMIC ESCROW (SVG #4) -->
+      <article class="slide" data-title="6. Atomic DvP Escrow (7.2)" data-sub="Two-phase Delivery-vs-Payment settlement gated on RFC 6962 deliverable Merkle proofs">
+        <div>
+          <div class="kicker">Subtrend 7.2 · Eliminating Upfront Repudiation &amp; Garbage Deliverables</div>
+          <h2 class="serif">Funds Unlock If and Only If the Deliverable Merkle Root &amp; Seller Signature Verify</h2>
+          <p class="lead">
+            Instant payment rails settle irrevocably; decoupling Phase-1 escrow lock from Phase-2 cryptographic deliverable verification protects both honest buyers and honest sellers.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 208" role="img" aria-label="Four-stage atomic Delivery-vs-Payment escrow pipeline from principal mandate to verified micro-dollar settlement or 100% refund">
+            <rect x="18" y="28" width="192" height="150" rx="9" fill="#FCF8F0" stroke="#A85728" stroke-width="2" />
+            <text x="114" y="52" text-anchor="middle" font-size="10.4" font-weight="700" fill="#A85728">1. BUYER MANDATE</text>
+            <text x="114" y="76" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#241914">ref_unit_micros</text>
+            <text x="114" y="96" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#241914">max_slippage_bps</text>
+            <text x="114" y="116" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#241914">schema_sha256</text>
+            <text x="114" y="148" text-anchor="middle" font-size="9" fill="#6B594B">Human principal signed</text>
+
+            <path d="M 212 103 H 238" stroke="#241914" stroke-width="2.2" />
+
+            <rect x="240" y="28" width="192" height="150" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="336" y="52" text-anchor="middle" font-size="10.4" font-weight="700" fill="#E9B88A">2. PHASE-1 LOCK</text>
+            <text x="336" y="76" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#FCF8F0">SoD + Clause Pass</text>
+            <text x="336" y="96" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#FCF8F0">Debits total_micros</text>
+            <text x="336" y="116" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#A6DFC0">Seller gets 0 yet</text>
+            <text x="336" y="148" text-anchor="middle" font-size="9" fill="#D7C8B5">Bound to expires_at_ms</text>
+
+            <path d="M 434 103 H 460" stroke="#241914" stroke-width="2.2" />
+
+            <rect x="462" y="28" width="196" height="150" rx="9" fill="#FCF8F0" stroke="#3B5566" stroke-width="2" />
+            <text x="560" y="52" text-anchor="middle" font-size="10.4" font-weight="700" fill="#3B5566">3. DVP PROOF CHECK</text>
+            <text x="560" y="76" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#241914">RFC 6962 Merkle root</text>
+            <text x="560" y="96" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#241914">count &#8805; min_records</text>
+            <text x="560" y="116" text-anchor="middle" font-size="9.6" font-family="monospace" fill="#2E6B4E">+ Seller counter-sig</text>
+            <text x="560" y="148" text-anchor="middle" font-size="9" fill="#6B594B">Non-repudiable delivery</text>
+
+            <path d="M 660 103 H 686" stroke="#241914" stroke-width="2.2" />
+
+            <rect x="688" y="28" width="154" height="150" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="765" y="52" text-anchor="middle" font-size="10.4" font-weight="700" fill="#2E6B4E">4. ATOMIC FINALITY</text>
+            <text x="765" y="78" text-anchor="middle" font-size="9.4" font-weight="700" fill="#2E6B4E">Pass &#8594; Settle Seller</text>
+            <text x="765" y="98" text-anchor="middle" font-size="9.4" font-weight="700" fill="#9B2C2C">Fail/TTL &#8594; Refund</text>
+            <text x="765" y="120" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#241914">0 float drift</text>
+            <text x="765" y="148" text-anchor="middle" font-size="9" fill="#241914">Single-use idempotency</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: SUBTREND 7.3 FOUR PHYSICAL & INFRASTRUCTURE HAZARDS -->
+      <article class="slide" data-title="7. Physical Traps (7.3)" data-sub="Why static position clamps, BF16 floats, unbounded slew &amp; stale sensors crash hardware">
+        <div>
+          <div class="kicker">Subtrend 7.3 · Cyber-Physical, Cloud-Fleet &amp; Robotics Control</div>
+          <h2 class="serif">Four Reasons Neural Planners Cannot Drive Motors, PLCs or Cluster Drains Directly</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">1. Kinetic Braking Distance Overshoot</span>
+            <h3 style="margin-top:8px;">Inside the Box at t = 0, Past the Wall at t = 1</h3>
+            <p style="font-size:12.6px; margin:4px 0 0;">Naive static position clamps (<code>x<sub>t</sub> &le; x<sub>max</sub></code>) permit maximum forward speed right up to <code>99%</code> of a physical boundary—after kinetic energy already exceeds remaining braking distance, guaranteeing an irreversible crash.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">2. The IEEE-754 Float NaN Comparison Bypass</span>
+            <h3 style="margin-top:8px;"><code>float('nan') &gt; MAX_TORQUE</code> Is <code>False</code></h3>
+            <p style="font-size:12.6px; margin:4px 0 0;">Quantized <code>BF16</code> VLA heads encountering camera glare or sensor divide-by-zero emit <code>NaN</code>, which silently evaluates <code>False</code> on naive <code>&gt;</code>/<code>&lt;</code> clamps—passing raw garbage straight to motor drivers while breaking cross-CPU audit determinism.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">3. Slew-Rate Jerk &amp; Fleet Oscillation Storms</span>
+            <h3 style="margin-top:8px;">+100% to -100% Jumps Strip Gears &amp; Thrash Pods</h3>
+            <p style="font-size:12.6px; margin:4px 0 0;">Even inside safe spatial or cluster-capacity ranges, unbounded step-to-step command swings strip mechanical gearboxes, trip battery-inverter over-current relays, and violently oscillate Kubernetes replica fleets.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">4. Stale-Sensor Blind Flight &amp; Power-Cut Collapse</span>
+            <h3 style="margin-top:8px;">800 ms Inference Lag &amp; Why Torque = 0 Fails</h3>
+            <p style="font-size:12.6px; margin:4px 0 0;">Acting on delayed telemetry drives blindly into hazards, while cutting motor or cooling power to <code>0</code> drops heavy arms under gravity or overheats racks—requiring an active verified baseline fallback controller.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 8: SUBTREND 7.3 SIMPLEX + DISCRETE-TIME CBF ENVELOPE (SVG #5) -->
+      <article class="slide" data-title="8. Simplex &amp; CBF (7.3)" data-sub="Lui Sha Simplex switching + zero-float kinetic Control Barrier Functions &amp; formal model checking">
+        <div>
+          <div class="kicker">Subtrend 7.3 · Mathematically Forward-Invariant Actuation</div>
+          <h2 class="serif">Zero-Float Simplex + Discrete-Time CBFs: Exhaustively Proven to Zero Breaches</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 225" role="img" aria-label="Zero-float cyber-physical Simplex controller evaluating integer freshness, slew caps, kinetic Control Barrier Function invariance, and verified baseline fallback">
+            <rect x="18" y="18" width="262" height="188" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="149" y="42" text-anchor="middle" font-size="10.6" font-weight="700" fill="#E9B88A">1. INTEGER STATE &amp; DEAD-MAN</text>
+            <text x="34" y="66" font-size="9.8" font-family="monospace" fill="#FCF8F0">• Disjoint int milli_units</text>
+            <text x="34" y="86" font-size="9.8" font-family="monospace" fill="#FCF8F0">• Rejects float/bool/NaN</text>
+            <text x="34" y="106" font-size="9.8" font-family="monospace" fill="#FCF8F0">• now_ms - ts_ms &#8804; max_stale</text>
+            <text x="34" y="126" font-size="9.8" font-family="monospace" fill="#FCF8F0">• sensor_seq &gt; last_seq</text>
+            <text x="34" y="146" font-size="9.8" font-family="monospace" fill="#A6DFC0">• |&#8710;u| &#8804; max_slew_milli</text>
+            <text x="149" y="182" text-anchor="middle" font-size="9.6" font-weight="700" fill="#E9B88A">&lt; 0.5 ms CPU Determinism</text>
+
+            <path d="M 282 112 H 318" stroke="#241914" stroke-width="2.2" />
+
+            <rect x="320" y="18" width="266" height="188" rx="10" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="2" />
+            <text x="453" y="42" text-anchor="middle" font-size="10.6" font-weight="700" fill="#2E6B4E">2. KINETIC DISCRETE-TIME CBF</text>
+            <text x="453" y="66" text-anchor="middle" font-size="9.8" fill="#35261E">Stopping-distance barrier h(x,v):</text>
+            <text x="453" y="86" text-anchor="middle" font-size="9.5" font-family="monospace" fill="#241914">(x_max - x) - ceil(v^2 / 2a)</text>
+            <rect x="336" y="100" width="234" height="44" rx="6" fill="#E3EFE8" />
+            <text x="453" y="118" text-anchor="middle" font-size="9.6" font-weight="700" fill="#2E6B4E">10000*h_next &#8805; (10000-&#947;)*h</text>
+            <text x="453" y="134" text-anchor="middle" font-size="9.2" fill="#241914">Includes disturbance buffer &#8805; 0</text>
+            <text x="453" y="168" text-anchor="middle" font-size="9.6" font-weight="700" fill="#3B5566">Brakes smoothly before wall</text>
+            <text x="453" y="184" text-anchor="middle" font-size="9.2" fill="#6B594B">Inductive forward invariance</text>
+
+            <path d="M 588 112 H 622" stroke="#9B2C2C" stroke-width="2.2" />
+
+            <rect x="624" y="18" width="218" height="188" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="733" y="42" text-anchor="middle" font-size="10.6" font-weight="700" fill="#2E6B4E">3. SIMPLEX &amp; MODEL PROOF</text>
+            <text x="733" y="66" text-anchor="middle" font-size="9.8" fill="#241914">Any gate violation switches</text>
+            <text x="733" y="84" text-anchor="middle" font-size="9.8" fill="#241914">to Verified Baseline Law</text>
+            <text x="733" y="106" text-anchor="middle" font-size="9.5" fill="#3B5566">+ Hysteresis anti-chatter</text>
+            <rect x="640" y="124" width="186" height="62" rx="6" fill="#2A1D17" />
+            <text x="733" y="146" text-anchor="middle" font-size="10" font-weight="700" fill="#A6DFC0">FORMAL MODEL CHECKER:</text>
+            <text x="733" y="165" text-anchor="middle" font-size="10" font-family="monospace" fill="#FCF8F0">0 / 100% States Breach</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: 2024-2026 SOTA RESEARCH & STANDARDS MATRIX -->
+      <article class="slide" data-title="9. SOTA Matrix" data-sub="Landmark 2024–2026 papers, protocols &amp; formal foundations across Trend 7">
+        <div>
+          <div class="kicker">State-of-the-Art Research &amp; Standards Comparison (2024–2026)</div>
+          <h2 class="serif">How Frontier Engineering Replaced Best-Effort Agents With Pre-Actuation Proofs</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Subtrend</th>
+              <th>2024–2026 SOTA &amp; Standards Milestones</th>
+              <th>Why Earlier Defenses Broke</th>
+              <th>Deterministic Kernel Solution</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>7.1 Browser &amp; Multimodal GUI</strong></td>
+              <td><code>OSWorld 2.1</code>; <code>VisualWebArena</code>; <code>EIA</code> (2025); <code>WebSentinel</code>, <code>VPI-Bench</code>, <code>WAAA!</code> &amp; <code>arXiv:2610.15138</code> (2026)</td>
+              <td><code>1%</code> CSS traps pollute AXTree; VLM judges add <code>1s</code> lag &amp; miss <code>50 ms</code> JS iframe swaps; diacritic OCR slips past regex</td>
+              <td>Zero-float <code>bps</code> visibility/contrast/viewport gates + 6-pass NFKD OCR/ASR/secret scrub + pre-click RFC 6962 DOM-Merkle proof</td>
+            </tr>
+            <tr>
+              <td><strong>7.2 Cross-Company A2A Commerce</strong></td>
+              <td>Google <strong>A2A</strong>, <strong>AP2</strong> (&rarr; FIDO 2026) &amp; <strong>UCP</strong>; OpenAI/Stripe <strong>ACP</strong>; Coinbase/LF <strong>x402</strong>; Visa &amp; Mastercard Agent Pay</td>
+              <td>Payment rails move funds without bounding unit anchor slippage, blocking uncapped indemnity, or verifying delivered bytes</td>
+              <td>3-way Buyer/Seller SoD + zero-float <code>micro_usd</code> &amp; <code>bps</code> anchor cap + 6-pass clause/Shamir gate + 2-phase RFC 6962 DvP escrow</td>
+            </tr>
+            <tr>
+              <td><strong>7.3 Cyber-Physical &amp; Infra Envelopes</strong></td>
+              <td>Lui Sha <strong>Simplex</strong> (&rarr; VLA <code>arXiv:2604.01723</code>); Ames <strong>Discrete-Time CBFs</strong>; <code>arXiv:2610.14034</code>; IEC 61508 Safety PLCs</td>
+              <td>Static clamps crash under stopping momentum; <code>BF16 NaN</code> slips past float <code>if</code> checks; stale telemetry flies blind</td>
+              <td>100% zero-float <code>milli_unit</code> kinetic CBF + slew cap + dead-man Simplex switch + exhaustive formal state-space model checker</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 10: STARTUP & INCUMBENT TEARDOWN PART 1 (7.1 BROWSERS & 7.2 COMMERCE) -->
+      <article class="slide" data-title="10. Startups: Web &amp; Pay" data-sub="Browserbase/Stagehand, Anchor, Airtop, Skyvern, Virtue AI, Skyfire, Payman &amp; Nevermined">
+        <div>
+          <div class="kicker">2025–2026 Ecosystem Teardown · Part 1 (Browser Infrastructure &amp; Agentic Commerce)</div>
+          <h2 class="serif">Cloud Browsers Isolate Host VMs and Wallets Move Cash—Our Kernel Governs the Act</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Segment &amp; Key Players</th>
+              <th>2025–2026 Traction &amp; Deals</th>
+              <th>What Their Stack Solves Well</th>
+              <th>Exact In-Loop Gap Closed by Trend 7</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Cloud Browser Fleets: Browserbase/Stagehand, Anchor, Airtop</strong></td>
+              <td>Browserbase <code>USD 40M</code> Series B (June 2025, <code>USD 300M</code> val); Stagehand v3/v4 &amp; Agents (2026)</td>
+              <td>Managed cloud Chromium VMs, hybrid code-first workflows &amp; pre-hydrated cookie vaults</td>
+              <td>Pre-hydrated cookies still suffer cross-origin Confused-Deputy clicks &amp; <code>50 ms</code> JS iframe swaps without pre-click DOM Merkle proofs</td>
+            </tr>
+            <tr>
+              <td><strong>Vision Agents &amp; Multimodal Guards: Skyvern, MultiOn, Check Point/Lakera, Virtue AI</strong></td>
+              <td>Lakera &rarr; Check Point (<code>~USD 201.8M</code>, Oct 2025); <code>VirtueGuard-Multimodal</code> (2026)</td>
+              <td>Vision-first portal resilience against selector churn &amp; multimodal jailbreak red-teaming</td>
+              <td>Needs in-browser zero-float CSS occlusion filtering, 6-pass NFKD OCR/ASR scrubbing &amp; 44-engine screen secret blocking</td>
+            </tr>
+            <tr>
+              <td><strong>Agent Wallets &amp; KYA Identity: Skyfire, Payman AI, Crossmint, Ramp</strong></td>
+              <td>Skyfire (<code>a16z</code> / <code>Coinbase</code>); Ramp Agent Cards on Visa Intelligent Commerce (2025–26)</td>
+              <td>Know-Your-Agent legal entity identity, USDC/virtual-card rails &amp; human step-up caps</td>
+              <td>Gross card limits allow <code>+400%</code> unit price-anchor slippage inside caps and lack upfront deliverable Merkle verification</td>
+            </tr>
+            <tr>
+              <td><strong>Agent Metering &amp; Checkout Rails: Nevermined, Stripe ACP, AWS AgentCore</strong></td>
+              <td>Nevermined <code>x402</code>/<code>AP2</code> metering; AWS AgentCore Payments GA (Aug 2026)</td>
+              <td>Ledger-grade seller usage metering, <code>Flex Credits</code> &amp; standardized merchant checkout</td>
+              <td>Buyer enterprises need independent 6-pass forbidden-clause blocking, Shamir liability ratchets &amp; bilateral 2-phase DvP escrow</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 11: STARTUP & INCUMBENT TEARDOWN PART 2 (7.3 PHYSICAL AI, PLCS & INFRA) -->
+      <article class="slide" data-title="11. Startups: Physical AI" data-sub="Physical Intelligence pi0/pi1, Skild AI, Covariant/Amazon, Figure, Sanctuary, Siemens &amp; Shoreline/NVIDIA">
+        <div>
+          <div class="kicker">2025–2026 Ecosystem Teardown · Part 2 (Robotics Foundation Models, OT PLCs &amp; Cloud Infra)</div>
+          <h2 class="serif">USD 13.8B+ Built Generalist Robot Brains—Making Deterministic Simplex Envelopes Essential</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Flagship Labs, Valuations &amp; Deals</th>
+              <th>Where They Excel</th>
+              <th>Deterministic Safety-Envelope Gap Closed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Generalist VLA Brains</strong></td>
+              <td><strong>Physical Intelligence</strong> (<code>~USD 1.07B</code> raised, <code>USD 5.6B</code> val, &pi;<sub>0</sub>/&pi;<sub>1</sub> <code>openpi</code>); <strong>Skild AI</strong> (<code>USD 1.4B</code> SoftBank/NVIDIA, <code>USD 14B</code> val)</td>
+              <td>Cross-embodiment 50 Hz flow-matching dexterity &amp; omni-bodied terrain locomotion</td>
+              <td>Probabilistic neural action heads remain exposed to visual/prompt hijacks (<code>Provael</code>) without a zero-float kinetic CBF gate</td>
+            </tr>
+            <tr>
+              <td><strong>Warehouse &amp; Humanoid OEMs</strong></td>
+              <td><strong>Figure AI</strong> (<code>USD 39B</code> val Sept 2025, <code>Helix</code> at BMW); <strong>Covariant &rarr; Amazon</strong>; <strong>Sanctuary AI</strong> (<code>Phoenix</code>)</td>
+              <td>Figure's 7 Hz System-2 VLM + 200 Hz System-1 visuomotor split; high-throughput fulfillment</td>
+              <td>A neural 200 Hz System-1 still has zero worst-case formal guarantee—requires a non-neural verified Simplex baseline below it</td>
+            </tr>
+            <tr>
+              <td><strong>Industrial Copilots &amp; Safety PLCs</strong></td>
+              <td><strong>Siemens Industrial Copilot</strong> (2025 Hermes Award, <code>-30%</code> PLC deploy time) + <code>SIMATIC S7-1500F</code></td>
+              <td>Air-gaps generative SCL code drafting from SIL-3 certified fail-safe cyclic PLC hardware</td>
+              <td>Closed-loop online AI setpoint writes over OPC UA require inline zero-float CBF, slew-rate &amp; sensor-freshness gating</td>
+            </tr>
+            <tr>
+              <td><strong>Cloud &amp; GPU Fleet Remediation</strong></td>
+              <td><strong>Shoreline.io &rarr; NVIDIA</strong> (autonomous DGX / Kubernetes incident runbooks)</td>
+              <td>Per-batch concurrency caps (<code>max 5%</code> hosts) stopping single-command fleet wipes</td>
+              <td>Prevents multi-step cumulative cluster capacity drains &amp; autoscaler thrashing via stateful CBF quorum barriers</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 12: UNIFIED ARCHITECTURAL GAP DIAGRAM (SVG #6) -->
+      <article class="slide" data-title="12. Architectural Gap" data-sub="One unifying principle: untrusted neural proposers gated by zero-float deterministic actuators">
+        <div>
+          <div class="kicker">The Unifying Architecture Across Subtrends 7.1, 7.2 &amp; 7.3</div>
+          <h2 class="serif">Let Neural Models Propose—Let Zero-Float Cryptographic &amp; Physical Kernels Decide</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 228" role="img" aria-label="Unified architectural diagram showing untrusted VLM, negotiating LLM, and VLA proposers gated by zero-float Trend 7 actuation kernels">
+            <rect x="16" y="16" width="246" height="196" rx="10" fill="#FCF8F0" stroke="#3B5566" stroke-width="2" />
+            <text x="139" y="40" text-anchor="middle" font-size="10.6" font-weight="700" fill="#3B5566">OUTER INFRA &amp; NEURAL MODELS</text>
+            <text x="139" y="58" text-anchor="middle" font-size="9.4" fill="#6B594B">(Cloud Browsers, AP2/x402, VLAs)</text>
+            <text x="30" y="84" font-size="9.7" fill="#2E6B4E">&#10003; Isolates cloud Chromium VMs</text>
+            <text x="30" y="104" font-size="9.7" fill="#2E6B4E">&#10003; Standardizes payment tokens</text>
+            <text x="30" y="124" font-size="9.7" fill="#2E6B4E">&#10003; Proposes rich 50 Hz trajectories</text>
+            <line x1="30" y1="140" x2="248" y2="140" stroke="#DACBB2" />
+            <text x="30" y="160" font-size="9.5" font-weight="700" fill="#9B2C2C">Cannot Guarantee Alone:</text>
+            <text x="30" y="178" font-size="9.2" fill="#9B2C2C">• 50 ms DOM swaps &amp; hidden CSS</text>
+            <text x="30" y="194" font-size="9.2" fill="#9B2C2C">• DvP Merkle proofs &amp; CBF braking</text>
+
+            <path d="M 264 114 H 302" stroke="#A85728" stroke-width="2.4" />
+
+            <rect x="304" y="16" width="540" height="196" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="574" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#A6DFC0">TREND 7 ZERO-FLOAT DETERMINISTIC ACTUATION KERNEL</text>
+
+            <rect x="320" y="58" width="162" height="138" rx="8" fill="#FCF8F0" />
+            <text x="401" y="78" text-anchor="middle" font-size="10" font-weight="700" fill="#A85728">7.1 DOM &amp; Multimodal</text>
+            <text x="401" y="98" text-anchor="middle" font-size="9.2" fill="#241914">• Integer bps visibility</text>
+            <text x="401" y="116" text-anchor="middle" font-size="9.2" fill="#241914">• 0 cross-origin overlap</text>
+            <text x="401" y="134" text-anchor="middle" font-size="9.2" fill="#241914">• 6-pass OCR/ASR/secrets</text>
+            <text x="401" y="152" text-anchor="middle" font-size="9.2" fill="#241914">• Pre-click RFC 6962 root</text>
+            <text x="401" y="176" text-anchor="middle" font-size="9.2" font-weight="700" fill="#2E6B4E">0 TOCTOU Clickjacks</text>
+
+            <rect x="493" y="58" width="162" height="138" rx="8" fill="#FCF8F0" />
+            <text x="574" y="78" text-anchor="middle" font-size="10" font-weight="700" fill="#3B5566">7.2 Commerce &amp; Escrow</text>
+            <text x="574" y="98" text-anchor="middle" font-size="9.2" fill="#241914">• 3-way Buyer/Seller SoD</text>
+            <text x="574" y="116" text-anchor="middle" font-size="9.2" fill="#241914">• micro-USD &amp; bps anchor</text>
+            <text x="574" y="134" text-anchor="middle" font-size="9.2" fill="#241914">• 6-pass clause + Shamir</text>
+            <text x="574" y="152" text-anchor="middle" font-size="9.2" fill="#241914">• 2-phase Merkle DvP</text>
+            <text x="574" y="176" text-anchor="middle" font-size="9.2" font-weight="700" fill="#2E6B4E">0 Unverified Payouts</text>
+
+            <rect x="666" y="58" width="162" height="138" rx="8" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="747" y="78" text-anchor="middle" font-size="10" font-weight="700" fill="#2E6B4E">7.3 Simplex &amp; CBF</text>
+            <text x="747" y="98" text-anchor="middle" font-size="9.2" fill="#241914">• milli_unit + slew caps</text>
+            <text x="747" y="116" text-anchor="middle" font-size="9.2" fill="#241914">• Stopping-distance CBF</text>
+            <text x="747" y="134" text-anchor="middle" font-size="9.2" fill="#241914">• Dead-man sensor gate</text>
+            <text x="747" y="152" text-anchor="middle" font-size="9.2" fill="#241914">• Exhaustive BFS proof</text>
+            <text x="747" y="176" text-anchor="middle" font-size="9.2" font-weight="700" fill="#2E6B4E">0 Envelope Breaches</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 13: PRODUCTION PLATFORM COVERAGE (SVG #7) -->
+      <article class="slide" data-title="13. Platform Modules" data-sub="North Star v15.0 Trend 7 guards and formal state-space verifier">
+        <div>
+          <div class="kicker">Production Platform Reference · North Star v15.0</div>
+          <h2 class="serif">Co-Engineered Zero-Float Modules Governing Screens, Escrow &amp; Physical Envelopes</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 450 250" role="img" aria-label="North Star v15.0 Trend 7 production guard stack across browser DOM, agentic commerce DvP escrow, and Simplex CBF model checking">
+              <rect x="16" y="14" width="418" height="64" rx="8" fill="#2A1D17" stroke="#A85728" stroke-width="1.8" />
+              <text x="225" y="35" text-anchor="middle" font-size="10.2" font-weight="700" fill="#E9B88A">7.1 MULTIMODAL &amp; VISIBLE-DOM MERKLE GUARD</text>
+              <text x="225" y="54" text-anchor="middle" font-size="9.2" fill="#FCF8F0">Zero-float bps opacity/contrast/viewport · 6-pass NFKD scrub · 44-engine secrets</text>
+
+              <path d="M 225 78 V 92" stroke="#241914" stroke-width="2" />
+
+              <rect x="16" y="94" width="418" height="62" rx="8" fill="#FCF8F0" stroke="#3B5566" stroke-width="1.8" />
+              <text x="225" y="115" text-anchor="middle" font-size="10.2" font-weight="700" fill="#3B5566">7.2 AGENTIC COMMERCE, CLAUSE &amp; DVP ESCROW GUARD</text>
+              <text x="225" y="134" text-anchor="middle" font-size="9.2" fill="#241914">3-way SoD · micro-USD &amp; bps anchor · Shamir liability · RFC 6962 DvP</text>
+
+              <path d="M 225 156 V 170" stroke="#241914" stroke-width="2" />
+
+              <rect x="16" y="172" width="418" height="64" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="225" y="193" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">7.3 CYBER-PHYSICAL SIMPLEX GUARD &amp; FORMAL MODEL CHECKER</text>
+              <text x="225" y="212" text-anchor="middle" font-size="9.2" fill="#241914">Zero-float milli_unit kinetic CBF · Dead-man fallback · 100% BFS proof</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Production Platform Reference</h3>
+            <ul class="clean" style="font-size:12.1px;">
+              <li><strong>7.1 Computer-Use Guard:</strong> <code>src/security/multimodal_computer_use_guard.py</code> (<code>CryptographicComputerUseDomGuard</code>, domain <code>security:computer-use-dom-v1</code>), paired with <code>src/security/confidential_context_broker.py</code> (44-engine secret scrubbing).</li>
+              <li><strong>7.2 Commerce &amp; DvP Escrow:</strong> <code>src/security/agentic_commerce_escrow_guard.py</code> (<code>CryptographicAgenticCommerceGuard</code>, domain <code>security:agentic-commerce-dvp-v1</code>), paired with <code>src/security/threshold_custody.py</code> &amp; <code>src/runtime/idempotent_outbox.py</code>.</li>
+              <li><strong>7.3 Simplex Envelope &amp; Verifier:</strong> <code>src/guards/cyber_physical_simplex_guard.py</code> (<code>ZeroFloatCyberPhysicalSimplexGuard</code>, domain <code>guards:cyber-physical-simplex-v1</code>) + <code>scripts/formal_model_checker.py</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 14: REAL RED-TEAM CATCHES & VERIFIED METRICS -->
+      <article class="slide" data-title="14. Red-Team &amp; Proofs" data-sub="Adversarial bypasses caught across 7.1, 7.2 &amp; 7.3 and verified North Star v15.0 metrics">
+        <div>
+          <div class="kicker">Adversarial Red-Team &amp; Formal Verification Record · North Star v15.0</div>
+          <h2 class="serif">Zero Floating-Point Drift, 44-Engine Secret Scrubbing &amp; Zero Reachable Breaches</h2>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-white">
+            <div class="kpi pass">0 Floats</div>
+            <div class="kpi-label">Across CSS bps, micro-USD escrow &amp; milli_unit CBF barriers</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi accent">44 / 44</div>
+            <div class="kpi-label">Engines atomically blocking Variation-Selector &amp; Base64 secrets</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi pass">RFC 6962</div>
+            <div class="kpi-label">Domain-separated Merkle proofs on both visible DOM &amp; DvP data</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi">0 / 100%</div>
+            <div class="kpi-label">Reachable safety-envelope breaches in exhaustive model check</div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>7.1 Browser &amp; OCR Catches</h3>
+            <ul class="clean" style="font-size:12px;">
+              <li><code>1%</code> opacity overlays &amp; <code>(-9999,-9999)</code> nodes dropped pre-VLM.</li>
+              <li><code>50 ms</code> post-snapshot iframe swaps caught synchronously pre-click.</li>
+              <li>6-pass <code>NFKD</code> diacritic OCR/ASR injections &amp; screen secrets blocked.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>7.2 Commerce &amp; DvP Catches</h3>
+            <ul class="clean" style="font-size:12px;">
+              <li>Wash-trade self-dealing blocked by 3-way Buyer/Seller SoD.</li>
+              <li>Mid-flight ask hikes, <code>True == 1</code> &amp; negative rebates rejected.</li>
+              <li>Encoded uncapped indemnity &amp; bad-Merkle payouts blocked.</li>
+            </ul>
+          </div>
+          <div class="card-dark">
+            <h3>7.3 Simplex &amp; CBF Catches</h3>
+            <ul class="clean" style="font-size:12px;">
+              <li>Peak-speed wall approaches braked early by kinetic CBF margin.</li>
+              <li><code>BF16 NaN</code>, stale packets &amp; future clock-skew routed to fallback.</li>
+              <li>Boundary chattering eliminated via hysteresis recovery floor.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 15: EXPLICIT HONESTY BOUNDARIES & OPEN FRONTIERS -->
+      <article class="slide" data-title="15. Honesty Boundaries" data-sub="Clear engineering boundary between our zero-float proofs and hardware/oracle frontiers">
+        <div>
+          <div class="kicker">Engineering Honesty &amp; 2026–2027 Research Frontiers</div>
+          <h2 class="serif">What Our Zero-Float Kernel Proves Today—and Where Hardware &amp; Oracles Complement It</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Mathematically &amp; Mechanically Proven Today (v15.0)</span>
+            <h3 style="margin-top:8px;">Deterministic In-Process &amp; Formal State-Space Guarantees</h3>
+            <ul class="clean">
+              <li><strong>Browser DOM &amp; Multimodal Confinement:</strong> Zero invisible/off-screen DOM ingestion, 6-pass markless OCR/ASR + 44-engine secret scrubbing, and synchronous pre-click RFC 6962 visible-DOM Merkle equivalence.</li>
+              <li><strong>Bilateral Commerce &amp; DvP Escrow:</strong> Exact <code>10<sup>-6</sup> USD</code> integer conservation, 3-way Separation of Duties, benchmark basis-point slippage caps, 6-pass toxic-clause blocking, and bilateral Merkle-gated DvP release.</li>
+              <li><strong>Cyber-Physical Simplex Invariance:</strong> Constructive finite-state proof of <code>0</code> reachable polytope violations across <code>100%</code> of discrete transitions under modeled braking bounds.</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Open Frontier Challenges (Explicitly Scoped)</span>
+            <h3 style="margin-top:8px;">Non-DOM Pixel Streams, Factual Data Alpha &amp; 10 kHz Silicon</h3>
+            <ul class="clean">
+              <li><strong>Raw Citrix/VNC Canvases Without DOM:</strong> Native OpenGL/VNC desktops with empty accessibility trees must pair our guard with sub-5ms pre-click pixel-crop SHA-256 verification.</li>
+              <li><strong>Factual Truth Inside Valid Schemas:</strong> RFC 6962 DvP proves byte completeness, schema match, and non-repudiable seller commitment; catching syntactically valid fictional rows uses Fiat-Shamir oracle spot-checks or bonded slashing stakes.</li>
+              <li><strong>Unmodeled Oil-Slick Friction &amp; 10 kHz Servo Loops:</strong> Sudden friction drops below <code>min_braking_decel_milli</code> require adaptive friction estimators, while <code>10 kHz</code> PWM loops compile our integer equations to <code>no_std</code> Rust / SIL-3 Safety PLCs.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 16: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="16. Disproof &amp; Verify" data-sub="Falsifiable Trend 7 engineering contract and local zero-dependency verification">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Verify Every DOM Merkle Proof, DvP Escrow Lock &amp; Simplex State Transition.<br />
+              <span class="accent">Zero Cloud Dependencies.</span>
+            </h2>
+            <p class="lead">
+              Run our exhaustive finite-state formal model checker and North Star v15.0 self-test suite directly in the repository to exercise all Trend 7 invariants and adversarial regression vectors.
+            </p>
+            <div class="card-dark" style="margin-top:14px;">
+              <div class="mono" style="font-size:11px; color:#E9B88A; margin-bottom:4px;"># Execute Exhaustive Formal Model Checker &amp; Trend 7 North Star v15.0 Self-Tests</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 -m scripts.formal_model_checker</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 -m scripts.run_north_star_v15_demo --self-test</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Trend 7 Fails Its Contract If Any Test Passes:</h3>
+            <ul class="clean">
+              <li><strong>1. Subtrend 7.1 Disproof:</strong> A <code>1%</code> opacity or off-screen node enters the snapshot, a <code>50 ms</code> post-snapshot DOM/origin/overlay swap still clicks, or a diacritic OCR/ASR injection or screen secret passes unblocked.</li>
+              <li><strong>2. Subtrend 7.2 Disproof:</strong> Overlapping Buyer/Seller keys open escrow, an over-slippage or negative-fee quote passes, an encoded uncapped-indemnity clause slips past without Shamir quorum, or unverified DvP releases micro-dollars.</li>
+              <li><strong>3. Subtrend 7.3 Disproof:</strong> Any adversarial neural sequence overshoots bounds from a viable state, a stale/replayed/<code>NaN</code> command actuates instead of Simplex fallback, or the formal model checker finds <code>&ge; 1</code> reachable breach.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Trend 7 · Securing Browser Agents, Cross-Company Commerce &amp; Cyber-Physical Safety Envelopes</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Escape') { if (isGrid) { e.preventDefault(); isGrid = false; render(); } }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>

@@ -32,6 +32,7 @@ from __future__ import annotations
 from collections import deque
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+import hashlib
 import json
 import re
 import secrets
@@ -142,11 +143,21 @@ from src.guards.agentic_goal_drift_sentinel import (
     TrajectoryGoalDriftError,
     ZeroFloatTrajectoryGoalDriftSentinel,
 )
+from src.guards.cyber_physical_simplex_guard import (
+    CyberPhysicalSimplexError,
+    CyberPhysicalSimplexProofError,
+    ZeroFloatCyberPhysicalSimplexGuard,
+)
 from src.guards.token_velocity_backpressure_guard import ZeroFloatTokenVelocityGovernor
 from src.resilience.cross_region_replication_guard import CrossRegionDisasterRecoveryGuard
 from src.runtime.anti_sybil_diversity_guard import ByzantineAntiSybilDiversityGuard
 from src.runtime.causal_ordering_guard import ByzantineCausalOrderingGuard
 from src.runtime.verifiable_compute_receipt import VerifiableWorkReceiptVerifier
+from src.security.agentic_commerce_escrow_guard import (
+    AgenticCommerceError,
+    AgenticCommerceProofError,
+    CryptographicAgenticCommerceGuard,
+)
 from src.security.autonomous_code_patch_guard import (
     CodePatchConfinementError,
     CodePatchProofError,
@@ -163,6 +174,11 @@ from src.security.model_routing_attestation_guard import (
     ModelRoutingError,
     ModelRoutingProofError,
     ModelSafetyTier,
+)
+from src.security.multimodal_computer_use_guard import (
+    ComputerUseDomError,
+    ComputerUseProofError,
+    CryptographicComputerUseDomGuard,
 )
 from src.security.prompt_boundary_guard import (
     CryptographicPromptBoundaryGuard,
@@ -225,6 +241,12 @@ class GovernedToolRegistration:
     required_mission_id: str | None = None
     require_trajectory_alignment_proof: bool = False
     require_kv_cache_isolation_proof: bool = False
+    required_computer_use_policy_id: str | None = None
+    require_computer_use_proof: bool = False
+    required_commerce_mandate_id: str | None = None
+    require_commerce_dvp_proof: bool = False
+    required_simplex_envelope_id: str | None = None
+    require_simplex_proof: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -255,30 +277,29 @@ class GovernedToolRegistration:
             raise TypeError("require_trajectory_alignment_proof must be a bool.")
         if not isinstance(self.require_kv_cache_isolation_proof, bool):
             raise TypeError("require_kv_cache_isolation_proof must be a bool.")
+        if not isinstance(self.require_computer_use_proof, bool):
+            raise TypeError("require_computer_use_proof must be a bool.")
+        if not isinstance(self.require_commerce_dvp_proof, bool):
+            raise TypeError("require_commerce_dvp_proof must be a bool.")
+        if not isinstance(self.require_simplex_proof, bool):
+            raise TypeError("require_simplex_proof must be a bool.")
         if self.enclave_policy_id is not None and (
             not isinstance(self.enclave_policy_id, str) or not _ID_RE.match(self.enclave_policy_id)
         ):
             raise ValueError("enclave_policy_id must match ^[A-Za-z0-9._:-]{1,64}$ when specified.")
-        if self.expected_target_model_id is not None and (
-            not isinstance(self.expected_target_model_id, str)
-            or not _MODEL_DATASET_ID_RE.match(self.expected_target_model_id)
+        for opt_lbl, opt_val in (
+            ("expected_target_model_id", self.expected_target_model_id),
+            ("required_dataset_id", self.required_dataset_id),
+            ("required_patch_id", self.required_patch_id),
+            ("required_mission_id", self.required_mission_id),
+            ("required_computer_use_policy_id", self.required_computer_use_policy_id),
+            ("required_commerce_mandate_id", self.required_commerce_mandate_id),
+            ("required_simplex_envelope_id", self.required_simplex_envelope_id),
         ):
-            raise ValueError("expected_target_model_id must match ^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$ when specified.")
-        if self.required_dataset_id is not None and (
-            not isinstance(self.required_dataset_id, str)
-            or not _MODEL_DATASET_ID_RE.match(self.required_dataset_id)
-        ):
-            raise ValueError("required_dataset_id must match ^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$ when specified.")
-        if self.required_patch_id is not None and (
-            not isinstance(self.required_patch_id, str)
-            or not _MODEL_DATASET_ID_RE.match(self.required_patch_id)
-        ):
-            raise ValueError("required_patch_id must match ^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$ when specified.")
-        if self.required_mission_id is not None and (
-            not isinstance(self.required_mission_id, str)
-            or not _MODEL_DATASET_ID_RE.match(self.required_mission_id)
-        ):
-            raise ValueError("required_mission_id must match ^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$ when specified.")
+            if opt_val is not None and (
+                not isinstance(opt_val, str) or not _MODEL_DATASET_ID_RE.match(opt_val)
+            ):
+                raise ValueError(f"{opt_lbl} must match ^[A-Za-z0-9][A-Za-z0-9._:-]{{1,63}}$ when specified.")
         if self.binding.spec.name != self.shadow_spec.tool_name:
             raise ValueError("binding.spec.name must match shadow_spec.tool_name.")
         if (
@@ -292,7 +313,7 @@ class GovernedToolRegistration:
 
 @dataclass(frozen=True)
 class SovereignExecutionOutcome:
-    """End-to-end cryptographically proven execution outcome across Phases 1–23."""
+    """End-to-end cryptographically proven execution outcome across Phases 1–24."""
 
     tool_name: str
     tenant_id: str
@@ -317,6 +338,9 @@ class SovereignExecutionOutcome:
     verified_code_patch: Mapping[str, object] | None = None
     verified_trajectory_alignment: Mapping[str, object] | None = None
     verified_kv_cache_isolation: Mapping[str, object] | None = None
+    verified_computer_use: Mapping[str, object] | None = None
+    verified_commerce_dvp: Mapping[str, object] | None = None
+    verified_simplex: Mapping[str, object] | None = None
 
 
 class _ExecutionInvocationContext(threading.local):
@@ -326,7 +350,7 @@ class _ExecutionInvocationContext(threading.local):
 
 
 class SovereignSwarmOrchestrator:
-    """Unified Phase 1–23 Zero-Trust Sovereign Swarm Runtime."""
+    """Unified Phase 1–24 Zero-Trust Sovereign Swarm Runtime."""
 
     MAX_COLLECTED_RECEIPTS = 4_096
 
@@ -379,29 +403,30 @@ class SovereignSwarmOrchestrator:
         require_code_patch_proofs: bool = False,
         require_trajectory_alignment_proofs: bool = False,
         require_kv_cache_isolation_proofs: bool = False,
+        require_computer_use_proofs: bool = False,
+        require_commerce_dvp_proofs: bool = False,
+        require_simplex_proofs: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
         if not callable(clock):
             raise TypeError("clock must be callable.")
-        if not isinstance(require_tool_supply_chain_pins, bool):
-            raise TypeError("require_tool_supply_chain_pins must be a bool.")
-        if not isinstance(require_intent_mandates, bool):
-            raise TypeError("require_intent_mandates must be a bool.")
-        if not isinstance(require_enclave_attestations, bool):
-            raise TypeError("require_enclave_attestations must be a bool.")
-        if not isinstance(require_prompt_boundary_proofs, bool):
-            raise TypeError("require_prompt_boundary_proofs must be a bool.")
-        if not isinstance(require_model_routing_proofs, bool):
-            raise TypeError("require_model_routing_proofs must be a bool.")
-        if not isinstance(require_dataset_lineage_proofs, bool):
-            raise TypeError("require_dataset_lineage_proofs must be a bool.")
-        if not isinstance(require_code_patch_proofs, bool):
-            raise TypeError("require_code_patch_proofs must be a bool.")
-        if not isinstance(require_trajectory_alignment_proofs, bool):
-            raise TypeError("require_trajectory_alignment_proofs must be a bool.")
-        if not isinstance(require_kv_cache_isolation_proofs, bool):
-            raise TypeError("require_kv_cache_isolation_proofs must be a bool.")
+        for b_lbl, b_val in (
+            ("require_tool_supply_chain_pins", require_tool_supply_chain_pins),
+            ("require_intent_mandates", require_intent_mandates),
+            ("require_enclave_attestations", require_enclave_attestations),
+            ("require_prompt_boundary_proofs", require_prompt_boundary_proofs),
+            ("require_model_routing_proofs", require_model_routing_proofs),
+            ("require_dataset_lineage_proofs", require_dataset_lineage_proofs),
+            ("require_code_patch_proofs", require_code_patch_proofs),
+            ("require_trajectory_alignment_proofs", require_trajectory_alignment_proofs),
+            ("require_kv_cache_isolation_proofs", require_kv_cache_isolation_proofs),
+            ("require_computer_use_proofs", require_computer_use_proofs),
+            ("require_commerce_dvp_proofs", require_commerce_dvp_proofs),
+            ("require_simplex_proofs", require_simplex_proofs),
+        ):
+            if not isinstance(b_val, bool):
+                raise TypeError(f"{b_lbl} must be a bool.")
 
         self.clock = clock
         self.require_tool_supply_chain_pins = require_tool_supply_chain_pins
@@ -413,6 +438,9 @@ class SovereignSwarmOrchestrator:
         self.require_code_patch_proofs = require_code_patch_proofs
         self.require_trajectory_alignment_proofs = require_trajectory_alignment_proofs
         self.require_kv_cache_isolation_proofs = require_kv_cache_isolation_proofs
+        self.require_computer_use_proofs = require_computer_use_proofs
+        self.require_commerce_dvp_proofs = require_commerce_dvp_proofs
+        self.require_simplex_proofs = require_simplex_proofs
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -964,6 +992,34 @@ class SovereignSwarmOrchestrator:
             subject_generation_bounds_lookup=self.crypto_erasure_guard.subject_generation_bounds_for_blinded_subject,
             clock=clock,
         )
+        self.computer_use_guard = CryptographicComputerUseDomGuard(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.commerce_guard = CryptographicAgenticCommerceGuard(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.simplex_guard = ZeroFloatCyberPhysicalSimplexGuard(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -976,7 +1032,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 41 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 44 redacting/blocking engines."""
         if (
             not isinstance(secret_value, str)
             or len(secret_value) < 8
@@ -1039,9 +1095,114 @@ class SovereignSwarmOrchestrator:
         self.code_patch_guard.register_sensitive_value(secret_value)
         self.goal_drift_sentinel.register_sensitive_value(secret_value)
         self.kv_cache_guard.register_sensitive_value(secret_value)
+        self.computer_use_guard.register_sensitive_value(secret_value)
+        self.commerce_guard.register_sensitive_value(secret_value)
+        self.simplex_guard.register_sensitive_value(secret_value)
+
+    @staticmethod
+    def _verify_computer_use_argument_binding(
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+    ) -> None:
+        if "target_element_id" in args and str(args["target_element_id"]) != str(doc.get("target_element_id", "")):
+            raise ComputerUseProofError(
+                f"Computer-use proof target_element_id mismatch against arguments on '{tool_name}'."
+            )
+        if "origin_host" in args:
+            norm_arg_host = unicodedata.normalize("NFKC", str(args["origin_host"]).strip()).casefold()
+            if norm_arg_host != str(doc.get("origin_host", "")):
+                raise ComputerUseProofError(
+                    f"Computer-use proof origin_host mismatch against arguments on '{tool_name}'."
+                )
+        for str_fld in ("action_kind", "policy_id", "dom_tree_merkle_root", "viewport_sha256"):
+            if str_fld in args and str(args[str_fld]) != str(doc.get(str_fld, "")):
+                raise ComputerUseProofError(
+                    f"Computer-use proof {str_fld} mismatch against arguments on '{tool_name}'."
+                )
+        if "typed_text" in args:
+            raw_typed = args["typed_text"]
+            if not isinstance(raw_typed, str):
+                raise ComputerUseProofError(f"Argument 'typed_text' on '{tool_name}' must be a string.")
+            typed_sha = hashlib.sha256(raw_typed.encode("utf-8")).hexdigest()
+            if typed_sha != str(doc.get("typed_text_sha256", "")):
+                raise ComputerUseProofError(
+                    f"Computer-use proof typed_text_sha256 mismatch against arguments on '{tool_name}'."
+                )
+
+    @staticmethod
+    def _verify_commerce_argument_binding(
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+    ) -> None:
+        for exact_fld, doc_fld in (
+            ("escrow_id", "escrow_id"),
+            ("artifact_sha256", "artifact_sha256"),
+            ("delivered_artifact_sha256", "artifact_sha256"),
+            ("mandate_id", "mandate_id"),
+        ):
+            if exact_fld in args and str(args[exact_fld]) != str(doc.get(doc_fld, "")):
+                raise AgenticCommerceProofError(
+                    f"Commerce DvP proof {exact_fld} mismatch against arguments on '{tool_name}'."
+                )
+        for ci_fld in ("item_sku", "seller_org_id", "seller_agent_id"):
+            if ci_fld in args and str(args[ci_fld]).strip().lower() != str(doc.get(ci_fld, "")).lower():
+                raise AgenticCommerceProofError(
+                    f"Commerce DvP proof {ci_fld} mismatch against arguments on '{tool_name}'."
+                )
+        for int_arg, doc_int_fld in (
+            ("quantity", "quantity"),
+            ("unit_price_micros", "unit_price_micros"),
+            ("quoted_unit_price_micros", "unit_price_micros"),
+            ("settled_amount_micros", "settled_amount_micros"),
+            ("amount_micros", "settled_amount_micros"),
+            ("proposed_liability_cap_micros", "proposed_liability_cap_micros"),
+        ):
+            if int_arg in args:
+                v_arg = args[int_arg]
+                v_doc = doc.get(doc_int_fld)
+                if isinstance(v_arg, bool) or not isinstance(v_arg, int) or v_arg != v_doc:
+                    raise AgenticCommerceProofError(
+                        f"Commerce DvP proof {int_arg} ({v_doc!r}) mismatch against argument ({v_arg!r}) on '{tool_name}'."
+                    )
+
+    @staticmethod
+    def _verify_simplex_argument_binding(
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+    ) -> None:
+        if "envelope_id" in args and str(args["envelope_id"]) != str(doc.get("envelope_id", "")):
+            raise CyberPhysicalSimplexProofError(
+                f"Simplex proof envelope_id mismatch against arguments on '{tool_name}'."
+            )
+        approved_sp = doc.get("approved_setpoints_milli")
+        if not isinstance(approved_sp, Mapping):
+            raise CyberPhysicalSimplexProofError(
+                f"Simplex proof missing valid approved_setpoints_milli on '{tool_name}'."
+            )
+        if "setpoints_milli" in args:
+            arg_sp = args["setpoints_milli"]
+            if not isinstance(arg_sp, Mapping) or set(arg_sp.keys()) != set(approved_sp.keys()):
+                raise CyberPhysicalSimplexProofError(
+                    f"Simplex proof approved_setpoints_milli keys mismatch against arguments on '{tool_name}'."
+                )
+            for k_ax, v_ax in arg_sp.items():
+                if isinstance(v_ax, bool) or not isinstance(v_ax, int) or v_ax != approved_sp[k_ax]:
+                    raise CyberPhysicalSimplexProofError(
+                        f"Simplex proof approved_setpoints_milli['{k_ax}'] mismatch against arguments on '{tool_name}'."
+                    )
+        for ax_name, approved_val in approved_sp.items():
+            if ax_name in args:
+                arg_val = args[ax_name]
+                if isinstance(arg_val, bool) or not isinstance(arg_val, int) or arg_val != approved_val:
+                    raise CyberPhysicalSimplexProofError(
+                        f"Simplex proof axis '{ax_name}' setpoint ({approved_val}) mismatch against argument ({arg_val!r}) on '{tool_name}'."
+                    )
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
-        """Wrap handler for Layer-6 atomic human/enclave/prompt/model/dataset/patch/drift/kv receipt consumption."""
+        """Wrap handler for Layer-6 atomic human/enclave/prompt/model/dataset/patch/drift/kv/ui/dvp/simplex consumption."""
         if not isinstance(registration, GovernedToolRegistration):
             raise TypeError("registration must be a GovernedToolRegistration.")
 
@@ -1063,6 +1224,12 @@ class SovereignSwarmOrchestrator:
         req_mission_id = registration.required_mission_id
         req_traj_proof = registration.require_trajectory_alignment_proof
         req_kv_proof = registration.require_kv_cache_isolation_proof
+        req_cu_pol_id = registration.required_computer_use_policy_id
+        req_cu_proof = registration.require_computer_use_proof
+        req_comm_mandate_id = registration.required_commerce_mandate_id
+        req_comm_proof = registration.require_commerce_dvp_proof
+        req_simplex_env_id = registration.required_simplex_envelope_id
+        req_simplex_proof = registration.require_simplex_proof
 
         def _wrapped_handler(args: Mapping[str, object], tenant_id: str) -> tuple[object, int]:
             frame = self._tls.active_frame
@@ -1072,7 +1239,6 @@ class SovereignSwarmOrchestrator:
                         f"Direct unmediated invocation of '{tool_name}' ({tier.value}) blocked!"
                     )
                 if not frame.get("human_receipt_consumed"):
-                    # Atomically consume single-use HumanApprovalReceipt AFTER all pre-handler admission gates passed!
                     self.human_gate.verify_human_approval_receipt(
                         sealed_receipt=str(frame["sealed_human_receipt"]),
                         expected_tenant_id=tenant_id,
@@ -1317,6 +1483,61 @@ class SovereignSwarmOrchestrator:
                 raise KvCacheProofError(
                     f"Direct unmediated invocation of KV-cache-governed tool '{tool_name}' blocked!"
                 )
+            if frame is not None and bool(frame.get("computer_use_verified_precheck")):
+                if not frame.get("computer_use_consumed"):
+                    verified_cu_doc = self.computer_use_guard.verify_computer_use_proof(
+                        sealed_computer_use_proof=str(frame["sealed_computer_use_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_policy_id=req_cu_pol_id,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        consume_once=True,
+                    )
+                    self._verify_computer_use_argument_binding(verified_cu_doc, args, tool_name)
+                    frame["computer_use_consumed"] = True
+                    frame["verified_computer_use_doc"] = verified_cu_doc
+            elif req_cu_proof or req_cu_pol_id is not None or self.require_computer_use_proofs:
+                raise ComputerUseProofError(
+                    f"Direct unmediated invocation of computer-use-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("commerce_verified_precheck")):
+                if not frame.get("commerce_consumed"):
+                    verified_comm_doc = self.commerce_guard.verify_commerce_dvp_proof(
+                        sealed_commerce_proof=str(frame["sealed_commerce_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_mandate_id=req_comm_mandate_id,
+                        consume_once=True,
+                    )
+                    self._verify_commerce_argument_binding(verified_comm_doc, args, tool_name)
+                    frame["commerce_consumed"] = True
+                    frame["verified_commerce_doc"] = verified_comm_doc
+            elif req_comm_proof or req_comm_mandate_id is not None or self.require_commerce_dvp_proofs:
+                raise AgenticCommerceProofError(
+                    f"Direct unmediated invocation of commerce-DvP-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("simplex_verified_precheck")):
+                if not frame.get("simplex_consumed"):
+                    verified_sx_doc = self.simplex_guard.verify_simplex_proof(
+                        sealed_simplex_proof=str(frame["sealed_simplex_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_envelope_id=req_simplex_env_id,
+                        consume_once=True,
+                    )
+                    self._verify_simplex_argument_binding(verified_sx_doc, args, tool_name)
+                    frame["simplex_consumed"] = True
+                    frame["verified_simplex_doc"] = verified_sx_doc
+            elif req_simplex_proof or req_simplex_env_id is not None or self.require_simplex_proofs:
+                raise CyberPhysicalSimplexProofError(
+                    f"Direct unmediated invocation of Simplex-governed tool '{tool_name}' blocked!"
+                )
             if frame is not None:
                 frame["handler_started"] = True
             return orig_handler(args, tenant_id)
@@ -1348,6 +1569,12 @@ class SovereignSwarmOrchestrator:
             required_mission_id=registration.required_mission_id,
             require_trajectory_alignment_proof=registration.require_trajectory_alignment_proof,
             require_kv_cache_isolation_proof=registration.require_kv_cache_isolation_proof,
+            required_computer_use_policy_id=registration.required_computer_use_policy_id,
+            require_computer_use_proof=registration.require_computer_use_proof,
+            required_commerce_mandate_id=registration.required_commerce_mandate_id,
+            require_commerce_dvp_proof=registration.require_commerce_dvp_proof,
+            required_simplex_envelope_id=registration.required_simplex_envelope_id,
+            require_simplex_proof=registration.require_simplex_proof,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -1377,10 +1604,13 @@ class SovereignSwarmOrchestrator:
         sealed_code_patch_proof: str | None = None,
         sealed_trajectory_proof: str | None = None,
         sealed_kv_cache_proof: str | None = None,
+        sealed_computer_use_proof: str | None = None,
+        sealed_commerce_proof: str | None = None,
+        sealed_simplex_proof: str | None = None,
         resource_id: str | None = None,
         observed_latency_ms: int = 10,
     ) -> SovereignExecutionOutcome:
-        """Execute a governed tool with full Phase 1–23 confinement, attestation, step-up & shadow proofs."""
+        """Execute a governed tool with full Phase 1–24 confinement, attestation, step-up & shadow proofs."""
         _validate_clean_nonempty_str(expected_tenant_id, "expected_tenant_id", max_len=128)
         _validate_clean_nonempty_str(session_id, "session_id", max_len=128)
         if not isinstance(request_id, str) or not _ID_RE.match(request_id):
@@ -1473,7 +1703,6 @@ class SovereignSwarmOrchestrator:
         temporal_res_id: str | None = None
         try:
             # 4b. Atomically reserve session LTL temporal preconditions across ALL tools when rules are active
-            #     BEFORE touching human/enclave/prompt/model/dataset/patch/drift/kv receipts, carved budgets, or handlers!
             if self.temporal_monitor.has_active_rules:
                 temporal_res_id = self.temporal_monitor.reserve_pre_step(
                     capability_token=capability_token,
@@ -1760,6 +1989,76 @@ class SovereignSwarmOrchestrator:
                         f"KV-cache mutating_tools_locked mismatch against compiled prompt boundary on '{tool_name}'!"
                     )
 
+            # 5i. Non-destructive pre-check (`consume_once=False`) of Computer-Use / Browser-DOM Proof!
+            needs_computer_use = (
+                self.require_computer_use_proofs
+                or reg.require_computer_use_proof
+                or reg.required_computer_use_policy_id is not None
+                or sealed_computer_use_proof is not None
+            )
+            if needs_computer_use:
+                if not isinstance(sealed_computer_use_proof, str) or not sealed_computer_use_proof:
+                    raise ComputerUseDomError(
+                        f"Tool '{tool_name}' requires a valid sealed computer-use DOM visibility/origin proof."
+                    )
+                pre_cu_doc = self.computer_use_guard.verify_computer_use_proof(
+                    sealed_computer_use_proof=sealed_computer_use_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_policy_id=reg.required_computer_use_policy_id,
+                    tool_is_mutating=(reg.blast_radius_tier != BlastRadiusTier.READ_ONLY),
+                    consume_once=False,
+                )
+                self._verify_computer_use_argument_binding(pre_cu_doc, validated_call.arguments, tool_name)
+
+            # 5j. Non-destructive pre-check (`consume_once=False`) of Agent-to-Agent Commerce DvP Proof!
+            needs_commerce = (
+                self.require_commerce_dvp_proofs
+                or reg.require_commerce_dvp_proof
+                or reg.required_commerce_mandate_id is not None
+                or sealed_commerce_proof is not None
+            )
+            if needs_commerce:
+                if not isinstance(sealed_commerce_proof, str) or not sealed_commerce_proof:
+                    raise AgenticCommerceError(
+                        f"Tool '{tool_name}' requires a valid sealed Agent-to-Agent commerce DvP proof."
+                    )
+                pre_comm_doc = self.commerce_guard.verify_commerce_dvp_proof(
+                    sealed_commerce_proof=sealed_commerce_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_mandate_id=reg.required_commerce_mandate_id,
+                    consume_once=False,
+                )
+                self._verify_commerce_argument_binding(pre_comm_doc, validated_call.arguments, tool_name)
+
+            # 5k. Non-destructive pre-check (`consume_once=False`) of Cyber-Physical Simplex Safety Envelope Proof!
+            needs_simplex = (
+                self.require_simplex_proofs
+                or reg.require_simplex_proof
+                or reg.required_simplex_envelope_id is not None
+                or sealed_simplex_proof is not None
+            )
+            if needs_simplex:
+                if not isinstance(sealed_simplex_proof, str) or not sealed_simplex_proof:
+                    raise CyberPhysicalSimplexError(
+                        f"Tool '{tool_name}' requires a valid sealed cyber-physical Simplex safety envelope proof."
+                    )
+                pre_sx_doc = self.simplex_guard.verify_simplex_proof(
+                    sealed_simplex_proof=sealed_simplex_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_envelope_id=reg.required_simplex_envelope_id,
+                    consume_once=False,
+                )
+                self._verify_simplex_argument_binding(pre_sx_doc, validated_call.arguments, tool_name)
+
             # 6. Enforce AttenuatedDelegationAuthority carved sub-swarm budget & ancestor lineage when delegated!
             if self.delegation.is_delegated_token(caller_claims.token_id):
                 total_max_cost = reg.binding.max_cost_micros + reg.shadow_spec.shadow_cost_micros
@@ -1783,6 +2082,10 @@ class SovereignSwarmOrchestrator:
                 "caller_subject": caller_claims.subject,
                 "code_patch_consumed": False,
                 "code_patch_verified_precheck": needs_code_patch,
+                "commerce_consumed": False,
+                "commerce_verified_precheck": needs_commerce,
+                "computer_use_consumed": False,
+                "computer_use_verified_precheck": needs_computer_use,
                 "dataset_lineage_consumed": False,
                 "dataset_lineage_verified_precheck": needs_dataset_lineage,
                 "enclave_proof_consumed": False,
@@ -1797,22 +2100,30 @@ class SovereignSwarmOrchestrator:
                 "prompt_proof_consumed": False,
                 "prompt_proof_verified_precheck": needs_prompt_boundary,
                 "sealed_code_patch_proof": sealed_code_patch_proof,
+                "sealed_commerce_proof": sealed_commerce_proof,
+                "sealed_computer_use_proof": sealed_computer_use_proof,
                 "sealed_dataset_lineage_proof": sealed_dataset_lineage_proof,
                 "sealed_enclave_attestation_proof": sealed_enclave_attestation_proof,
                 "sealed_human_receipt": sealed_human_receipt,
                 "sealed_kv_cache_proof": sealed_kv_cache_proof,
                 "sealed_model_routing_proof": sealed_model_routing_proof,
                 "sealed_prompt_boundary_proof": sealed_prompt_boundary_proof,
+                "sealed_simplex_proof": sealed_simplex_proof,
                 "sealed_trajectory_proof": sealed_trajectory_proof,
                 "session_id": session_id,
+                "simplex_consumed": False,
+                "simplex_verified_precheck": needs_simplex,
                 "trajectory_consumed": False,
                 "trajectory_verified_precheck": needs_trajectory,
                 "verified_code_patch_doc": None,
+                "verified_commerce_doc": None,
+                "verified_computer_use_doc": None,
                 "verified_dataset_doc": None,
                 "verified_enclave_doc": None,
                 "verified_kv_cache_doc": None,
                 "verified_model_doc": prechecked_model_doc,
                 "verified_prompt_doc": prechecked_prompt_doc,
+                "verified_simplex_doc": None,
                 "verified_trajectory_doc": None,
             }
             prev_frame = getattr(self._tls, "active_frame", None)
@@ -1862,6 +2173,12 @@ class SovereignSwarmOrchestrator:
             assert verified_trajectory_doc is None or isinstance(verified_trajectory_doc, Mapping)
             verified_kv_cache_doc = frame.get("verified_kv_cache_doc") if needs_kv_cache else None
             assert verified_kv_cache_doc is None or isinstance(verified_kv_cache_doc, Mapping)
+            verified_computer_use_doc = frame.get("verified_computer_use_doc") if needs_computer_use else None
+            assert verified_computer_use_doc is None or isinstance(verified_computer_use_doc, Mapping)
+            verified_commerce_doc = frame.get("verified_commerce_doc") if needs_commerce else None
+            assert verified_commerce_doc is None or isinstance(verified_commerce_doc, Mapping)
+            verified_simplex_doc = frame.get("verified_simplex_doc") if needs_simplex else None
+            assert verified_simplex_doc is None or isinstance(verified_simplex_doc, Mapping)
 
             # Immediately record gateway execution receipt so post-handler shadow/temporal rejections
             # NEVER leave an orphaned GATEWAY_TOOL_EXECUTED entry during forensic replay!
@@ -1960,6 +2277,9 @@ class SovereignSwarmOrchestrator:
             verified_code_patch=verified_code_patch_doc,
             verified_trajectory_alignment=verified_trajectory_doc,
             verified_kv_cache_isolation=verified_kv_cache_doc,
+            verified_computer_use=verified_computer_use_doc,
+            verified_commerce_dvp=verified_commerce_doc,
+            verified_simplex=verified_simplex_doc,
         )
 
     def ingest_federated_partner_envelope(
