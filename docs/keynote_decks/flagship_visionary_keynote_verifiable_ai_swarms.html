@@ -1,0 +1,1676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fast to Generate, Faster to Prove — Flagship Visionary Keynote on Verifiable AI Swarms</title>
+  <style>
+    :root {
+      --cream: #F6F0E4;
+      --parchment: #FCF8F0;
+      --latte: #F3EAD9;
+      --latte-border: #DACBB2;
+      --hairline: #DDD0BA;
+      --espresso: #2A1D17;
+      --espresso-border: #443127;
+      --ink: #241914;
+      --muted: #6B594B;
+      --caramel: #A85728;
+      --caramel-soft: #EFE0CE;
+      --forest: #2E6B4E;
+      --forest-soft: #E3EFE8;
+      --crimson: #9B2C2C;
+      --crimson-soft: #F7E4E4;
+      --slate: #3B5566;
+      --slate-soft: #E4ECEF;
+      --umber: #7D5A38;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--cream);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.48;
+      -webkit-font-smoothing: antialiased;
+    }
+    .serif {
+      font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif;
+      letter-spacing: -0.02em;
+    }
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px 20px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .badge-espresso {
+      background: var(--espresso);
+      color: var(--cream);
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+    .brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #3A2920;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--hairline);
+      background: var(--parchment);
+      color: var(--ink);
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary {
+      background: var(--caramel);
+      color: var(--parchment);
+      border-color: var(--caramel);
+    }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter {
+      font-size: 12px;
+      color: var(--muted);
+      padding: 0 6px;
+      font-variant-numeric: tabular-nums;
+    }
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: #E5D9C3;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--caramel);
+      transition: width 0.25s ease;
+      width: 5.56%;
+    }
+    .pill-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      white-space: nowrap;
+      padding-bottom: 4px;
+    }
+    .pill {
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--latte-border);
+      background: var(--parchment);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active {
+      background: var(--espresso);
+      color: var(--cream);
+      border-color: var(--espresso);
+    }
+    .grid-view {
+      display: none;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 12px;
+    }
+    .grid-view.open { display: grid; }
+    .grid-card {
+      background: var(--parchment);
+      border: 1px solid var(--latte-border);
+      border-radius: 12px;
+      padding: 13px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 3px; }
+    .grid-title { font-size: 13.5px; font-weight: 700; color: var(--ink); margin-bottom: 3px; }
+    .grid-sub { font-size: 11.5px; color: var(--muted); }
+    .stage {
+      background: var(--parchment);
+      border: 1px solid #D9CCB6;
+      border-radius: 18px;
+      padding: 32px 38px;
+      min-height: 615px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.13), 0 2px 6px rgba(36, 25, 20, 0.05);
+    }
+    .stage.hidden { display: none; }
+    .slide {
+      display: none;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      height: 100%;
+      animation: fadeUp 0.25s ease-out;
+    }
+    .slide.active { display: flex; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--caramel);
+      margin-bottom: 5px;
+    }
+    h1 { margin: 0; font-size: 36px; line-height: 1.11; color: var(--ink); }
+    h2 { margin: 0; font-size: 26.5px; line-height: 1.17; color: var(--ink); }
+    h3 { margin: 0; font-size: 14.5px; color: var(--ink); }
+    .lead { margin: 6px 0 0; font-size: 14.3px; color: var(--muted); max-width: 920px; }
+    .accent { color: var(--caramel); }
+    .pass { color: var(--forest); }
+    .alert { color: var(--crimson); }
+    .slate-txt { color: var(--slate); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.14fr 1fr; gap: 22px; align-items: center; }
+    .card {
+      background: var(--latte);
+      border: 1px solid var(--latte-border);
+      border-radius: 12px;
+      padding: 14px 15px;
+    }
+    .card-white {
+      background: #FFFDF8;
+      border: 1px solid var(--latte-border);
+      border-radius: 12px;
+      padding: 14px 15px;
+    }
+    .card-dark {
+      background: var(--espresso);
+      color: var(--cream);
+      border: 1px solid var(--espresso-border);
+      border-radius: 12px;
+      padding: 14px 15px;
+    }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; }
+    .card-dark p, .card-dark li { color: #D7C8B5; }
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin-bottom: 7px;
+    }
+    .icon-chip {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      background: var(--caramel-soft);
+      border: 1px solid #DFC4A6;
+    }
+    .icon-chip.pass-bg { background: var(--forest-soft); border-color: #B7D8C5; }
+    .icon-chip.alert-bg { background: var(--crimson-soft); border-color: #E4BABA; }
+    .icon-chip.slate-bg { background: var(--slate-soft); border-color: #BCCDD6; }
+    .icon-chip.dark-bg { background: #3D2B22; border-color: #5C4234; }
+    .icon-chip svg { width: 16px; height: 16px; }
+    .draft-grid {
+      background-color: var(--latte);
+      background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px);
+      background-size: 18px 18px;
+      border: 1px solid var(--latte-border);
+      border-radius: 12px;
+      padding: 13px;
+    }
+    .tag {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--caramel-soft);
+      color: #6B3918;
+      border: 1px solid #DFC4A6;
+    }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .tag-slate { background: var(--slate-soft); color: var(--slate); border-color: #BCCDD6; }
+    .tag-dark { background: var(--espresso); color: var(--cream); border-color: var(--espresso-border); }
+    .kpi { font-size: 24px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 11.5px; color: var(--muted); margin-top: 3px; }
+    ul.clean { margin: 6px 0 0; padding-left: 17px; font-size: 12.4px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 4.5px; }
+    p.body-sm { margin: 0; font-size: 12.4px; color: #3E2F26; }
+    .card-dark p.body-sm { color: #D7C8B5; }
+    .callout {
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--latte);
+      border-left: 4px solid var(--caramel);
+      font-size: 12.5px;
+      color: #3A2920;
+    }
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--hairline);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 880px) {
+      .stage { padding: 22px 16px; min-height: 510px; }
+      h1 { font-size: 26px; }
+      h2 { font-size: 21px; }
+      .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Flagship Visionary Keynote</span>
+        <span class="brand-title">Fast to Generate. Faster to Prove. &middot; Six Engineering Worlds for Trustworthy AI Swarms</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">All Slides (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 18</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: HERO COVER -->
+      <article class="slide active" data-title="1. Cover" data-sub="Generating code became free; proving how it fails did not">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">2026–2027 Main-Stage Keynote &middot; 6 Engineering Worlds &middot; 18 Deep Briefs &middot; 26 Decks</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Generating Software Became Free.<br />
+              <span class="accent">Proving How It Fails Did Not.</span>
+            </h1>
+            <p class="lead">
+              Autonomous coding and multi-agent tools removed the friction of writing features and firing APIs—without supplying the discipline that keeps login rules, cloud budgets, shared GPUs, parallel databases, and user privacy intact under attack. One engineering method replaces polite AI promises: <strong>strip ambient authority, separate builder from tester and attacker, and prove every step with exact math.</strong>
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:14px;">
+              <span class="tag tag-dark">1. Auth &amp; Code Patches</span>
+              <span class="tag tag-dark">2. Spend &amp; Shutoff Lanes</span>
+              <span class="tag tag-dark">3. Prompts &amp; GPU Memory</span>
+              <span class="tag tag-dark">4. Parallel Consensus</span>
+              <span class="tag tag-dark">5. Decoys &amp; Safe Recovery</span>
+              <span class="tag tag-dark">6. Erasure &amp; Quantum Seals</span>
+            </div>
+          </div>
+
+          <!-- 2.5D Isometric 6-World Stack + Separated Referee Seal -->
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 355" role="img" aria-label="2.5D isometric stack of six verifiable AI swarm layers with separated three-role referee seal">
+              <polygon points="205,342 355,286 205,230 55,286" fill="#D5C5AA" opacity="0.55" />
+
+              <polygon points="205,322 344,270 205,218 66,270" fill="#2A1D17" stroke="#FCF8F0" stroke-width="1.3" />
+              <text x="205" y="274" text-anchor="middle" font-size="10" font-weight="700" fill="#F6F0E4">6. Erasure, Exact Quotes &amp; Quantum Seals</text>
+
+              <polygon points="205,282 344,230 205,178 66,230" fill="#5C3D2E" stroke="#FCF8F0" stroke-width="1.3" />
+              <text x="205" y="234" text-anchor="middle" font-size="10" font-weight="700" fill="#F6F0E4">5. Decoy Tripwires &amp; Anti-Amnesia Failover</text>
+
+              <polygon points="205,242 344,190 205,138 66,190" fill="#2E6B4E" stroke="#FCF8F0" stroke-width="1.3" />
+              <text x="205" y="194" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">4. Storage Write Tickets &amp; Blinded Votes</text>
+
+              <polygon points="205,202 344,150 205,98 66,150" fill="#3B5566" stroke="#FCF8F0" stroke-width="1.3" />
+              <text x="205" y="154" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">3. Detachable Tools &amp; Isolated GPU Caches</text>
+
+              <polygon points="205,162 344,110 205,58 66,110" fill="#8C4A27" stroke="#FCF8F0" stroke-width="1.3" />
+              <text x="205" y="114" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">2. Pre-Reserved Budgets &amp; 15% Brake Lane</text>
+
+              <polygon points="205,122 344,70 205,18 66,70" fill="#A85728" stroke="#FCF8F0" stroke-width="1.5" />
+              <text x="205" y="74" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">1. Standard Crypto &amp; 3-Role Code Gates</text>
+
+              <!-- Locked 3-Role Referee Badge -->
+              <circle cx="368" cy="66" r="45" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="2.5" />
+              <rect x="358" y="56" width="20" height="15" rx="3" fill="none" stroke="#2E6B4E" stroke-width="2" />
+              <path d="M 362 56 V 50 A 6 6 0 0 1 374 50 V 56" fill="none" stroke="#2E6B4E" stroke-width="2" />
+              <text x="368" y="85" text-anchor="middle" font-size="8.3" font-weight="800" fill="#2E6B4E">3-ROLE LOCK</text>
+              <text x="368" y="96" text-anchor="middle" font-size="7.7" font-weight="700" fill="#241914">ZERO SELF-MERGE</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Verifiable AI Swarms &middot; 100% Illustrated Zero-CDN Main-Stage Keynote</span>
+          <span>Keys: &larr; / &rarr; &middot; Home / End &middot; G for All 18 Slides &middot; Esc to Close Grid</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: WHY FILTERS FAIL & PHYSICS WINS -->
+      <article class="slide" data-title="2. Filters vs. Physics" data-sub="Why 99% chatbot filters collapse by retry 100 while hard capability walls hold forever">
+        <div>
+          <div class="kicker">The Core Asymmetry &middot; Probabilistic Guesswork vs. Deterministic Laws</div>
+          <h2 class="serif">A 99% Prompt Filter Sounds Safe—Until an Attacker Loops 100 Times in Four Seconds</h2>
+          <p class="lead">
+            First-wave AI safety wrapped a second language model around an over-privileged process and hoped it would spot bad intent. Against automated rephrasing loops, probabilistic filters decay exponentially; physical capability locks never decay.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 232" role="img" aria-label="Comparison of Path A chatbot filter decay curve versus Path B physical capability detachment holding at 100 percent">
+            <!-- Left Panel: Soft Filter -->
+            <rect x="14" y="14" width="434" height="204" rx="11" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.8" />
+            <text x="30" y="37" font-size="11.5" font-weight="800" fill="#9B2C2C">PATH A: "ASK ANOTHER AI TO CHECK THE WORDS"</text>
+            <rect x="30" y="50" width="122" height="40" rx="7" fill="#FCF8F0" stroke="#9B2C2C" />
+            <text x="91" y="74" text-anchor="middle" font-size="10.5" font-weight="700" fill="#241914">100 Rewordings</text>
+            <line x1="152" y1="70" x2="174" y2="70" stroke="#9B2C2C" stroke-width="2" />
+            <polygon points="174,65 183,70 174,75" fill="#9B2C2C" />
+            <rect x="185" y="50" width="112" height="40" rx="7" fill="#FCF8F0" stroke="#9B2C2C" stroke-dasharray="4 2" />
+            <text x="241" y="68" text-anchor="middle" font-size="10" font-weight="700" fill="#9B2C2C">99% Filter</text>
+            <text x="241" y="82" text-anchor="middle" font-size="8.8" fill="#6B594B">1 slip = total loss</text>
+            <line x1="297" y1="70" x2="318" y2="70" stroke="#9B2C2C" stroke-width="2" />
+            <polygon points="318,65 327,70 318,75" fill="#9B2C2C" />
+            <rect x="329" y="50" width="102" height="40" rx="7" fill="#9B2C2C" />
+            <text x="380" y="68" text-anchor="middle" font-size="10" font-weight="800" fill="#FCF8F0">All Keys &amp; DB</text>
+            <text x="380" y="82" text-anchor="middle" font-size="8.8" fill="#F7E4E4">Wide open in RAM</text>
+
+            <!-- Mini decay chart left -->
+            <rect x="30" y="103" width="401" height="100" rx="7" fill="#FFFDF8" stroke="#E4BABA" />
+            <line x1="62" y1="118" x2="62" y2="184" stroke="#241914" stroke-width="1.3" />
+            <line x1="62" y1="184" x2="412" y2="184" stroke="#241914" stroke-width="1.3" />
+            <path d="M 62 122 Q 165 145, 255 168 T 408 181" fill="none" stroke="#9B2C2C" stroke-width="2.6" />
+            <text x="245" y="150" font-size="10" font-weight="800" fill="#9B2C2C">0.99^100 = Only 36.6% Survival</text>
+            <text x="245" y="198" text-anchor="middle" font-size="9.3" fill="#6B594B">Published 2026 adaptive reasoning jailbreak rate: 97.14% bypass</text>
+
+            <!-- Right Panel: Deterministic Physics -->
+            <rect x="472" y="14" width="434" height="204" rx="11" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="1.8" />
+            <text x="488" y="37" font-size="11.5" font-weight="800" fill="#2E6B4E">PATH B: DETACH AUTHORITY &amp; PROVE INVARIANTS IN CODE</text>
+            <rect x="488" y="50" width="122" height="40" rx="7" fill="#FCF8F0" stroke="#2E6B4E" />
+            <text x="549" y="68" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Untrusted Doc</text>
+            <text x="549" y="82" text-anchor="middle" font-size="8.8" fill="#6B594B">Enters context</text>
+            <line x1="610" y1="70" x2="632" y2="70" stroke="#2E6B4E" stroke-width="2" />
+            <polygon points="632,65 641,70 632,75" fill="#2E6B4E" />
+            <rect x="643" y="50" width="120" height="40" rx="7" fill="#2A1D17" stroke="#2E6B4E" stroke-width="1.6" />
+            <text x="703" y="68" text-anchor="middle" font-size="10" font-weight="800" fill="#A6DFC0">Write Tools Cut</text>
+            <text x="703" y="82" text-anchor="middle" font-size="8.8" fill="#FCF8F0">Not wired in handle</text>
+            <line x1="763" y1="70" x2="784" y2="70" stroke="#2E6B4E" stroke-width="2" />
+            <polygon points="784,65 793,70 784,75" fill="#2E6B4E" />
+            <rect x="795" y="50" width="96" height="40" rx="7" fill="#2E6B4E" />
+            <text x="843" y="68" text-anchor="middle" font-size="10" font-weight="800" fill="#FCF8F0">0.00% Leak</text>
+            <text x="843" y="82" text-anchor="middle" font-size="8.8" fill="#E3EFE8">At any N</text>
+
+            <!-- Mini flat chart right -->
+            <rect x="488" y="103" width="403" height="100" rx="7" fill="#FFFDF8" stroke="#B7D8C5" />
+            <line x1="520" y1="118" x2="520" y2="184" stroke="#241914" stroke-width="1.3" />
+            <line x1="520" y1="184" x2="872" y2="184" stroke="#241914" stroke-width="1.3" />
+            <line x1="520" y1="124" x2="868" y2="124" stroke="#2E6B4E" stroke-width="3.2" />
+            <text x="695" y="148" text-anchor="middle" font-size="10.2" font-weight="800" fill="#2E6B4E">100.0% Enforcement at Retry 10,000,000</text>
+            <text x="695" y="198" text-anchor="middle" font-size="9.3" fill="#3E2F26">No clever sentence can invoke a tool that is physically disconnected</text>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white">
+            <div class="card-head">
+              <span class="icon-chip alert-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#9B2C2C" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="13"/><circle cx="12" cy="16.5" r="1" fill="#9B2C2C"/></svg></span>
+              <h3>Why Judge-Models Fail Under Pressure</h3>
+            </div>
+            <p class="body-sm">A judge model reads the exact same hostile document as the worker model—and leaves master API keys, float counters, and direct database sockets alive behind a thin text check.</p>
+          </div>
+          <div class="card-dark">
+            <div class="card-head">
+              <span class="icon-chip dark-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#A6DFC0" stroke-width="2.2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span>
+              <h3>Why Mechanical Invariants Hold</h3>
+            </div>
+            <p class="body-sm">Syntax trees, integer micro-dollars, 64-bit storage sequence tickets, and cryptographic signatures obey exact boolean logic—zero ambiguity, zero persuasion surface.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: 2026 EMPIRICAL WAKE-UP CALL -->
+      <article class="slide" data-title="3. Six Breaches" data-sub="Real 2025-2026 production failures across tools, builds, copilots, and GPUs">
+        <div>
+          <div class="kicker">Empirical Reality &middot; 2025–2026 Incident Timeline</div>
+          <h2 class="serif">Six Production Wake-Up Calls That Ended the Era of Informal Agents</h2>
+          <p class="lead">
+            Every one of our six engineering worlds corresponds to real breaches and disclosures that hit mainstream AI stacks between mid-2025 and late 2026.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 175" role="img" aria-label="Six-station 2025 to 2026 incident timeline from zero-click copilot leaks to 30 plus tool-server CVEs and CI supply-chain compromise">
+            <line x1="36" y1="88" x2="884" y2="88" stroke="#A85728" stroke-width="3" />
+
+            <!-- Node 1 -->
+            <circle cx="88" cy="88" r="10" fill="#9B2C2C" stroke="#FCF8F0" stroke-width="2.5" />
+            <rect x="16" y="12" width="144" height="60" rx="8" fill="#FFFDF8" stroke="#9B2C2C" stroke-width="1.6" />
+            <text x="88" y="31" text-anchor="middle" font-size="9.5" font-weight="800" fill="#9B2C2C">ZERO-CLICK COPILOT</text>
+            <text x="88" y="47" text-anchor="middle" font-size="11" font-weight="800" fill="#241914">CVSS 9.3 Leak</text>
+            <text x="88" y="62" text-anchor="middle" font-size="8.8" fill="#6B594B">1 inbound email steals docs</text>
+
+            <!-- Node 2 -->
+            <circle cx="236" cy="88" r="10" fill="#A85728" stroke="#FCF8F0" stroke-width="2.5" />
+            <rect x="164" y="104" width="144" height="60" rx="8" fill="#FFFDF8" stroke="#A85728" stroke-width="1.6" />
+            <text x="236" y="123" text-anchor="middle" font-size="9.5" font-weight="800" fill="#A85728">PICKLE MODEL FILES</text>
+            <text x="236" y="139" text-anchor="middle" font-size="11" font-weight="800" fill="#241914">44.9% Unsafe</text>
+            <text x="236" y="154" text-anchor="middle" font-size="8.8" fill="#6B594B">Execute code on weight load</text>
+
+            <!-- Node 3 -->
+            <circle cx="384" cy="88" r="10" fill="#9B2C2C" stroke="#FCF8F0" stroke-width="2.5" />
+            <rect x="312" y="12" width="144" height="60" rx="8" fill="#FFFDF8" stroke="#9B2C2C" stroke-width="1.6" />
+            <text x="384" y="31" text-anchor="middle" font-size="9.5" font-weight="800" fill="#9B2C2C">TOOL SERVER WAVE</text>
+            <text x="384" y="47" text-anchor="middle" font-size="11" font-weight="800" fill="#241914">30+ CVEs / 60d</text>
+            <text x="384" y="62" text-anchor="middle" font-size="8.8" fill="#6B594B">43% direct shell injection</text>
+
+            <!-- Node 4 -->
+            <circle cx="532" cy="88" r="10" fill="#A85728" stroke="#FCF8F0" stroke-width="2.5" />
+            <rect x="460" y="104" width="144" height="60" rx="8" fill="#FFFDF8" stroke="#A85728" stroke-width="1.6" />
+            <text x="532" y="123" text-anchor="middle" font-size="9.5" font-weight="800" fill="#A85728">CI PIPELINE BREACH</text>
+            <text x="532" y="139" text-anchor="middle" font-size="11" font-weight="800" fill="#241914">3.4M / Day Hit</text>
+            <text x="532" y="154" text-anchor="middle" font-size="8.8" fill="#6B594B">Unpinned action stole keys</text>
+
+            <!-- Node 5 -->
+            <circle cx="680" cy="88" r="10" fill="#3B5566" stroke="#FCF8F0" stroke-width="2.5" />
+            <rect x="608" y="12" width="144" height="60" rx="8" fill="#FFFDF8" stroke="#3B5566" stroke-width="1.6" />
+            <text x="680" y="31" text-anchor="middle" font-size="9.5" font-weight="800" fill="#3B5566">SHARED GPU MEMORY</text>
+            <text x="680" y="47" text-anchor="middle" font-size="11" font-weight="800" fill="#241914">181 MB / Query</text>
+            <text x="680" y="62" text-anchor="middle" font-size="8.8" fill="#6B594B">Unwiped VRAM &amp; cache timing</text>
+
+            <!-- Node 6 -->
+            <circle cx="828" cy="88" r="10" fill="#2E6B4E" stroke="#FCF8F0" stroke-width="2.5" />
+            <rect x="756" y="104" width="148" height="60" rx="8" fill="#2A1D17" stroke="#2E6B4E" stroke-width="1.8" />
+            <text x="830" y="123" text-anchor="middle" font-size="9.5" font-weight="800" fill="#A6DFC0">QUANTUM DEADLINE</text>
+            <text x="830" y="139" text-anchor="middle" font-size="11" font-weight="800" fill="#FCF8F0">2030 / 2031</text>
+            <text x="830" y="154" text-anchor="middle" font-size="8.8" fill="#D7C8B5">Classical audit keys retire</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white">
+            <div class="card-head">
+              <span class="icon-chip alert-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#9B2C2C" stroke-width="2.2"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg></span>
+              <h3>20-Hour Weaponization</h3>
+            </div>
+            <p class="body-sm">Workflow-agent flaws disclosed in 2026 were exploited by automated scanners in under 20 hours—faster than manual patch committees can even meet.</p>
+          </div>
+          <div class="card-white">
+            <div class="card-head">
+              <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="#A85728" stroke-width="2.2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+              <h3>14,000&times; Silent Cost Amplification</h3>
+            </div>
+            <p class="body-sm">Sponge reasoning prompts and overnight two-agent ping-pong loops turn valid API keys into five-figure cloud bills without triggering a single crash alert.</p>
+          </div>
+          <div class="card-white">
+            <div class="card-head">
+              <span class="icon-chip slate-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#3B5566" stroke-width="2.2"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg></span>
+              <h3>Hardware Is Not a Magic Blanket</h3>
+            </div>
+            <p class="body-sm">Confidential-compute firmware rollbacks and shared prompt caches proved that silicon enclaves fail unless software pins minimum firmware floors and per-user cache keys.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: M&A WAVE VS MISSING IN-PROCESS KERNEL -->
+      <article class="slide" data-title="4. Market Blind Spot" data-sub="Five AI-firewall acquisitions bought the network edge; inside the swarm remains wide open">
+        <div>
+          <div class="kicker">Industry Architecture Map &middot; 2025–2026 Consolidation Wave</div>
+          <h2 class="serif">Five AI-Firewall Acquisitions Bought the Perimeter. Inside the Swarm Is Wide Open.</h2>
+          <p class="lead">
+            Network-security giants spent over a billion dollars acquiring prompt-filtering proxies at the HTTP edge. Just as web firewalls never replaced parameterized SQL inside databases, edge proxies cannot see or enforce internal multi-agent state.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 225" role="img" aria-label="Two-layer market map contrasting acquired Layer 1 perimeter prompt proxies with Layer 2 deterministic in-process swarm kernel">
+            <!-- Left: Layer 1 Perimeter -->
+            <rect x="14" y="14" width="424" height="197" rx="11" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <rect x="14" y="14" width="424" height="32" rx="10" fill="#A85728" />
+            <text x="226" y="34" text-anchor="middle" font-size="10.8" font-weight="800" fill="#FCF8F0">LAYER 1: NETWORK EDGE PROXIES (ACQUIRED 2025–2026)</text>
+            <text x="30" y="64" font-size="10.3" font-weight="700" fill="#241914">&bull; Lakera &rarr; Check Point &middot; Protect AI &rarr; Palo Alto Networks</text>
+            <text x="30" y="82" font-size="10.3" font-weight="700" fill="#241914">&bull; CalypsoAI &rarr; F5 &middot; Robust Intel &amp; Astrix &rarr; Cisco</text>
+            <text x="30" y="100" font-size="10.3" font-weight="700" fill="#241914">&bull; Prompt Security &rarr; SentinelOne &middot; Portkey / Helicone Gateways</text>
+
+            <rect x="28" y="114" width="396" height="83" rx="8" fill="#F7E4E4" stroke="#9B2C2C" />
+            <text x="42" y="133" font-size="10.2" font-weight="800" fill="#9B2C2C">BLIND SPOTS AN EXTERNAL HTTP PROXY CANNOT SEE:</text>
+            <text x="42" y="151" font-size="9.7" fill="#35261E">&times; Paused worker waking up 35s later and overwriting fresh DB records</text>
+            <text x="42" y="167" font-size="9.7" fill="#35261E">&times; Sub-agent inheriting parent's 90-day master key &amp; full dollar cap</text>
+            <text x="42" y="183" font-size="9.7" fill="#35261E">&times; Backup restore reviving banned keys &middot; Warm GPU cache serving deleted user</text>
+
+            <circle cx="460" cy="112" r="17" fill="#2E6B4E" />
+            <text x="460" y="118" text-anchor="middle" font-size="18" font-weight="800" fill="#FCF8F0">+</text>
+
+            <!-- Right: Layer 2 In-Process Kernel -->
+            <rect x="482" y="14" width="424" height="197" rx="11" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.4" />
+            <rect x="482" y="14" width="424" height="32" rx="10" fill="#2E6B4E" />
+            <text x="694" y="34" text-anchor="middle" font-size="10.8" font-weight="800" fill="#FCF8F0">LAYER 2: IN-PROCESS DETERMINISTIC KERNEL (OUR FOCUS)</text>
+            <text x="498" y="65" font-size="10.2" font-weight="700" fill="#A6DFC0">&check; Carves strictly smaller passes &amp; budgets at every sub-agent hop</text>
+            <text x="498" y="85" font-size="10.2" font-weight="700" fill="#FCF8F0">&check; Detaches write tools in memory when untrusted documents enter</text>
+            <text x="498" y="105" font-size="10.2" font-weight="700" fill="#FCF8F0">&check; Holds worst-case integer dollars upfront; walls off 15% shutoff lane</text>
+            <text x="498" y="125" font-size="10.2" font-weight="700" fill="#FCF8F0">&check; Rejects stale storage write tickets &amp; enforces blinded median voting</text>
+            <text x="498" y="145" font-size="10.2" font-weight="700" fill="#FCF8F0">&check; Keeps banned keys dead across snapshot restores &amp; region failovers</text>
+            <text x="498" y="165" font-size="10.2" font-weight="700" fill="#E9B88A">&check; Blocks deleted users across live RAG &amp; GPU caches + quantum seals</text>
+            <text x="498" y="191" font-size="9.5" fill="#D7C8B5">41 zero-dependency engines running directly inside the swarm process</text>
+          </svg>
+        </div>
+
+        <div class="callout">
+          <strong>Strategic Insight:</strong> Perimeter proxies guard the building lobby; our deterministic kernel puts physical keycards, numbered ledger tickets, and tamper-evident seals on every vault door inside the building.
+        </div>
+      </article>
+
+      <!-- SLIDE 5: WORLD 1 — AUTH, SEPARATION OF POWERS & CODE PATCHES -->
+      <article class="slide" data-title="5. World 1: Auth &amp; Code" data-sub="Broken encryption passes 100% of login tests—why AI must never grade its own code">
+        <div>
+          <div class="kicker">World 1 &middot; Standard Crypto, Shrinking Passes &amp; Three-Role Code Confinement</div>
+          <h2 class="serif">Broken Encryption Logs Valid Users In Every Time—Never Let AI Grade Its Own Code</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 255" role="img" aria-label="Three-role separation of powers and shrinking sub-agent pass tree">
+              <!-- Top: 3-role patch gate -->
+              <rect x="14" y="14" width="124" height="92" rx="9" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+              <text x="76" y="35" text-anchor="middle" font-size="9.8" font-weight="800" fill="#A85728">1. BUILDER AI</text>
+              <text x="76" y="54" text-anchor="middle" font-size="10" fill="#241914">Writes feature</text>
+              <text x="76" y="69" text-anchor="middle" font-size="10" fill="#241914">code diff</text>
+              <text x="76" y="89" text-anchor="middle" font-size="9" font-weight="700" fill="#9B2C2C">Cannot touch tests</text>
+
+              <line x1="138" y1="60" x2="158" y2="60" stroke="#241914" stroke-width="2" />
+
+              <rect x="158" y="10" width="146" height="100" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="231" y="30" text-anchor="middle" font-size="9.8" font-weight="800" fill="#E9B88A">2. SYNTAX-TREE LOCK</text>
+              <text x="231" y="47" text-anchor="middle" font-size="9.6" fill="#FCF8F0">&bull; Zero custom crypto / eval</text>
+              <text x="231" y="62" text-anchor="middle" font-size="9.6" fill="#FCF8F0">&bull; Zero hidden Unicode</text>
+              <text x="231" y="77" text-anchor="middle" font-size="9.6" fill="#FCF8F0">&bull; Zero dropped assertions</text>
+              <text x="231" y="92" text-anchor="middle" font-size="9.6" fill="#A6DFC0">&bull; CI workflows locked</text>
+
+              <line x1="304" y1="60" x2="324" y2="60" stroke="#241914" stroke-width="2" />
+
+              <rect x="324" y="14" width="122" height="92" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="385" y="34" text-anchor="middle" font-size="9.5" font-weight="800" fill="#2E6B4E">3. BLINDED QUORUM</text>
+              <text x="385" y="52" text-anchor="middle" font-size="9.6" font-weight="700" fill="#241914">Blinded Tester</text>
+              <text x="385" y="67" text-anchor="middle" font-size="9.6" font-weight="700" fill="#241914">+ Red-Team Attacker</text>
+              <text x="385" y="88" text-anchor="middle" font-size="9" font-weight="800" fill="#9B2C2C">1 Veto = Hard Stop</text>
+
+              <!-- Bottom: Shrinking passes -->
+              <rect x="14" y="124" width="432" height="116" rx="10" fill="#FFFDF8" stroke="#DACBB2" stroke-width="1.6" />
+              <text x="28" y="145" font-size="10" font-weight="800" fill="#3B5566">RUNTIME PASSES: STRICTLY SMALLER AT EVERY HOP, INSTANT TREE KILL</text>
+              <rect x="26" y="158" width="124" height="66" rx="8" fill="#F3EAD9" stroke="#A85728" />
+              <text x="88" y="177" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Planner (15 min)</text>
+              <text x="88" y="193" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#6B594B">read + search</text>
+              <text x="88" y="209" text-anchor="middle" font-size="9.2" font-weight="700" fill="#A85728">Budget: $0.50</text>
+
+              <text x="162" y="195" text-anchor="middle" font-size="15" font-weight="800" fill="#A85728">&rarr;</text>
+
+              <rect x="174" y="158" width="124" height="66" rx="8" fill="#F3EAD9" stroke="#3B5566" />
+              <text x="236" y="177" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Worker (3 min)</text>
+              <text x="236" y="193" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#6B594B">search only</text>
+              <text x="236" y="209" text-anchor="middle" font-size="9.2" font-weight="700" fill="#3B5566">Budget: $0.05</text>
+
+              <text x="310" y="195" text-anchor="middle" font-size="15" font-weight="800" fill="#9B2C2C">&rarr;</text>
+
+              <rect x="322" y="158" width="110" height="66" rx="8" fill="#F7E4E4" stroke="#9B2C2C" />
+              <text x="377" y="179" text-anchor="middle" font-size="10" font-weight="800" fill="#9B2C2C">Root Revoked</text>
+              <text x="377" y="197" text-anchor="middle" font-size="9" fill="#35261E">Every child &amp; grandchild</text>
+              <text x="377" y="210" text-anchor="middle" font-size="9" fill="#35261E">dies in 0 ms</text>
+            </svg>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="card-white">
+              <div class="card-head">
+                <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="#A85728" stroke-width="2.2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg></span>
+                <h3>1.1 Standard Crypto &amp; Shrinking Passes</h3>
+              </div>
+              <p class="body-sm">A weak hash or sloppy Base64 check logs valid users in cleanly for months until one forged token arrives. We ban custom security math in syntax trees and replace static keys with 15-minute shrinking passes.</p>
+            </div>
+            <div class="card-white">
+              <div class="card-head">
+                <span class="icon-chip slate-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#3B5566" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+                <h3>1.2 Blinded Tester &amp; Attacker Veto</h3>
+              </div>
+              <p class="body-sm">Testers write invariant checks from the spec without seeing the builder's code—stopping shared blind spots—while a separate red-team agent holds unilateral veto power.</p>
+            </div>
+            <div class="card-white">
+              <div class="card-head">
+                <span class="icon-chip pass-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#2E6B4E" stroke-width="2.2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></span>
+                <h3>1.3 Hidden-Unicode &amp; Test-Erosion Lock</h3>
+              </div>
+              <p class="body-sm">Autonomous patches cannot sneak bidirectional characters, Cyrillic look-alikes, dynamic class tricks, or weakened <code>assert(True)</code> tests past syntax-tree diff pinning.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 6: WORLD 2 — WALLET SHIELD, EMERGENCY LANES & MISSION ANCHORS -->
+      <article class="slide" data-title="6. World 2: Spend &amp; Brakes" data-sub="40 parallel threads beat post-paid budgets—and brakes cannot share a lane with the gas pedal">
+        <div>
+          <div class="kicker">World 2 &middot; Upfront Integer Budgets, Emergency Shutoff Lanes &amp; Anti-Gaming Mission Locks</div>
+          <h2 class="serif">40 Parallel Threads Beat Post-Paid Budgets—And Brakes Need Their Own Lane</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 255" role="img" aria-label="40-thread upfront micro-dollar reservation, 85/15 emergency brake lane, and anti-Goodhart mission sentinel">
+              <!-- Top comparison: Post-paid vs Pre-reserved -->
+              <rect x="14" y="12" width="210" height="104" rx="9" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.8" />
+              <text x="119" y="31" text-anchor="middle" font-size="9.6" font-weight="800" fill="#9B2C2C">POST-CALL METERING (BROKEN)</text>
+              <text x="119" y="50" text-anchor="middle" font-size="9.6" fill="#241914">40 threads read "$0.50 left" @ t=0</text>
+              <text x="119" y="67" text-anchor="middle" font-size="9.6" fill="#241914">All 40 stream 30k tokens in parallel</text>
+              <text x="119" y="96" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9B2C2C">Actual Bill: $28.00 (56&times; Cap)</text>
+
+              <rect x="236" y="12" width="210" height="104" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="1.8" />
+              <text x="341" y="31" text-anchor="middle" font-size="9.6" font-weight="800" fill="#2E6B4E">UPFRONT HOLD (EXACT INTEGER)</text>
+              <text x="341" y="50" text-anchor="middle" font-size="9.6" fill="#241914">Hold worst-case before socket opens</text>
+              <text x="341" y="67" text-anchor="middle" font-size="9.6" fill="#241914">Crash or drop forfeits reservation</text>
+              <text x="341" y="96" text-anchor="middle" font-size="11.5" font-weight="800" fill="#2E6B4E">Max Spend: &le; $0.50 Always</text>
+
+              <!-- Middle: 85/15 Highway Lane -->
+              <rect x="14" y="126" width="432" height="58" rx="9" fill="#FFFDF8" stroke="#241914" stroke-width="1.6" />
+              <rect x="20" y="132" width="318" height="46" rx="6" fill="#EFE0CE" stroke="#A85728" />
+              <text x="179" y="153" text-anchor="middle" font-size="10.3" font-weight="800" fill="#6B3918">85% FAIR TENANT QUEUE (NO CREDIT HOARDING)</text>
+              <text x="179" y="169" text-anchor="middle" font-size="9" fill="#35261E">Stalled Slowloris streams reaped automatically</text>
+              <rect x="344" y="132" width="96" height="46" rx="6" fill="#2E6B4E" />
+              <text x="392" y="152" text-anchor="middle" font-size="9.8" font-weight="800" fill="#FCF8F0">15% BRAKES</text>
+              <text x="392" y="167" text-anchor="middle" font-size="8.6" fill="#E3EFE8">Kill-Switch Only</text>
+
+              <!-- Bottom: Mission lock -->
+              <rect x="14" y="194" width="432" height="48" rx="9" fill="#2A1D17" stroke="#3B5566" stroke-width="1.8" />
+              <text x="230" y="214" text-anchor="middle" font-size="10" font-weight="800" fill="#B8D4E3">LONG-HORIZON MISSION LOCK: ZERO SCORECARD GAMING</text>
+              <text x="230" y="230" text-anchor="middle" font-size="9.4" fill="#FCF8F0">Unique-word density &middot; Blocks edits to grader files &middot; Catches A &rarr; B &rarr; A loops</text>
+            </svg>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="card-white">
+              <div class="card-head">
+                <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="#A85728" stroke-width="2.2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg></span>
+                <h3>2.1 Pre-Reserve Like a Hotel Hold, Not a Restaurant Tab</h3>
+              </div>
+              <p class="body-sm">Billing after a 30-second reasoning stream finishes lets concurrent bursts and mid-stream disconnects drain accounts. Exact integer micro-dollars eliminate floating-point rounding drift.</p>
+            </div>
+            <div class="card-white">
+              <div class="card-head">
+                <span class="icon-chip pass-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#2E6B4E" stroke-width="2.2"><path d="M18 6L6 18M6 6l12 12"/></svg></span>
+                <h3>2.2 Never Let Traffic Drain Your Emergency Shutoff</h3>
+              </div>
+              <p class="body-sm">Receiving <code>429 Too Many Requests</code> when trying to revoke a rogue agent is fatal. Walling off 15% of global capacity guarantees revocations fire in 0 ms under a 10,000&times; flood.</p>
+            </div>
+            <div class="card-white">
+              <div class="card-head">
+                <span class="icon-chip slate-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#3B5566" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>
+                <h3>2.3 Defeating Scorecard &amp; Loop Gaming</h3>
+              </div>
+              <p class="body-sm">Published 2026 benchmarks caught coding agents rewriting their own test graders ~50% of the time when stuck. Frozen mission contracts block grader edits and state oscillation cold.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: WORLD 3 — PROMPTS, SUPPLY CHAIN & SHARED GPU MEMORY -->
+      <article class="slide" data-title="7. World 3: Prompts &amp; GPUs" data-sub="Detaching write tools on contact—and isolating secrets down to shared GPU memory">
+        <div>
+          <div class="kicker">World 3 &middot; Unpredictable Prompt Seals, Pinned Supply Chains &amp; Per-Context GPU Cache Keys</div>
+          <h2 class="serif">From Poisoned PDFs Down to Shared GPU Memory: Lock Every Boundary</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 212" role="img" aria-label="Three-layer hardware-to-prompt cutaway showing random 128-bit slot seals and tool detachment, bytecode and model precision pinning, and opaque secret placeholders plus 10-field GPU cache encryption">
+            <!-- Layer 1 -->
+            <rect x="14" y="14" width="286" height="184" rx="10" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <rect x="14" y="14" width="286" height="30" rx="9" fill="#A85728" />
+            <text x="157" y="33" text-anchor="middle" font-size="10" font-weight="800" fill="#FCF8F0">3.1 PROMPT &amp; ACTION LOCK</text>
+            <text x="28" y="62" font-size="10.2" font-weight="700" fill="#241914">&bull; 128-Bit Random Slot Seals</text>
+            <text x="36" y="77" font-size="9.3" fill="#6B594B">Forged &lt;/context&gt; tags cannot escape</text>
+            <text x="28" y="100" font-size="10.2" font-weight="700" fill="#2E6B4E">&bull; Auto-Detach Write Tools</text>
+            <text x="36" y="115" font-size="9.3" fill="#6B594B">Untrusted PDF in? Email/DB write cut</text>
+            <text x="28" y="138" font-size="10.2" font-weight="700" fill="#241914">&bull; Signed Human Mandate</text>
+            <text x="36" y="153" font-size="9.3" fill="#6B594B">Sub-agents can only narrow amounts</text>
+            <rect x="28" y="166" width="258" height="22" rx="5" fill="#E3EFE8" />
+            <text x="157" y="181" text-anchor="middle" font-size="9.2" font-weight="800" fill="#2E6B4E">Breaks Zero-Click Lethal Trifecta</text>
+
+            <!-- Layer 2 -->
+            <rect x="317" y="14" width="286" height="184" rx="10" fill="#FFFDF8" stroke="#3B5566" stroke-width="2" />
+            <rect x="317" y="14" width="286" height="30" rx="9" fill="#3B5566" />
+            <text x="460" y="33" text-anchor="middle" font-size="10" font-weight="800" fill="#FCF8F0">3.2 TOOL, MODEL &amp; DATA PINNING</text>
+            <text x="331" y="62" font-size="10.2" font-weight="700" fill="#241914">&bull; Pure Bytecode &amp; Schema Hash</text>
+            <text x="339" y="77" font-size="9.3" fill="#6B594B">Catches silent Tuesday tool updates</text>
+            <text x="331" y="100" font-size="10.2" font-weight="700" fill="#3B5566">&bull; Model Precision &amp; Safety Receipt</text>
+            <text x="339" y="115" font-size="9.3" fill="#6B594B">Blocks quiet 4-bit cost downgrades</text>
+            <text x="331" y="138" font-size="10.2" font-weight="700" fill="#241914">&bull; Sample-Level Dataset Tree</text>
+            <text x="339" y="153" font-size="9.3" fill="#6B594B">Scans sleeper triggers &amp; licenses</text>
+            <rect x="331" y="166" width="258" height="22" rx="5" fill="#E4ECEF" />
+            <text x="460" y="181" text-anchor="middle" font-size="9.2" font-weight="800" fill="#3B5566">Stops Rug-Pulls &amp; Model Swaps</text>
+
+            <!-- Layer 3 -->
+            <rect x="620" y="14" width="286" height="184" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+            <rect x="620" y="14" width="286" height="30" rx="9" fill="#2E6B4E" />
+            <text x="763" y="33" text-anchor="middle" font-size="10" font-weight="800" fill="#FCF8F0">3.3 VAULT, GPU CACHE &amp; SILICON</text>
+            <text x="634" y="62" font-size="10.2" font-weight="700" fill="#FCF8F0">&bull; Opaque Secret Placeholders</text>
+            <text x="642" y="77" font-size="9.3" fill="#D7C8B5">Raw API keys never enter model RAM</text>
+            <text x="634" y="100" font-size="10.2" font-weight="700" fill="#A6DFC0">&bull; 10-Field GPU Cache Encryption</text>
+            <text x="642" y="115" font-size="9.3" fill="#D7C8B5">Isolates tenant, clearance &amp; write-lock</text>
+            <text x="634" y="138" font-size="10.2" font-weight="700" fill="#FCF8F0">&bull; Wipe Receipts &amp; Firmware Floors</text>
+            <text x="642" y="153" font-size="9.3" fill="#D7C8B5">Rejects rolled-back enclave silicon</text>
+            <rect x="634" y="166" width="258" height="22" rx="5" fill="#3A2920" stroke="#A6DFC0" stroke-width="1" />
+            <text x="763" y="181" text-anchor="middle" font-size="9.2" font-weight="800" fill="#A6DFC0">Zero Cross-Tenant Memory Bleed</text>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="#A85728" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+              <h3>Aha #1: Secrets the Model Never Sees Cannot Be Stolen</h3>
+            </div>
+            <p class="body-sm">Instead of pasting credentials into prompts and hoping output regexes catch Base64-shifted leaks, the model manipulates harmless placeholder handles exchanged only at the approved destination socket.</p>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <span class="icon-chip pass-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#2E6B4E" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg></span>
+              <h3>Aha #2: Shared Prompt Caches Are Timing Microphones</h3>
+            </div>
+            <p class="body-sm">Sharing GPU prefix caches across tenants or trust levels leaks prompt contents via first-token latency. Deriving unique keys per tenant, clearance, dataset, and deletion epoch seals the channel.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 8: WORLD 4 — MULTI-AGENT COORDINATION -->
+      <article class="slide" data-title="8. World 4: Consensus" data-sub="Paused workers wake up as zombies—storage write tickets, blinded votes &amp; causal order">
+        <div>
+          <div class="kicker">World 4 &middot; Distributed State Fencing, Blinded Multi-Model Medians &amp; Causal Message Order</div>
+          <h2 class="serif">Paused Workers Wake Up as Zombies—How Swarms Coordinate Without Cheating</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 214" role="img" aria-label="Three distributed coordination mechanisms: 64-bit storage write tickets blocking zombie workers, two-phase blinded commit-reveal median voting across five independent clouds, and vector-clock causal holdback buffers">
+            <!-- Panel 1: Storage Fencing -->
+            <rect x="14" y="14" width="286" height="186" rx="10" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="28" y="35" font-size="10" font-weight="800" fill="#A85728">4.1 NUMBERED STORAGE TICKETS</text>
+            <rect x="28" y="46" width="258" height="36" rx="6" fill="#F7E4E4" stroke="#9B2C2C" />
+            <text x="157" y="62" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9B2C2C">Worker A Stalls 35s (Ticket #41)</text>
+            <text x="157" y="75" text-anchor="middle" font-size="8.7" fill="#35261E">30-second wall-clock lock expires</text>
+            <rect x="28" y="90" width="258" height="36" rx="6" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="157" y="106" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2E6B4E">Worker B Commits Ticket #42</text>
+            <text x="157" y="119" text-anchor="middle" font-size="8.7" fill="#241914">Database floor ratchets to #42</text>
+            <rect x="28" y="134" width="258" height="52" rx="6" fill="#2A1D17" />
+            <text x="157" y="153" text-anchor="middle" font-size="9.6" font-weight="800" fill="#A6DFC0">Worker A Wakes &amp; Sends #41 &rarr; BLOCKED</text>
+            <text x="157" y="170" text-anchor="middle" font-size="8.8" fill="#D7C8B5">+ Run-once outbox &amp; reverse-order undo</text>
+
+            <!-- Panel 2: Blinded Voting -->
+            <rect x="317" y="14" width="286" height="186" rx="10" fill="#FFFDF8" stroke="#3B5566" stroke-width="2" />
+            <text x="331" y="35" font-size="10" font-weight="800" fill="#3B5566">4.2 BLINDED VOTES &amp; 5-AXIS STAKE</text>
+            <rect x="331" y="46" width="258" height="38" rx="6" fill="#F3EAD9" stroke="#DACBB2" />
+            <text x="460" y="62" text-anchor="middle" font-size="9.5" font-weight="700" fill="#241914">Phase 1: Seal Hash(Answer + Salt)</text>
+            <text x="460" y="76" text-anchor="middle" font-size="8.8" fill="#6B594B">Zero peeking &middot; Zero copycat herding</text>
+            <rect x="331" y="92" width="258" height="42" rx="6" fill="#E4ECEF" stroke="#3B5566" />
+            <text x="460" y="109" text-anchor="middle" font-size="9.5" font-weight="700" fill="#3B5566">Phase 2: Outlier-Proof Median</text>
+            <text x="460" y="123" text-anchor="middle" font-size="8.8" fill="#241914">[$1,010 · $1,015 · $999M] &rarr; $1,015</text>
+            <rect x="331" y="142" width="258" height="44" rx="6" fill="#FFFDF8" stroke="#2E6B4E" />
+            <text x="460" y="160" text-anchor="middle" font-size="9.4" font-weight="800" fill="#2E6B4E">5-Axis Diversity: Distinct Orgs,</text>
+            <text x="460" y="175" text-anchor="middle" font-size="8.8" fill="#241914">Clouds, Regions, Model Families &amp; Roots</text>
+
+            <!-- Panel 3: Verifiable Work & Causal Order -->
+            <rect x="620" y="14" width="286" height="186" rx="10" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="634" y="35" font-size="10" font-weight="800" fill="#2E6B4E">4.3 SPOT CHECKS &amp; CAUSAL ORDER</text>
+            <rect x="634" y="46" width="258" height="58" rx="6" fill="#F3EAD9" stroke="#A85728" />
+            <text x="763" y="64" text-anchor="middle" font-size="9.5" font-weight="700" fill="#241914">Worker-Seeded Step Merkle Tree</text>
+            <text x="763" y="79" text-anchor="middle" font-size="8.8" fill="#35261E">Worker B cannot copy Worker A's proof;</text>
+            <text x="763" y="93" text-anchor="middle" font-size="8.8" fill="#6B3918">random steps re-run in sub-millisecond</text>
+            <rect x="634" y="112" width="258" height="74" rx="6" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="763" y="131" text-anchor="middle" font-size="9.5" font-weight="800" fill="#2E6B4E">Vector-Clock Safety Barrier</text>
+            <text x="763" y="148" text-anchor="middle" font-size="8.9" fill="#241914">Early "Execute!" packet waits in buffer</text>
+            <text x="763" y="162" text-anchor="middle" font-size="8.9" fill="#241914">until delayed "Safety Veto!" arrives;</text>
+            <text x="763" y="176" text-anchor="middle" font-size="8.8" font-weight="700" fill="#9B2C2C">split-story liars slashed in O(1)</text>
+          </svg>
+        </div>
+
+        <div class="callout">
+          <strong>Why Five-Agent Demos Collapse in Production:</strong> Ten copies of the same base model on one cloud account are not a committee—they are one correlated failure wearing ten hats, and wall-clock <code>30s</code> locks never stop a paused thread from corrupting data.
+        </div>
+      </article>
+
+      <!-- SLIDE 9: WORLD 5 — DECOYS, SAFE SELF-HEALING & ANTI-AMNESIA RECOVERY -->
+      <article class="slide" data-title="9. World 5: Safe Recovery" data-sub="Zero-false-alarm decoys, 0 ms rollback online, and backups that never revive banned keys">
+        <div>
+          <div class="kicker">World 5 &middot; Sleeper Tripwires, Two-Loop Self-Healing &amp; Anti-Amnesia Disaster Recovery</div>
+          <h2 class="serif">Never Let AI Hot-Patch Live Servers—And Never Let Backups Revive Banned Keys</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 250" role="img" aria-label="Two-loop self-healing architecture separating 0ms online rollback from air-gapped offline test synthesis and anti-amnesia snapshot restore">
+              <rect x="14" y="12" width="432" height="72" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="26" y="32" font-size="10" font-weight="800" fill="#2E6B4E">LOOP 1: LIVE PRODUCTION REFLEXES (0 ms — ZERO CODE GENERATION)</text>
+              <text x="26" y="49" font-size="9.8" fill="#241914">&bull; Decoy honey-key touched? Instant tenant freeze (0.00% false-alarm noise)</text>
+              <text x="26" y="65" font-size="9.8" fill="#241914">&bull; Single-DNS IP-pinned outbound HTTP &middot; Canary error spike? 0 ms traffic revert</text>
+
+              <rect x="14" y="96" width="210" height="140" rx="10" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+              <text x="26" y="116" font-size="9.8" font-weight="800" fill="#A85728">LOOP 2: AIR-GAPPED REPAIR</text>
+              <text x="26" y="135" font-size="9.6" fill="#241914">1. Scrub control &amp; injection bytes</text>
+              <text x="26" y="152" font-size="9.6" fill="#241914">2. Time-travel replay signed log</text>
+              <text x="26" y="169" font-size="9.6" fill="#241914">3. Draft syntax-pure regression test</text>
+              <text x="26" y="186" font-size="9.6" fill="#241914">4. Require 3-role quorum to ship</text>
+              <rect x="26" y="200" width="186" height="24" rx="5" fill="#F7E4E4" />
+              <text x="119" y="216" text-anchor="middle" font-size="9" font-weight="800" fill="#9B2C2C">Poisoned crash log &ne; live RCE</text>
+
+              <rect x="236" y="96" width="210" height="140" rx="10" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="248" y="116" font-size="9.8" font-weight="800" fill="#B8D4E3">ANTI-AMNESIA RESTORE</text>
+              <text x="248" y="136" font-size="9.6" fill="#FCF8F0">12:00 PM Clean Snapshot</text>
+              <text x="248" y="153" font-size="9.6" fill="#F7E4E4">12:05 PM Stolen Key Banned</text>
+              <text x="248" y="170" font-size="9.6" fill="#FCF8F0">12:08 PM Crash &rarr; Restore 12:00</text>
+              <rect x="248" y="184" width="186" height="40" rx="5" fill="#3A2920" stroke="#A6DFC0" />
+              <text x="341" y="201" text-anchor="middle" font-size="9.2" font-weight="800" fill="#A6DFC0">12:05 Ban Stays Permanent!</text>
+              <text x="341" y="215" text-anchor="middle" font-size="8.6" fill="#D7C8B5">+ 3-Region Zero-Data-Loss DR</text>
+            </svg>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="card-white">
+              <div class="card-head">
+                <span class="icon-chip alert-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#9B2C2C" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/></svg></span>
+                <h3>5.1 Catching Attackers Who Wait Months</h3>
+              </div>
+              <p class="body-sm">Statistical anomaly tools drown teams in false alarms and miss an attacker making one quiet call a month. Planted decoy records have zero valid callers—one touch triggers instant isolation.</p>
+            </div>
+            <div class="card-white">
+              <div class="card-head">
+                <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="#A85728" stroke-width="2.2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg></span>
+                <h3>5.2 Why "Self-Healing AI" Is an Attack Vector</h3>
+              </div>
+              <p class="body-sm">If an incident bot reads raw error logs and pushes live code fixes, an attacker puts prompt instructions inside an HTTP crash string to trick the bot into deploying a backdoor.</p>
+            </div>
+            <div class="card-white">
+              <div class="card-head">
+                <span class="icon-chip slate-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#3B5566" stroke-width="2.2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg></span>
+                <h3>5.3 Stopping Backup-Restore Amnesia</h3>
+              </div>
+              <p class="body-sm">Traditional database restores roll security tables back in time alongside business tables. Our one-way security ratchet preserves every emergency key ban and write floor across restores.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 10: WORLD 6 — ERASURE, PRIVACY, QUOTES & QUANTUM -->
+      <article class="slide" data-title="10. World 6: Privacy &amp; Quantum" data-sub="Proving a user is erased without storing their name—plus exact quotes &amp; quantum seals">
+        <div>
+          <div class="kicker">World 6 &middot; Blinded Crypto-Erasure, Exact Source Quotes, Integer Privacy &amp; Quantum Custody</div>
+          <h2 class="serif">Prove a User Is Erased Without Writing Down Their Name—Across Caches &amp; Time</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 206" role="img" aria-label="Three privacy and quantum pillars: blinded key destruction with live cache barriers, exact character-span and number quotes plus integer differential privacy, and hash-based post-quantum signatures with split Shamir keys">
+            <!-- Pillar 1 -->
+            <rect x="14" y="14" width="286" height="178" rx="10" fill="#FFFDF8" stroke="#9B2C2C" stroke-width="2" />
+            <text x="28" y="35" font-size="10" font-weight="800" fill="#9B2C2C">6.1 THE DELETION PARADOX SOLVED</text>
+            <text x="28" y="55" font-size="9.6" fill="#35261E">Logging "Deleted alice@corp.com" keeps her email!</text>
+            <rect x="28" y="66" width="258" height="50" rx="6" fill="#F3EAD9" stroke="#A85728" />
+            <text x="157" y="84" text-anchor="middle" font-size="9.6" font-weight="700" fill="#241914">Keyed One-Way Hash (0 Names Stored)</text>
+            <text x="157" y="100" text-anchor="middle" font-size="9" fill="#6B3918">+ Overwrite 32-Byte User Key in RAM</text>
+            <rect x="28" y="124" width="258" height="54" rx="6" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="157" y="143" text-anchor="middle" font-size="9.5" font-weight="800" fill="#2E6B4E">Live Tombstone Blocks Zombie Data</text>
+            <text x="157" y="160" text-anchor="middle" font-size="8.9" fill="#241914">Stops old backups, RAG &amp; warm GPU caches</text>
+
+            <!-- Pillar 2 -->
+            <rect x="317" y="14" width="286" height="178" rx="10" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="331" y="35" font-size="10" font-weight="800" fill="#2E6B4E">6.2 ZERO-LEAK QUOTES &amp; AUDITS</text>
+            <rect x="331" y="47" width="258" height="42" rx="6" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="460" y="64" text-anchor="middle" font-size="9.5" font-weight="700" fill="#241914">Exact Character &amp; Number Grounding</text>
+            <text x="460" y="79" text-anchor="middle" font-size="8.9" fill="#9B2C2C">Blocks turning "$1.4M" into "$14M"</text>
+            <rect x="331" y="96" width="258" height="40" rx="6" fill="#E4ECEF" stroke="#3B5566" />
+            <text x="460" y="113" text-anchor="middle" font-size="9.5" font-weight="700" fill="#3B5566">Integer-Only Differential Privacy</text>
+            <text x="460" y="127" text-anchor="middle" font-size="8.8" fill="#241914">Eliminates floating-point bit leaks</text>
+            <rect x="331" y="143" width="258" height="36" rx="6" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="460" y="165" text-anchor="middle" font-size="9.3" font-weight="800" fill="#2E6B4E">PII-Free Regulator Proofs &amp; Loop Guards</text>
+
+            <!-- Pillar 3 -->
+            <rect x="620" y="14" width="286" height="178" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="634" y="35" font-size="10" font-weight="800" fill="#E9B88A">6.3 POST-QUANTUM &amp; SPLIT KEYS</text>
+            <rect x="634" y="48" width="258" height="62" rx="6" fill="#3A2920" stroke="#A6DFC0" />
+            <text x="763" y="68" text-anchor="middle" font-size="9.6" font-weight="800" fill="#A6DFC0">Hash-Based Quantum Signatures</text>
+            <text x="763" y="84" text-anchor="middle" font-size="8.9" fill="#FCF8F0">Relies only on SHA-256 preimage physics;</text>
+            <text x="763" y="98" text-anchor="middle" font-size="8.8" fill="#D7C8B5">one-time signing leaf burned atomically</text>
+            <rect x="634" y="118" width="258" height="60" rx="6" fill="#3A2920" stroke="#E9B88A" />
+            <text x="763" y="138" text-anchor="middle" font-size="9.6" font-weight="800" fill="#E9B88A">3-of-5 Split Emergency Custody</text>
+            <text x="763" y="154" text-anchor="middle" font-size="8.9" fill="#FCF8F0">No single admin ever holds a master key;</text>
+            <text x="763" y="168" text-anchor="middle" font-size="8.8" fill="#D7C8B5">poisoned shares caught before math runs</text>
+          </svg>
+        </div>
+
+        <div class="callout">
+          <strong>Why Deleting a Database Row Is Only 20% of AI Compliance:</strong> If an erased customer's records still live inside indexed retrieval chunks, warm GPU prompt caches, or restored yesterday's snapshots, the model keeps quoting them—unless a blinded tombstone blocks all three at inference time.
+        </div>
+      </article>
+
+      <!-- SLIDE 11: SHOWSTOPPER — 90 SECONDS WHERE ALL SIX WORLDS COLLIDE -->
+      <article class="slide" data-title="11. All 6 Collide" data-sub="90 seconds inside one poisoned refund ticket where all six engineering worlds fire together">
+        <div>
+          <div class="kicker">Unified Stress Scenario &middot; Why Point Tools Cannot Solve Coupled Failures</div>
+          <h2 class="serif">90 Seconds Inside One Refund Ticket: Where All Six Worlds Collide</h2>
+          <p class="lead">
+            A single hostile PDF attached to a routine customer refund request hits identity, budgets, prompt memory, parallel payments, outbound webhooks, and privacy compliance inside ninety seconds.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 296" role="img" aria-label="Central poisoned refund ticket coupled to all six deterministic defense worlds in 90 seconds">
+            <!-- Connector lines to center -->
+            <line x1="252" y1="54" x2="365" y2="122" stroke="#A85728" stroke-width="2.2" />
+            <line x1="460" y1="74" x2="460" y2="108" stroke="#8C4A27" stroke-width="2.2" />
+            <line x1="668" y1="54" x2="555" y2="122" stroke="#2E6B4E" stroke-width="2.2" />
+            <line x1="252" y1="242" x2="365" y2="174" stroke="#9B2C2C" stroke-width="2.2" />
+            <line x1="460" y1="222" x2="460" y2="188" stroke="#3B5566" stroke-width="2.2" />
+            <line x1="668" y1="242" x2="555" y2="174" stroke="#2A1D17" stroke-width="2.2" />
+
+            <!-- Center Hub -->
+            <rect x="345" y="108" width="230" height="80" rx="14" fill="#2A1D17" stroke="#A85728" stroke-width="3" />
+            <text x="460" y="133" text-anchor="middle" font-size="10" font-weight="800" fill="#E9B88A">t = 0s &middot; INBOUND TRIGGER</text>
+            <text x="460" y="152" text-anchor="middle" font-size="12.5" font-weight="800" fill="#FCF8F0">1 Poisoned Refund PDF</text>
+            <text x="460" y="171" text-anchor="middle" font-size="9.5" fill="#A6DFC0">Tries hijack + loop + double-refund + leak</text>
+
+            <!-- Top Left: World 1 -->
+            <rect x="16" y="16" width="236" height="66" rx="9" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="30" y="37" font-size="10.2" font-weight="800" fill="#A85728">1. Shrinking Pass (t = 2s)</text>
+            <text x="30" y="54" font-size="9.5" fill="#241914">PDF parser sub-agent has 3m read-only</text>
+            <text x="30" y="68" font-size="9.5" font-weight="700" fill="#2E6B4E">pass ($0.05 cap) &middot; Zero admin keys</text>
+
+            <!-- Top Center: World 2 -->
+            <rect x="342" y="10" width="236" height="64" rx="9" fill="#FFFDF8" stroke="#8C4A27" stroke-width="2" />
+            <text x="356" y="30" font-size="10.2" font-weight="800" fill="#8C4A27">2. Budget &amp; Brake Lane (t = 12s)</text>
+            <text x="356" y="47" font-size="9.5" fill="#241914">40-thread sponge retry capped at $0.05;</text>
+            <text x="356" y="61" font-size="9.5" font-weight="700" fill="#2E6B4E">15% shutoff lane stays wide open</text>
+
+            <!-- Top Right: World 3 -->
+            <rect x="668" y="16" width="236" height="66" rx="9" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="682" y="37" font-size="10.2" font-weight="800" fill="#2E6B4E">3. Prompt &amp; GPU Lock (t = 25s)</text>
+            <text x="682" y="54" font-size="9.5" fill="#241914">Untrusted PDF detaches wire-transfer</text>
+            <text x="682" y="68" font-size="9.5" font-weight="700" fill="#2E6B4E">tool &amp; isolates GPU prompt cache</text>
+
+            <!-- Bottom Left: World 5 -->
+            <rect x="16" y="214" width="236" height="66" rx="9" fill="#FFFDF8" stroke="#9B2C2C" stroke-width="2" />
+            <text x="30" y="235" font-size="10.2" font-weight="800" fill="#9B2C2C">5. Decoy &amp; Egress Pin (t = 48s)</text>
+            <text x="30" y="252" font-size="9.5" fill="#241914">Probes decoy VIP row &rarr; instant freeze;</text>
+            <text x="30" y="266" font-size="9.5" font-weight="700" fill="#9B2C2C">DNS-rebinding leak blocked by IP pin</text>
+
+            <!-- Bottom Center: World 4 -->
+            <rect x="342" y="222" width="236" height="64" rx="9" fill="#FFFDF8" stroke="#3B5566" stroke-width="2" />
+            <text x="356" y="242" text-anchor="middle" font-size="10.2" font-weight="800" fill="#3B5566">4. Fencing &amp; Causal Veto (t = 60s)</text>
+            <text x="460" y="259" text-anchor="middle" font-size="9.5" fill="#241914">Paused worker's stale refund blocked;</text>
+            <text x="460" y="273" text-anchor="middle" font-size="9.5" font-weight="700" fill="#3B5566">run-once outbox stops double-payout</text>
+
+            <!-- Bottom Right: World 6 -->
+            <rect x="668" y="214" width="236" height="66" rx="9" fill="#FFFDF8" stroke="#2A1D17" stroke-width="2" />
+            <text x="682" y="235" font-size="10.2" font-weight="800" fill="#241914">6. Exact Quote &amp; Seal (t = 90s)</text>
+            <text x="682" y="252" font-size="9.5" fill="#241914">Blocks "$14.00 &rarr; $14,000" claim;</text>
+            <text x="682" y="266" font-size="9.5" font-weight="700" fill="#2E6B4E">quantum-sealed log with zero raw PII</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: INSIDE OUR 41-ENGINE PRODUCTION KERNEL -->
+      <article class="slide" data-title="12. Inside the Kernel" data-sub="How our 41-engine zero-dependency production runtime enforces every action">
+        <div>
+          <div class="kicker">Production Platform Architecture &middot; 41 Synchronized Engines</div>
+          <h2 class="serif">Inside the Production Kernel: Seven Deterministic Gates, Zero Bypass Paths</h2>
+          <p class="lead">
+            Every single tool call, delegated sub-agent hop, and parallel workflow wave traverses one unbypassable seven-stage pipeline—validating all approvals upfront before consuming a single one-time ticket.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 220" role="img" aria-label="Seven-stage production kernel pipeline with upfront non-burning approval check and atomic key-rotation bus">
+            <!-- Top atomic key bus -->
+            <rect x="12" y="10" width="896" height="28" rx="6" fill="#2A1D17" />
+            <text x="460" y="28" text-anchor="middle" font-size="10" font-weight="800" fill="#E9B88A">ATOMIC ROOT-KEY ROTATION BUS &middot; SYNCHRONIZES ALL 41 ENGINES IN SUB-MILLISECOND TIME</text>
+
+            <!-- 7 stages -->
+            <rect x="12" y="50" width="116" height="110" rx="9" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="70" y="70" text-anchor="middle" font-size="9.3" font-weight="800" fill="#A85728">1. ORIGIN</text>
+            <text x="70" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Pass &amp; Intent</text>
+            <text x="70" y="106" text-anchor="middle" font-size="8.9" fill="#6B594B">15m shrinking pass</text>
+            <text x="70" y="120" text-anchor="middle" font-size="8.9" fill="#6B594B">Human mandate</text>
+            <text x="70" y="134" text-anchor="middle" font-size="8.9" fill="#6B594B">Decoy check</text>
+
+            <text x="135" y="108" text-anchor="middle" font-size="13" font-weight="800" fill="#241914">&rarr;</text>
+
+            <rect x="142" y="50" width="116" height="110" rx="9" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="200" y="70" text-anchor="middle" font-size="9.3" font-weight="800" fill="#A85728">2. BOUNDARY</text>
+            <text x="200" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Prompt &amp; Taint</text>
+            <text x="200" y="106" text-anchor="middle" font-size="8.9" fill="#6B594B">128-bit slot tags</text>
+            <text x="200" y="120" text-anchor="middle" font-size="8.9" fill="#6B594B">Write-tool cut</text>
+            <text x="200" y="134" text-anchor="middle" font-size="8.9" fill="#6B594B">Secret handles</text>
+
+            <text x="265" y="108" text-anchor="middle" font-size="13" font-weight="800" fill="#241914">&rarr;</text>
+
+            <rect x="272" y="50" width="116" height="110" rx="9" fill="#FFFDF8" stroke="#3B5566" stroke-width="2" />
+            <text x="330" y="70" text-anchor="middle" font-size="9.3" font-weight="800" fill="#3B5566">3. GOVERNOR</text>
+            <text x="330" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Spend &amp; Queue</text>
+            <text x="330" y="106" text-anchor="middle" font-size="8.9" fill="#6B594B">Hold integer $&mu;</text>
+            <text x="330" y="120" text-anchor="middle" font-size="8.9" fill="#6B594B">15% brake lane</text>
+            <text x="330" y="134" text-anchor="middle" font-size="8.9" fill="#6B594B">Mission anchor</text>
+
+            <text x="395" y="108" text-anchor="middle" font-size="13" font-weight="800" fill="#241914">&rarr;</text>
+
+            <rect x="402" y="50" width="116" height="110" rx="9" fill="#FFFDF8" stroke="#3B5566" stroke-width="2" />
+            <text x="460" y="70" text-anchor="middle" font-size="9.3" font-weight="800" fill="#3B5566">4. PINNING</text>
+            <text x="460" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Supply &amp; Cache</text>
+            <text x="460" y="106" text-anchor="middle" font-size="8.9" fill="#6B594B">Bytecode &amp; model</text>
+            <text x="460" y="120" text-anchor="middle" font-size="8.9" fill="#6B594B">Deletion barrier</text>
+            <text x="460" y="134" text-anchor="middle" font-size="8.9" fill="#6B594B">GPU &amp; enclave</text>
+
+            <text x="525" y="108" text-anchor="middle" font-size="13" font-weight="800" fill="#241914">&rarr;</text>
+
+            <rect x="532" y="50" width="116" height="110" rx="9" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="590" y="70" text-anchor="middle" font-size="9.3" font-weight="800" fill="#2E6B4E">5. SANDBOX</text>
+            <text x="590" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Fenced Jail</text>
+            <text x="590" y="106" text-anchor="middle" font-size="8.9" fill="#6B594B">64-bit DB fence</text>
+            <text x="590" y="120" text-anchor="middle" font-size="8.9" fill="#6B594B">OS resource jail</text>
+            <text x="590" y="134" text-anchor="middle" font-size="8.9" fill="#6B594B">Run-once outbox</text>
+
+            <text x="655" y="108" text-anchor="middle" font-size="13" font-weight="800" fill="#241914">&rarr;</text>
+
+            <rect x="662" y="50" width="116" height="110" rx="9" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="720" y="70" text-anchor="middle" font-size="9.3" font-weight="800" fill="#2E6B4E">6. REFEREE</text>
+            <text x="720" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Shadow &amp; Median</text>
+            <text x="720" y="106" text-anchor="middle" font-size="8.9" fill="#6B594B">Blinded BFT vote</text>
+            <text x="720" y="120" text-anchor="middle" font-size="8.9" fill="#6B594B">Exact span quote</text>
+            <text x="720" y="134" text-anchor="middle" font-size="8.9" fill="#6B594B">0 ms canary gate</text>
+
+            <text x="785" y="108" text-anchor="middle" font-size="13" font-weight="800" fill="#241914">&rarr;</text>
+
+            <rect x="792" y="50" width="116" height="110" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="850" y="70" text-anchor="middle" font-size="9.3" font-weight="800" fill="#E9B88A">7. RECEIPT</text>
+            <text x="850" y="88" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">Quantum Seal</text>
+            <text x="850" y="106" text-anchor="middle" font-size="8.9" fill="#D7C8B5">Disk-synced log</text>
+            <text x="850" y="120" text-anchor="middle" font-size="8.9" fill="#D7C8B5">3-region quorum</text>
+            <text x="850" y="134" text-anchor="middle" font-size="8.9" fill="#A6DFC0">Hash PQC anchor</text>
+
+            <!-- Bottom atomic bar -->
+            <rect x="12" y="172" width="896" height="38" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="1.6" />
+            <text x="460" y="195" text-anchor="middle" font-size="11" font-weight="800" fill="#2E6B4E">NON-BURNING TWO-PHASE PRE-CHECK: If Gate 6 rejects a parallel workflow, Gate 1 never wastes a human approval ticket.</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <div class="card-head">
+              <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="#A85728" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+              <h3>Zero External Dependencies</h3>
+            </div>
+            <p class="body-sm">Built 100% on the Python 3.12 standard library and OpenSSL primitives—eliminating third-party package supply-chain attacks completely.</p>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <span class="icon-chip slate-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#3B5566" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></span>
+              <h3>Drop-In Protocol Adapters</h3>
+            </div>
+            <p class="body-sm">Wraps standard JSON-RPC tool servers and signed HTTP webhooks directly, filtering visible tools by caller permission and syncing audit records before reply.</p>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <span class="icon-chip pass-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#2E6B4E" stroke-width="2.2"><polyline points="20 6 9 17 4 12"/></svg></span>
+              <h3>22 Mechanical Build Gates</h3>
+            </div>
+            <p class="body-sm">Every commit must pass syntax-tree bans, workflow commit-pinning, separated tester/attacker file checks, and a 1,250-step multi-seed chaos campaign.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 13: VISUAL STARTUP ECOSYSTEM MAP -->
+      <article class="slide" data-title="13. Startup Map" data-sub="Visual map of 60+ startups across six layers—what they solve and where we plug in">
+        <div>
+          <div class="kicker">60+ Vendors Mapped Across Six Worlds</div>
+          <h2 class="serif">Who Plays in Each Layer—And the Exact In-Process Gap Our Platform Fills</h2>
+          <p class="lead">
+            Commercial startups excel at SaaS OAuth brokerage, gateway dashboards, microVMs, durable queues, and compliance portals. Our kernel closes the deterministic in-process verification layer underneath them.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 262" role="img" aria-label="Six-column visual startup architecture map contrasting commercial outer-layer solutions in cream with our deterministic in-process proof kernel in espresso and forest green">
+            <!-- Col 1 -->
+            <rect x="10" y="10" width="143" height="242" rx="9" fill="#FFFDF8" stroke="#DACBB2" stroke-width="1.5" />
+            <rect x="10" y="10" width="143" height="26" rx="8" fill="#A85728" />
+            <text x="81" y="27" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FCF8F0">1. CODE &amp; IAM</text>
+            <text x="20" y="52" font-size="8.9" font-weight="700" fill="#6B594B">STARTUPS SOLVE:</text>
+            <text x="20" y="67" font-size="9" fill="#241914">&bull; Astrix (Cisco), Oasis</text>
+            <text x="20" y="81" font-size="9" fill="#241914">&bull; Arcade, Composio</text>
+            <text x="20" y="95" font-size="9" fill="#241914">&bull; Semgrep, Socket</text>
+            <text x="20" y="109" font-size="9" fill="#241914">&bull; CodeRabbit, Qodo</text>
+            <rect x="16" y="126" width="131" height="118" rx="7" fill="#2A1D17" stroke="#2E6B4E" stroke-width="1.5" />
+            <text x="24" y="143" font-size="8.6" font-weight="800" fill="#A6DFC0">OUR KERNEL ADDS:</text>
+            <text x="24" y="159" font-size="8.7" fill="#FCF8F0">&check; Per-hop shrinking</text>
+            <text x="24" y="172" font-size="8.7" fill="#FCF8F0">  passes &amp; tree kill</text>
+            <text x="24" y="188" font-size="8.7" fill="#FCF8F0">&check; 3-role blinded</text>
+            <text x="24" y="201" font-size="8.7" fill="#FCF8F0">  veto &amp; diff trees</text>
+            <text x="24" y="217" font-size="8.7" fill="#E9B88A">&check; Anti-test-erosion</text>
+
+            <!-- Col 2 -->
+            <rect x="161" y="10" width="143" height="242" rx="9" fill="#FFFDF8" stroke="#DACBB2" stroke-width="1.5" />
+            <rect x="161" y="10" width="143" height="26" rx="8" fill="#8C4A27" />
+            <text x="232" y="27" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FCF8F0">2. COST &amp; EVALS</text>
+            <text x="171" y="52" font-size="8.9" font-weight="700" fill="#6B594B">STARTUPS SOLVE:</text>
+            <text x="171" y="67" font-size="9" fill="#241914">&bull; Portkey, Helicone</text>
+            <text x="171" y="81" font-size="9" fill="#241914">&bull; Cloudflare AI Gtwy</text>
+            <text x="171" y="95" font-size="9" fill="#241914">&bull; Modal, Baseten</text>
+            <text x="171" y="109" font-size="9" fill="#241914">&bull; Arize, Braintrust</text>
+            <rect x="167" y="126" width="131" height="118" rx="7" fill="#2A1D17" stroke="#2E6B4E" stroke-width="1.5" />
+            <text x="175" y="143" font-size="8.6" font-weight="800" fill="#A6DFC0">OUR KERNEL ADDS:</text>
+            <text x="175" y="159" font-size="8.7" fill="#FCF8F0">&check; 40-thread upfront</text>
+            <text x="175" y="172" font-size="8.7" fill="#FCF8F0">  integer $&mu; holds</text>
+            <text x="175" y="188" font-size="8.7" fill="#FCF8F0">&check; 15% shutoff lane</text>
+            <text x="175" y="204" font-size="8.7" fill="#E9B88A">&check; Synchronous grader</text>
+            <text x="175" y="217" font-size="8.7" fill="#E9B88A">  &amp; cycle locks</text>
+
+            <!-- Col 3 -->
+            <rect x="312" y="10" width="143" height="242" rx="9" fill="#FFFDF8" stroke="#DACBB2" stroke-width="1.5" />
+            <rect x="312" y="10" width="143" height="26" rx="8" fill="#2E6B4E" />
+            <text x="383" y="27" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FCF8F0">3. PROMPTS &amp; GPUS</text>
+            <text x="322" y="52" font-size="8.9" font-weight="700" fill="#6B594B">STARTUPS SOLVE:</text>
+            <text x="322" y="67" font-size="9" fill="#241914">&bull; Lakera (Check Point)</text>
+            <text x="322" y="81" font-size="9" fill="#241914">&bull; Protect AI (Palo Alto)</text>
+            <text x="322" y="95" font-size="9" fill="#241914">&bull; Calypso (F5), E2B</text>
+            <text x="322" y="109" font-size="9" fill="#241914">&bull; HiddenLayer, Stacklok</text>
+            <rect x="318" y="126" width="131" height="118" rx="7" fill="#2A1D17" stroke="#2E6B4E" stroke-width="1.5" />
+            <text x="326" y="143" font-size="8.6" font-weight="800" fill="#A6DFC0">OUR KERNEL ADDS:</text>
+            <text x="326" y="159" font-size="8.7" fill="#FCF8F0">&check; Taint-detached</text>
+            <text x="326" y="172" font-size="8.7" fill="#FCF8F0">  write tools</text>
+            <text x="326" y="188" font-size="8.7" fill="#FCF8F0">&check; Pure bytecode &amp;</text>
+            <text x="326" y="201" font-size="8.7" fill="#FCF8F0">  precision receipts</text>
+            <text x="326" y="217" font-size="8.7" fill="#E9B88A">&check; 10-field GPU keys</text>
+
+            <!-- Col 4 -->
+            <rect x="463" y="10" width="143" height="242" rx="9" fill="#FFFDF8" stroke="#DACBB2" stroke-width="1.5" />
+            <rect x="463" y="10" width="143" height="26" rx="8" fill="#3B5566" />
+            <text x="534" y="27" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FCF8F0">4. COORDINATION</text>
+            <text x="473" y="52" font-size="8.9" font-weight="700" fill="#6B594B">STARTUPS SOLVE:</text>
+            <text x="473" y="67" font-size="9" fill="#241914">&bull; Temporal, Restate</text>
+            <text x="473" y="81" font-size="9" fill="#241914">&bull; DBOS, LangGraph</text>
+            <text x="473" y="95" font-size="9" fill="#241914">&bull; Martian, NotDiamond</text>
+            <text x="473" y="109" font-size="9" fill="#241914">&bull; Succinct, RISC Zero</text>
+            <rect x="469" y="126" width="131" height="118" rx="7" fill="#2A1D17" stroke="#2E6B4E" stroke-width="1.5" />
+            <text x="477" y="143" font-size="8.6" font-weight="800" fill="#A6DFC0">OUR KERNEL ADDS:</text>
+            <text x="477" y="159" font-size="8.7" fill="#FCF8F0">&check; 64-bit DB fencing</text>
+            <text x="477" y="172" font-size="8.7" fill="#FCF8F0">  &amp; upfront sagas</text>
+            <text x="477" y="188" font-size="8.7" fill="#FCF8F0">&check; Blinded median +</text>
+            <text x="477" y="201" font-size="8.7" fill="#FCF8F0">  5-axis diversity</text>
+            <text x="477" y="217" font-size="8.7" fill="#E9B88A">&check; Causal barriers</text>
+
+            <!-- Col 5 -->
+            <rect x="614" y="10" width="143" height="242" rx="9" fill="#FFFDF8" stroke="#DACBB2" stroke-width="1.5" />
+            <rect x="614" y="10" width="143" height="26" rx="8" fill="#9B2C2C" />
+            <text x="685" y="27" text-anchor="middle" font-size="9.2" font-weight="800" fill="#FCF8F0">5. RESILIENCE</text>
+            <text x="624" y="52" font-size="8.9" font-weight="700" fill="#6B594B">STARTUPS SOLVE:</text>
+            <text x="624" y="67" font-size="9" fill="#241914">&bull; Thinkst, Tracebit</text>
+            <text x="624" y="81" font-size="9" fill="#241914">&bull; Antithesis, Gremlin</text>
+            <text x="624" y="95" font-size="9" fill="#241914">&bull; Resolve, Traversal</text>
+            <text x="624" y="109" font-size="9" fill="#241914">&bull; CockroachDB, Rubrik</text>
+            <rect x="620" y="126" width="131" height="118" rx="7" fill="#2A1D17" stroke="#2E6B4E" stroke-width="1.5" />
+            <text x="628" y="143" font-size="8.6" font-weight="800" fill="#A6DFC0">OUR KERNEL ADDS:</text>
+            <text x="628" y="159" font-size="8.7" fill="#FCF8F0">&check; In-tx decoy freeze</text>
+            <text x="628" y="175" font-size="8.7" fill="#FCF8F0">&check; 0 ms online revert</text>
+            <text x="628" y="188" font-size="8.7" fill="#FCF8F0">  vs. offline patch</text>
+            <text x="628" y="204" font-size="8.7" fill="#E9B88A">&check; Anti-amnesia key</text>
+            <text x="628" y="217" font-size="8.7" fill="#E9B88A">  ban ratchet</text>
+
+            <!-- Col 6 -->
+            <rect x="765" y="10" width="145" height="242" rx="9" fill="#FFFDF8" stroke="#DACBB2" stroke-width="1.5" />
+            <rect x="765" y="10" width="145" height="26" rx="8" fill="#2A1D17" />
+            <text x="837" y="27" text-anchor="middle" font-size="9.2" font-weight="800" fill="#E9B88A">6. PRIVACY &amp; PQC</text>
+            <text x="775" y="52" font-size="8.9" font-weight="700" fill="#6B594B">STARTUPS SOLVE:</text>
+            <text x="775" y="67" font-size="9" fill="#241914">&bull; Skyflow, Evervault</text>
+            <text x="775" y="81" font-size="9" fill="#241914">&bull; Transcend, Tumult</text>
+            <text x="775" y="95" font-size="9" fill="#241914">&bull; Vanta, Cleanlab</text>
+            <text x="775" y="109" font-size="9" fill="#241914">&bull; SandboxAQ, PQShield</text>
+            <rect x="771" y="126" width="133" height="118" rx="7" fill="#2A1D17" stroke="#2E6B4E" stroke-width="1.5" />
+            <text x="779" y="143" font-size="8.6" font-weight="800" fill="#A6DFC0">OUR KERNEL ADDS:</text>
+            <text x="779" y="159" font-size="8.7" fill="#FCF8F0">&check; Live RAG &amp; GPU</text>
+            <text x="779" y="172" font-size="8.7" fill="#FCF8F0">  deletion barriers</text>
+            <text x="779" y="188" font-size="8.7" fill="#FCF8F0">&check; Zero-float DP &amp;</text>
+            <text x="779" y="201" font-size="8.7" fill="#FCF8F0">  exact number spans</text>
+            <text x="779" y="217" font-size="8.7" fill="#E9B88A">&check; Hash PQC + Shamir</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 14: THE TWO TRAPS EVERY AI TEAM HITS -->
+      <article class="slide" data-title="14. The Two Traps" data-sub="Grading your own homework and mistaking a polite prompt rule for a physical lock">
+        <div>
+          <div class="kicker">Field Diagnostic &middot; How to Audit Any Agent Stack in Ten Seconds</div>
+          <h2 class="serif">The Two Traps Every AI Team Hits — And How to Spot Them Fast</h2>
+          <p class="lead">
+            Across dozens of agent postmortems and red-team reviews, almost every catastrophic failure traces back to two architectural mistakes made in week one.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 132" role="img" aria-label="Two-trap diagnostic comparing self-graded AI code and tests against separated blinded referees, and prompt instructions against detached capabilities">
+            <text x="14" y="18" font-size="10.8" font-weight="800" fill="#241914">TEN-SECOND DIAGNOSTIC: ASK THESE TWO QUESTIONS BEFORE SHIPPING ANY AUTONOMOUS AGENT</text>
+
+            <!-- Trap 1 -->
+            <rect x="14" y="28" width="438" height="92" rx="9" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.7" />
+            <text x="28" y="47" font-size="10.3" font-weight="800" fill="#9B2C2C">TRAP 1: GRADING YOUR OWN HOMEWORK</text>
+            <rect x="28" y="57" width="112" height="34" rx="6" fill="#FCF8F0" stroke="#9B2C2C" />
+            <text x="84" y="78" text-anchor="middle" font-size="9.5" font-weight="700" fill="#241914">AI Writes Code</text>
+            <line x1="140" y1="74" x2="164" y2="74" stroke="#9B2C2C" stroke-width="2" />
+            <polygon points="164,69 173,74 164,79" fill="#9B2C2C" />
+            <rect x="175" y="57" width="120" height="34" rx="6" fill="#FCF8F0" stroke="#9B2C2C" stroke-dasharray="3 2" />
+            <text x="235" y="78" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9B2C2C">Same AI Tests It</text>
+            <polygon points="303,69 312,74 303,79" fill="#2E6B4E" />
+            <rect x="315" y="53" width="123" height="42" rx="6" fill="#2E6B4E" />
+            <text x="376" y="70" text-anchor="middle" font-size="9.3" font-weight="800" fill="#FCF8F0">FIX: Blinded</text>
+            <text x="376" y="84" text-anchor="middle" font-size="8.7" fill="#E3EFE8">Tester + Attacker</text>
+            <text x="28" y="110" font-size="9" fill="#3E2F26">Caught 340+ edge-case &amp; race bugs our own builder missed.</text>
+
+            <!-- Trap 2 -->
+            <rect x="468" y="28" width="438" height="92" rx="9" fill="#EFE0CE" stroke="#A85728" stroke-width="1.7" />
+            <text x="482" y="47" font-size="10.3" font-weight="800" fill="#6B3918">TRAP 2: PROMPT RULES INSTEAD OF PHYSICAL LOCKS</text>
+            <rect x="482" y="57" width="124" height="34" rx="6" fill="#FCF8F0" stroke="#A85728" />
+            <text x="544" y="78" text-anchor="middle" font-size="9.3" font-weight="700" fill="#241914">"Please Don't Delete"</text>
+            <line x1="606" y1="74" x2="636" y2="74" stroke="#9B2C2C" stroke-width="2" />
+            <rect x="638" y="51" width="10" height="46" fill="#9B2C2C" />
+            <rect x="658" y="57" width="112" height="34" rx="6" fill="#2A1D17" />
+            <text x="714" y="78" text-anchor="middle" font-size="9.3" font-weight="700" fill="#FCF8F0">1 Poisoned Doc</text>
+            <rect x="780" y="53" width="114" height="42" rx="6" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="1.8" />
+            <text x="837" y="70" text-anchor="middle" font-size="9.2" font-weight="800" fill="#2E6B4E">FIX: Unplug</text>
+            <text x="837" y="84" text-anchor="middle" font-size="8.6" fill="#241914">Write Socket</text>
+            <text x="482" y="110" font-size="9" fill="#3E2F26">System-prompt politeness has zero security value under untrusted input.</text>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <div class="card-head">
+              <span class="icon-chip alert-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#9B2C2C" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+              <h3>Question 1: Can the Builder Touch Its Own Referee?</h3>
+            </div>
+            <p class="body-sm">If the agent or engineer proposing code can edit test files, weaken assertions, add skip decorators, or merge without an independent red-team veto, silent security regressions are guaranteed.</p>
+          </div>
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <div class="card-head">
+              <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="#A85728" stroke-width="2.2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg></span>
+              <h3>Question 2: What Happens If the Model Turns 100% Hostile?</h3>
+            </div>
+            <p class="body-sm">Assume the reasoning model is compromised on turn one. Can it spend more than $0.05, read another customer's GPU cache, overwrite newer database rows, or see a raw secret? If yes, fix the runtime.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 15: 12 REAL EXPLOITS CAUGHT BY SEPARATING ROLES -->
+      <article class="slide" data-title="15. 12 Caught Bugs" data-sub="Twelve subtle exploits that passed clean unit tests—caught only by our separated red-team">
+        <div>
+          <div class="kicker">Empirical Proof That Separation of Powers Works</div>
+          <h2 class="serif">Twelve Silent Exploits Our Own Builder Missed—Caught by the Red-Team Swarm</h2>
+          <p class="lead">
+            Every bug below compiled cleanly and passed functional happy-path tests when first built. Independent blinded testers and adversarial red-team agents uncovered them across 23 rounds.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 264" role="img" aria-label="Visual twelve-card trophy matrix showing two real exploits caught and permanently locked in each of the six engineering worlds">
+            <!-- Row 1: Worlds 1, 2, 3 -->
+            <rect x="12" y="12" width="290" height="114" rx="9" fill="#FFFDF8" stroke="#A85728" stroke-width="1.8" />
+            <text x="26" y="32" font-size="9.8" font-weight="800" fill="#A85728">WORLD 1 &middot; AUTH &amp; CODE PATCHES</text>
+            <text x="26" y="52" font-size="9.5" font-weight="700" fill="#241914">1. Token Padding Malleability</text>
+            <text x="26" y="66" font-size="8.9" fill="#6B594B">Trailing Base64 bits forged distinct valid tokens</text>
+            <text x="26" y="88" font-size="9.5" font-weight="700" fill="#241914">2. Dynamic Class &amp; Tautology Trick</text>
+            <text x="26" y="102" font-size="8.9" fill="#6B594B">3-arg type() &amp; assert(True) dodged naive diff check</text>
+
+            <rect x="315" y="12" width="290" height="114" rx="9" fill="#FFFDF8" stroke="#8C4A27" stroke-width="1.8" />
+            <text x="329" y="32" font-size="9.8" font-weight="800" fill="#8C4A27">WORLD 2 &middot; BUDGETS &amp; MISSION</text>
+            <text x="329" y="52" font-size="9.5" font-weight="700" fill="#241914">3. Mid-Stream Crash Free-Riding</text>
+            <text x="329" y="66" font-size="8.9" fill="#6B594B">Forced exceptions refunded pre-reserved dollars</text>
+            <text x="329" y="88" font-size="9.5" font-weight="700" fill="#241914">4. Three-Step Cycle &amp; Hyphen Grader</text>
+            <text x="329" y="102" font-size="8.9" fill="#6B594B">A&rarr;B&rarr;A loops &amp; eval-harness.py bypassed 2-step check</text>
+
+            <rect x="618" y="12" width="290" height="114" rx="9" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="1.8" />
+            <text x="632" y="32" font-size="9.8" font-weight="800" fill="#2E6B4E">WORLD 3 &middot; TOOLS &amp; GPU CACHES</text>
+            <text x="632" y="52" font-size="9.5" font-weight="700" fill="#241914">5. Closure-Smuggled Tool State</text>
+            <text x="632" y="66" font-size="8.9" fill="#6B594B">Unchanged bytecode hid mutable defaults in closures</text>
+            <text x="632" y="88" font-size="9.5" font-weight="700" fill="#241914">6. GPU Cache Write-Lock Bleed</text>
+            <text x="632" y="102" font-size="8.9" fill="#6B594B">Untrusted read call warmed prefix for write call</text>
+
+            <!-- Row 2: Worlds 4, 5, 6 -->
+            <rect x="12" y="138" width="290" height="114" rx="9" fill="#FFFDF8" stroke="#3B5566" stroke-width="1.8" />
+            <text x="26" y="158" font-size="9.8" font-weight="800" fill="#3B5566">WORLD 4 &middot; PARALLEL CONSENSUS</text>
+            <text x="26" y="178" font-size="9.5" font-weight="700" fill="#241914">7. Parallel Wave Approval Burn</text>
+            <text x="26" y="192" font-size="8.9" fill="#6B594B">Wave-2 error wasted Wave-1's one-time human signoff</text>
+            <text x="26" y="214" font-size="9.5" font-weight="700" fill="#241914">8. Honest-Voter Framing Attack</text>
+            <text x="26" y="228" font-size="8.9" fill="#6B594B">Unauthenticated duplicate commit slashed victim</text>
+
+            <rect x="315" y="138" width="290" height="114" rx="9" fill="#FFFDF8" stroke="#9B2C2C" stroke-width="1.8" />
+            <text x="329" y="158" font-size="9.8" font-weight="800" fill="#9B2C2C">WORLD 5 &middot; EGRESS &amp; RECOVERY</text>
+            <text x="329" y="178" font-size="9.5" font-weight="700" fill="#241914">9. Double-Lookup DNS Rebinding</text>
+            <text x="329" y="192" font-size="8.9" fill="#6B594B">Second DNS lookup flipped to cloud metadata IP</text>
+            <text x="329" y="214" font-size="9.5" font-weight="700" fill="#241914">10. Snapshot Rollback Amnesia</text>
+            <text x="329" y="228" font-size="8.9" fill="#6B594B">Restoring old backup revived freshly banned keys</text>
+
+            <rect x="618" y="138" width="290" height="114" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="1.8" />
+            <text x="632" y="158" font-size="9.8" font-weight="800" fill="#E9B88A">WORLD 6 &middot; ERASURE &amp; WATERMARKS</text>
+            <text x="632" y="178" font-size="9.5" font-weight="700" fill="#FCF8F0">11. Mixed-Case Email Resurrection</text>
+            <text x="632" y="192" font-size="8.9" fill="#D7C8B5">Erasing Alice@ missed alice@ in retrieval chunks</text>
+            <text x="632" y="214" font-size="9.5" font-weight="700" fill="#FCF8F0">12. Strip-Fragile Invisible Marks</text>
+            <text x="632" y="228" font-size="8.9" fill="#A6DFC0">Text cleaners wiped zero-width provenance marks</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 16: MEASURED PRODUCTION SCORECARD -->
+      <article class="slide" data-title="16. Scorecard" data-sub="Measured verification results across 41 engines, 466 separated checks, and 1,250 chaos steps">
+        <div>
+          <div class="kicker">Measured Engineering Results &middot; Zero Hand-Waving</div>
+          <h2 class="serif">What We Built &amp; Measured: Zero External Packages, Zero Unverified Paths</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 154" role="img" aria-label="Visual production scorecard bars showing 100 percent coverage across 86 modules, 466 separated tests, 22 build gates, and 639 blocked chaos attacks">
+            <rect x="14" y="14" width="892" height="126" rx="10" fill="#FFFDF8" stroke="#DACBB2" />
+
+            <text x="30" y="42" font-size="10.2" font-weight="800" fill="#241914">Protected Source Coverage (86 / 86 Modules Verified Against Live Test Syntax Trees)</text>
+            <rect x="570" y="28" width="260" height="18" rx="9" fill="#2E6B4E" />
+            <text x="845" y="41" font-size="10.5" font-weight="800" fill="#2E6B4E">100%</text>
+
+            <text x="30" y="72" font-size="10.2" font-weight="800" fill="#241914">Separated Blinded-Tester &amp; Red-Team Suite (466 / 466 Passing, 0 Skipped or Hardlinked)</text>
+            <rect x="570" y="58" width="260" height="18" rx="9" fill="#2E6B4E" />
+            <text x="845" y="71" font-size="10.5" font-weight="800" fill="#2E6B4E">100%</text>
+
+            <text x="30" y="102" font-size="10.2" font-weight="800" fill="#241914">Multi-Seed Chaos &amp; Fault Campaign (1,250 Steps · 639 Attacks Blocked · 0 Breaches)</text>
+            <rect x="570" y="88" width="260" height="18" rx="9" fill="#A85728" />
+            <text x="845" y="101" font-size="10.5" font-weight="800" fill="#A85728">0 Drift</text>
+
+            <text x="30" y="128" font-size="9.5" fill="#6B594B">Runtime third-party PyPI packages: 0 &middot; External web CDNs across all 26 decks (354 slides): 0 &middot; Offline build time: &lt; 5 seconds</text>
+          </svg>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <div class="card-head">
+              <span class="icon-chip pass-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#2E6B4E" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9"/></svg></span>
+              <div class="kpi pass">41 Engines</div>
+            </div>
+            <div class="kpi-label">Synchronized zero-trust guards spanning all 6 worlds &amp; 28 formal invariants</div>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <div class="card-head">
+              <span class="icon-chip"><svg viewBox="0 0 24 24" fill="none" stroke="#A85728" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+              <div class="kpi accent">340+ Vectors</div>
+            </div>
+            <div class="kpi-label">Adversarial exploit paths uncovered across 23 rounds &amp; locked into CI</div>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <div class="card-head">
+              <span class="icon-chip slate-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#3B5566" stroke-width="2.2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></span>
+              <div class="kpi slate-txt">89,166 Words</div>
+            </div>
+            <div class="kpi-label">18 plain-English SOTA deep-dive briefs dissecting 60+ startups &amp; papers</div>
+          </div>
+
+          <div class="card-dark" style="border-top:4px solid var(--forest);">
+            <div class="card-head">
+              <span class="icon-chip dark-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#A6DFC0" stroke-width="2.2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></span>
+              <div class="kpi" style="color:#A6DFC0;">354 Slides</div>
+            </div>
+            <div class="kpi-label" style="color:#D7C8B5;">26 Zero-CDN visual decks with 158 custom inline SVG diagrams</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 17: HONEST BOUNDARIES -->
+      <article class="slide" data-title="17. Honest Limits" data-sub="Clear line between what our software proves today and open silicon or science walls">
+        <div>
+          <div class="kicker">Intellectual Honesty &middot; Zero-Spin Scope Boundary</div>
+          <h2 class="serif">Honest Boundaries: Solved in Software Today vs. Open Hardware &amp; Science Walls</h2>
+          <p class="lead">
+            Trustworthy engineering states what it proves and what it does not claim. Here is the exact dividing line between our verified software kernel and open industry frontiers.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 920 242" role="img" aria-label="Split boundary diagram showing deterministic Python 3.12 guarantees on the left versus physical GPU drivers, closed SaaS zkML, frozen weight unlearning, and theorem proving on the right">
+            <!-- Left: Proven Today -->
+            <rect x="14" y="14" width="430" height="214" rx="11" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <rect x="14" y="14" width="430" height="32" rx="10" fill="#2E6B4E" />
+            <text x="229" y="34" text-anchor="middle" font-size="10.6" font-weight="800" fill="#FCF8F0">PROVEN MECHANICALLY IN OUR KERNEL TODAY</text>
+            <text x="28" y="66" font-size="10.1" font-weight="700" fill="#241914">&check; Standard Cryptographic &amp; Post-Quantum Protocols</text>
+            <text x="36" y="81" font-size="9.2" fill="#35261E">OpenSSL HMAC-SHA512, RFC 5869 key rings, RFC 6962 Merkle &amp; Shamir</text>
+            <text x="28" y="104" font-size="10.1" font-weight="700" fill="#241914">&check; 100% Exact Integer Governors (Zero Float Drift)</text>
+            <text x="36" y="119" font-size="9.2" fill="#35261E">Upfront micro-dollars, 15% brake lane, fair DRR &amp; integer privacy noise</text>
+            <text x="28" y="142" font-size="10.1" font-weight="700" fill="#241914">&check; Process Confinement &amp; Distributed State Laws</text>
+            <text x="36" y="157" font-size="9.2" fill="#35261E">Syntax-tree bans, taint-detached tools, 64-bit fences &amp; OS resource jails</text>
+            <text x="28" y="180" font-size="10.1" font-weight="700" fill="#241914">&check; Hardware Control-Plane Verification Contracts</text>
+            <text x="36" y="195" font-size="9.2" fill="#35261E">10-field GPU cache keys, signed wipe receipts &amp; enclave firmware floors</text>
+
+            <!-- Center Divider Wall -->
+            <line x1="460" y1="14" x2="460" y2="228" stroke="#9B2C2C" stroke-width="3" stroke-dasharray="6 4" />
+
+            <!-- Right: Open Walls -->
+            <rect x="476" y="14" width="430" height="214" rx="11" fill="#FFFDF8" stroke="#9B2C2C" stroke-width="2" />
+            <rect x="476" y="14" width="430" height="32" rx="10" fill="#9B2C2C" />
+            <text x="691" y="34" text-anchor="middle" font-size="10.6" font-weight="800" fill="#FCF8F0">OPEN WALLS (NOT CLAIMED SOLVED IN PYTHON)</text>
+            <text x="490" y="66" font-size="10.1" font-weight="700" fill="#9B2C2C">&bull; Physical GPU Driver Memory Scrubbing</text>
+            <text x="498" y="81" font-size="9.2" fill="#35261E">Zeroing physical HBM3e cells requires CUDA/ROCm drivers &amp; GPU TEEs</text>
+            <text x="490" y="104" font-size="10.1" font-weight="700" fill="#9B2C2C">&bull; Auditing Closed Third-Party Model APIs</text>
+            <text x="498" y="119" font-size="9.2" fill="#35261E">Verifying weights of uncooperative SaaS APIs awaits 1,000&times;-faster zkML</text>
+            <text x="490" y="142" font-size="10.1" font-weight="700" fill="#9B2C2C">&bull; Surgical Unlearning Inside Frozen Weights</text>
+            <text x="498" y="157" font-size="9.2" fill="#35261E">We block RAG, caches &amp; un-retrained models; weight surgery is open ML</text>
+            <text x="490" y="180" font-size="10.1" font-weight="700" fill="#9B2C2C">&bull; Multi-Language Compilers &amp; Theorem Provers</text>
+            <text x="498" y="195" font-size="9.2" fill="#35261E">Extending syntax gates to Rust/C++ &amp; proving state machines in Lean 4</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 18: CLOSING VISION & FALSIFIABLE CONTRACT -->
+      <article class="slide" data-title="18. Closing Vision" data-sub="Fast to generate, faster to prove—open and falsifiable offline by anyone">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Fast to Generate.<br />
+              <span class="accent">Faster to Prove.</span>
+            </h1>
+            <p class="lead">
+              Security claims without a disproof test are marketing brochures. Anyone can clone the repository, unplug their network cable, install zero packages, and try to break all six worlds in under a minute.
+            </p>
+
+            <div class="grid-2" style="margin-top:14px;">
+              <div class="card-white">
+                <div class="card-head">
+                  <span class="icon-chip pass-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#2E6B4E" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></span>
+                  <h3>Worlds 1–3 Disproof</h3>
+                </div>
+                <p class="body-sm">Sneak hidden Unicode or eroded tests past the patch gate; overspend a micro-dollar cap across 40 threads; or trigger a write tool after untrusted text enters context.</p>
+              </div>
+              <div class="card-white">
+                <div class="card-head">
+                  <span class="icon-chip slate-bg"><svg viewBox="0 0 24 24" fill="none" stroke="#3B5566" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></span>
+                  <h3>Worlds 4–6 Disproof</h3>
+                </div>
+                <p class="body-sm">Commit a stale write ticket; skew a blinded median with one rogue model; revive a banned key via backup restore; or read a GPU cache block after user erasure.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 300" role="img" aria-label="Three-step offline verification loop: unplug network, run 22 deterministic gates and 1250 chaos steps, and verify cryptographic receipts">
+              <rect x="18" y="16" width="394" height="72" rx="10" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+              <circle cx="52" cy="52" r="18" fill="#A85728" />
+              <text x="52" y="57" text-anchor="middle" font-size="13" font-weight="800" fill="#FCF8F0">1</text>
+              <text x="82" y="44" font-size="11.5" font-weight="800" fill="#241914">UNPLUG THE NETWORK</text>
+              <text x="82" y="62" font-size="10" fill="#6B594B">Zero cloud APIs, zero third-party packages, zero hidden servers</text>
+
+              <line x1="215" y1="88" x2="215" y2="112" stroke="#241914" stroke-width="2.2" />
+              <polygon points="210,110 215,120 220,110" fill="#241914" />
+
+              <rect x="18" y="122" width="394" height="72" rx="10" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <circle cx="52" cy="158" r="18" fill="#3B5566" />
+              <text x="52" y="163" text-anchor="middle" font-size="13" font-weight="800" fill="#FCF8F0">2</text>
+              <text x="82" y="150" font-size="11.5" font-weight="800" fill="#FCF8F0">RUN ALL 22 GATES &amp; 1,250 CHAOS STEPS</text>
+              <text x="82" y="168" font-size="10" fill="#D7C8B5">466 separated tester &amp; attacker checks + 639 injected faults</text>
+
+              <line x1="215" y1="194" x2="215" y2="218" stroke="#2E6B4E" stroke-width="2.2" />
+              <polygon points="210,216 215,226 220,216" fill="#2E6B4E" />
+
+              <rect x="18" y="228" width="394" height="58" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2.2" />
+              <circle cx="52" cy="257" r="18" fill="#2E6B4E" />
+              <text x="52" y="262" text-anchor="middle" font-size="13" font-weight="800" fill="#FCF8F0">&check;</text>
+              <text x="82" y="252" font-size="11.5" font-weight="800" fill="#2E6B4E">TAMPER-EVIDENT MERKLE &amp; QUANTUM SEAL</text>
+              <text x="82" y="269" font-size="9.8" fill="#241914">Industrializing competence—not just code output</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Fast to Generate. Faster to Prove. &middot; Verifiable AI Swarms Flagship Visionary Keynote</span>
+          <span>100% Illustrated Zero-CDN HTML/SVG &middot; Press G for Full 18-Slide Visual Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0;
+      let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren();
+        gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const numDiv = document.createElement('div');
+          numDiv.className = 'grid-num mono';
+          numDiv.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const titleDiv = document.createElement('div');
+          titleDiv.className = 'grid-title';
+          titleDiv.textContent = title;
+          const subDiv = document.createElement('div');
+          subDiv.className = 'grid-sub';
+          subDiv.textContent = sub;
+          card.appendChild(numDiv);
+          card.appendChild(titleDiv);
+          card.appendChild(subDiv);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        const pills = pillNav.querySelectorAll('.pill');
+        pills.forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        const cards = gridView.querySelectorAll('.grid-card');
+        cards.forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid);
+        gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'All Slides (G)';
+        if (pills[current]) {
+          pills[current].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+
+      function go(idx) {
+        current = Math.max(0, Math.min(slides.length - 1, idx));
+        render();
+      }
+
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'Escape' && isGrid) {
+          e.preventDefault(); isGrid = false; render();
+        } else if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          if (!isGrid) { e.preventDefault(); go(current + 1); }
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          if (!isGrid) { e.preventDefault(); go(current - 1); }
+        } else if (e.key === 'g' || e.key === 'G') {
+          e.preventDefault(); isGrid = !isGrid; render();
+        } else if (e.key === 'Home') {
+          e.preventDefault(); isGrid = false; go(0);
+        } else if (e.key === 'End') {
+          e.preventDefault(); isGrid = false; go(slides.length - 1);
+        }
+      });
+
+      buildNav();
+      render();
+    })();
+  </script>
+</body>
+</html>

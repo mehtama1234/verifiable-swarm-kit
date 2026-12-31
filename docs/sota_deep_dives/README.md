@@ -6,11 +6,12 @@
 
 ---
 
-## Visual Keynote Slide Decks (`25` Self-Contained Coffee & Cream Zero-CDN HTML/SVG Decks · `336` Slides)
+## Visual Keynote Slide Decks (`26` Self-Contained Coffee & Cream Zero-CDN HTML/SVG Decks · `354` Slides · `185` SVGs)
 
-### Flagship Master & Per-Trend Keynote Decks (`120` Slides)
-- **Interactive All-25-Decks Suite Hub (`336` Slides & `140` Inline SVGs in One Instant Deck-Switcher Page):** [`../keynote_decks/all_25_keynotes_interactive_hub.html`](../keynote_decks/all_25_keynotes_interactive_hub.html)
-- **Flagship Master Platform & Ecosystem Keynote (`24` Slides — Full Production Platform Map + All 6 Trends + 60+ Startups & M&A):** [`../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html`](../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html)
+### Main-Stage Visionary, Platform Reference & Per-Trend Keynote Decks (`138` Slides)
+- **★ Main-Stage Flagship Visionary Keynote (`18` 100%-Illustrated Visual Slides · `45` Custom SVGs & Vector Icons · Zero Internal Jargon):** [`../keynote_decks/flagship_visionary_keynote_verifiable_ai_swarms.html`](../keynote_decks/flagship_visionary_keynote_verifiable_ai_swarms.html)
+- **Interactive All-26-Decks Suite Hub (`354` Slides & `185` Inline SVGs in One Instant Deck-Switcher Page):** [`../keynote_decks/all_25_keynotes_interactive_hub.html`](../keynote_decks/all_25_keynotes_interactive_hub.html)
+- **Production Platform & 60-Startup Reference Keynote (`24` Slides — Full Production Platform Map + All 6 Trends + 60+ Startups & M&A):** [`../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html`](../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html)
 - **Trend 1 Deep Keynote (`16` Slides):** [`../keynote_decks/trend1_stopping_ai_written_security_flaws_deck.html`](../keynote_decks/trend1_stopping_ai_written_security_flaws_deck.html)
 - **Trend 2 Deep Keynote (`16` Slides):** [`../keynote_decks/trend2_wallet_attacks_and_runaway_loops_deck.html`](../keynote_decks/trend2_wallet_attacks_and_runaway_loops_deck.html)
 - **Trend 3 Deep Keynote (`16` Slides):** [`../keynote_decks/trend3_prompts_tools_models_and_gpu_memory_deck.html`](../keynote_decks/trend3_prompts_tools_models_and_gpu_memory_deck.html)
