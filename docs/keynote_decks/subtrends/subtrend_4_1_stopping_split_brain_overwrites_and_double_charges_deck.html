@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtrend 4.1 Keynote — Stopping Parallel Agents from Overwriting Each Other or Double-Charging</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 35px; line-height: 1.12; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 15px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 25px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.2px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Subtrend 4.1 Deep Dive</span>
+        <span class="brand-title">Stopping Parallel Agents from Overwriting Each Other or Double-Charging</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & PLAIN-ENGLISH THESIS (SVG #1) -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Why expiring locks fail and how numbered tickets, sagas &amp; outboxes protect parallel swarms">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 4 · Subtrend 4.1 · Parallel State &amp; Side-Effect Safety</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Parallel Agents Cut Wait Times.<br />
+              <span class="accent">Without Storage Fencing &amp; Run-Once Outboxes, They Corrupt State.</span>
+            </h1>
+            <p class="lead">
+              When Worker 1 stalls for 35 seconds on a slow language-model stream, its 30-second lock expires and Backup Worker 2 takes over. When Worker 1 wakes up, expiring wall-clock locks cannot stop it from overwriting fresh records or double-charging a payment card. Safe parallelism requires monotonic 64-bit write tickets, pre-verified saga waves, and type-tagged run-once outboxes.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-pass">Monotonic 64-Bit Write Tickets</span>
+              <span class="tag tag-pass">Conflict-Free Reverse-Undo Sagas</span>
+              <span class="tag tag-pass">Type-Tagged Run-Once Outbox</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 420 295" role="img" aria-label="Three-pillar protection against zombie overwrites, half-finished parallel waves, and retry double-charges">
+              <rect x="18" y="16" width="384" height="78" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="34" y="39" font-size="10.5" font-weight="700" fill="#E9B88A">PILLAR 1 · STORAGE-BOUNDARY FENCING</text>
+              <text x="34" y="59" font-size="12" font-weight="700" fill="#FCF8F0">Monotonic 64-Bit Write Ticket Watermarks</text>
+              <text x="34" y="77" font-size="10" fill="#D7C8B5">Database rejects stale Ticket 1 once Ticket 2 commits—even after RAM eviction</text>
+
+              <rect x="18" y="108" width="384" height="78" rx="10" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="34" y="131" font-size="10.5" font-weight="700" fill="#B8D4E3">PILLAR 2 · ATOMIC MULTI-WAVE WORKFLOWS</text>
+              <text x="34" y="151" font-size="12" font-weight="700" fill="#FCF8F0">Upfront Proof Check + Reverse-Order Saga Undo</text>
+              <text x="34" y="169" font-size="10" fill="#D7C8B5">Verifies all waves before Wave 1 starts; escalates speculative security alerts</text>
+
+              <rect x="18" y="200" width="384" height="78" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+              <text x="34" y="223" font-size="10.5" font-weight="700" fill="#A6DFC0">PILLAR 3 · EXTERNAL PAYMENT &amp; WEBHOOK SAFETY</text>
+              <text x="34" y="243" font-size="12" font-weight="700" fill="#FCF8F0">Type-Tagged Fencing-Ratcheted Run-Once Outbox</text>
+              <text x="34" y="261" font-size="10" fill="#D7C8B5">Distinguishes True vs. 1 vs. 1.0; fences crashed workers; scrubs rotated secrets</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 4.1 · Verifiable AI Swarms Deep-Dive Deck</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: REAL-WORLD MULTI-AGENT DISASTERS -->
+      <article class="slide" data-title="2. Production Disasters" data-sub="Three real 2025-2026 production failures in parallel multi-agent graphs">
+        <div>
+          <div class="kicker">2025–2026 Production Failure Modes</div>
+          <h2 class="serif">Three Weekly Disasters When Agents Fan Out Without Fencing</h2>
+          <p class="lead">
+            Treating agent tool calls as ordinary stateless HTTP requests works in single-user demos—and silently corrupts money and records under real network jitter and model streaming stalls.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Disaster 1 · Zombie Overwrite</span>
+            <h3 style="margin-top:8px;">The 35-Second Stalled Stream</h3>
+            <ul class="clean">
+              <li>Worker 1 grabs a 30-second lock on Order 8841 (status: Draft) and stalls for 35 seconds waiting on a reasoning stream.</li>
+              <li>Backup Worker 2 acquires the expired lock, bills the customer, and writes Shipped.</li>
+              <li>Worker 1 unpauses at second 36 and overwrites Shipped back to Draft—stranding a paid order with zero error logs.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Disaster 2 · Half-Done Waves</span>
+            <h3 style="margin-top:8px;">Stranded Charges &amp; Burned Approvals</h3>
+            <ul class="clean">
+              <li>Wave 1 charges $4,800 using a single-use two-executive approval receipt while reserving cloud hardware in parallel.</li>
+              <li>Wave 2 suffers a parallel read-write data race on the shared tenant record.</li>
+              <li>Wave 3 aborts on a missing security proof—leaving the card charged and permanently burning Wave 1's human approval!</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Disaster 3 · Retry Double-Spend</span>
+            <h3 style="margin-top:8px;">Timeouts &amp; Type-Confused Keys</h3>
+            <ul class="clean">
+              <li>A wire-transfer socket drops after the bank moves $5,000; an automatic retry loop charges a second $5,000.</li>
+              <li>Or a confused sub-agent reuses the idempotency key while mutating integer <code>1</code> into boolean <code>True</code> (<code>True == 1</code> in Python!) or float <code>5000.0</code>, tricking untyped caches.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Root Cause:</strong> Parallel orchestration frameworks optimize for easy fan-out (<code>asyncio.gather</code>) while pushing distributed mutual exclusion, compensation, and typed idempotency onto application glue code.
+        </div>
+      </article>
+
+      <!-- SLIDE 3: WHY IT IS HARD — TRAPS 1 & 2 (SVG #2) -->
+      <article class="slide" data-title="3. Hard Traps 1 &amp; 2" data-sub="Kleppmann's Law on clocks and idle-tenant RAM eviction watermark amnesia">
+        <div>
+          <div class="kicker">Why It Is Hard · Distributed-Systems Traps 1 &amp; 2</div>
+          <h2 class="serif">Clocks Lie Between Check and Write—and Memory Eviction Can Reset Ticket Floors</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 225" role="img" aria-label="Timeline showing Worker 1 with Ticket 1 blocked by Storage Watermark Ticket 2, plus monotonic evicted-tenant floor">
+            <line x1="130" y1="48" x2="830" y2="48" stroke="#9B2C2C" stroke-width="2" stroke-dasharray="5 4" />
+            <text x="18" y="52" font-size="11.5" font-weight="700" fill="#9B2C2C">Worker 1 (Ticket 1)</text>
+            <rect x="140" y="31" width="145" height="32" rx="6" fill="#EFE0CE" stroke="#A85728" />
+            <text x="212" y="51" text-anchor="middle" font-size="10.5" fill="#241914">Issued Write Ticket = 1</text>
+            <rect x="300" y="31" width="270" height="32" rx="6" fill="#F7E4E4" stroke="#9B2C2C" />
+            <text x="435" y="51" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">Pauses 35s After Local Clock Check!</text>
+            <rect x="590" y="31" width="225" height="32" rx="6" fill="#9B2C2C" />
+            <text x="702" y="51" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">Commit(Ticket=1) &rarr; REJECTED!</text>
+
+            <line x1="130" y1="112" x2="830" y2="112" stroke="#2E6B4E" stroke-width="2" />
+            <text x="18" y="116" font-size="11.5" font-weight="700" fill="#2E6B4E">Worker 2 (Ticket 2)</text>
+            <rect x="335" y="95" width="150" height="32" rx="6" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="410" y="115" text-anchor="middle" font-size="10.5" fill="#2E6B4E">Issued Write Ticket = 2</text>
+            <rect x="500" y="95" width="195" height="32" rx="6" fill="#2E6B4E" />
+            <text x="597" y="115" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">Commit(Ticket=2) &rarr; ACCEPTED</text>
+
+            <rect x="140" y="152" width="675" height="54" rx="9" fill="#2A1D17" />
+            <text x="477" y="174" text-anchor="middle" font-size="11.5" font-weight="700" fill="#E9B88A">LOCK-ORDERED STORAGE MUTEX: Store Watermark = 2 &middot; Evicted-Tenant Ticket Floor = 42</text>
+            <text x="477" y="193" text-anchor="middle" font-size="10.2" fill="#D7C8B5">Trap 2 Closed: Single mutex spans lease check + state write + audit sequence, and RAM eviction never resets watermark to 0</text>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white">
+            <h3>Trap 1: Kleppmann's Law on Client Lease Checks</h3>
+            <p style="margin:0; font-size:12.8px; color:#3E2F26;">Checking <code>if clock() &lt; lease_expiry</code> inside the worker is useless because the OS or GC can pause the thread <em>right after the check</em>. Only the target storage engine comparing incoming ticket numbers against its monotonic watermark closes the pause window.</p>
+          </div>
+          <div class="card-white">
+            <h3>Trap 2: Check-Then-Commit &amp; Eviction Amnesia</h3>
+            <p style="margin:0; font-size:12.8px; color:#3E2F26;">Validating a ticket outside the storage lock lets version numbers and audit log numbers invert under thread contention—and evicting an idle tenant's state from RAM without preserving its highest historical ticket floor would let old pre-eviction zombies write again!</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: WHY IT IS HARD — TRAPS 3 & 4 -->
+      <article class="slide" data-title="4. Hard Traps 3 &amp; 4" data-sub="Speculative security-tripwire masking, Python True==1 collisions &amp; late-secret replay leaks">
+        <div>
+          <div class="kicker">Why It Is Hard · Distributed-Systems Traps 3 &amp; 4</div>
+          <h2 class="serif">Speculative Catch-Alls Mask Attacks—and Untyped Outboxes Leak &amp; Collide</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-left:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 3 · Speculative Security Masking</span>
+            <h3 style="margin-top:8px;">When Fast Fallback Branches Become Silent Attack Oracles</h3>
+            <ul class="clean">
+              <li><strong>How Speculation Works:</strong> Orchestrators run read-only speculative branches in parallel (such as prefetching two search indexes) and discard branches that time out or fail.</li>
+              <li><strong>The Adversarial Trap:</strong> A naive <code>except Exception: discard_branch()</code> handler quietly swallows <strong>honey-token canary alerts, SSRF firewall blocks, confidential-handle leaks, and prompt-boundary breaches</strong>!</li>
+              <li><strong>Required Rule:</strong> Partition ordinary operational misses from 14 classes of non-discardable security tripwires that immediately abort and compensate the entire workflow.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-left:4px solid var(--caramel);">
+            <span class="tag">Trap 4 · Outbox Type, Crash &amp; Secret Traps</span>
+            <h3 style="margin-top:8px;">Python Coercion, Shared-Subject Siblings &amp; Rotated Secrets</h3>
+            <ul class="clean">
+              <li><strong>Type-Confusion Collisions:</strong> In Python, <code>True == 1</code> and <code>-0.0 == 0.0</code>. Without explicit runtime type tags (<code>bool</code> vs. <code>int</code> vs. <code>float</code>), mutated retries collide silently.</li>
+              <li><strong>Sibling Sub-Agent Lock Hijack:</strong> Two child sub-agents delegated from the same human share <code>subject</code>, differing only in capability token ID—requiring exact <code>(subject, token_id)</code> lock binding.</li>
+              <li><strong>Wedged Crashes &amp; Late Secrets:</strong> Crashed in-flight slots must reclaim via a <code>ticket + 1</code> ratchet, and cached committed responses must be re-scanned if a secret is registered <em>after</em> commit.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Design Principle:</strong> Every optimization in parallel agents—speculative execution, LRU memory reclamation, and idempotent response caching—creates a new security edge unless coupled to monotonic fencing and live policy re-verification.
+        </div>
+      </article>
+
+      <!-- SLIDE 5: DISTRIBUTED-SYSTEMS THEOREMS & 2024–2026 SOTA -->
+      <article class="slide" data-title="5. Theorems &amp; SOTA" data-sub="Kleppmann fencing, Bernstein wave commutativity, Garcia-Molina sagas &amp; 2026 authority drafts">
+        <div>
+          <div class="kicker">Foundational Theory &amp; 2024–2026 Standards</div>
+          <h2 class="serif">Four Decades of Transaction Theory Adapted for Autonomous Swarms</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Theorem / Standard</th>
+              <th>Core Mathematical Condition</th>
+              <th>Why Multi-Agent Swarms Need It</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Chubby Sequencers (2006) &amp; Kleppmann Fencing (2016)</strong></td>
+              <td>Every lease grant increments <em>e</em><sub>k+1</sub> &gt; <em>e</em><sub>k</sub>; storage rejects any write with <em>e</em><sub>req</sub> &lt; <em>e</em><sub>watermark</sub>.</td>
+              <td>Eliminates zombie split-brain overwrites regardless of arbitrary LLM streaming stalls, GC pauses, or network delays.</td>
+            </tr>
+            <tr>
+              <td><strong>Bernstein's Parallel Commutativity Conditions (1966)</strong></td>
+              <td>Same-wave parallel nodes <em>A, B</em> must satisfy <em>W(A)</em> &cap; <em>W(B)</em> = &empty;, <em>W(A)</em> &cap; <em>R(B)</em> = &empty;, and <em>R(A)</em> &cap; <em>W(B)</em> = &empty;.</td>
+              <td>Guarantees deterministic wave execution at DAG compile time so thread scheduling jitter never changes business state.</td>
+            </tr>
+            <tr>
+              <td><strong>Garcia-Molina &amp; Salem Compensating Sagas (1987)</strong></td>
+              <td>Decompose long workflows into <em>T</em><sub>1</sub> &hellip; <em>T</em><sub>n</sub> paired with verified semantic inverses <em>C</em><sub>k-1</sub> &rarr; &hellip; &rarr; <em>C</em><sub>1</sub> on failure at <em>T</em><sub>k</sub>.</td>
+              <td>Avoids holding multi-minute blocking SQL table locks during slow model reasoning while guaranteeing clean semantic undo.</td>
+            </tr>
+            <tr>
+              <td><strong>IETF Multi-Agent Authority Control Draft (Oct 2026)</strong></td>
+              <td><code>draft-das-multi-agent-authority-control-00</code>: attenuated sub-agent capability tokens with live revocation checks.</td>
+              <td>Prevents sibling sub-agents from hijacking each other's leases and blocks revoked tokens inside the storage commit lock.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>Liveness vs. Safety Split</h3>
+            <p style="margin:0; font-size:12.5px; color:#3E2F26;">Wall-clock timeouts provide <strong>liveness</strong> (reclaiming dead holders); monotonic storage tickets provide <strong>safety</strong>.</p>
+          </div>
+          <div class="card">
+            <h3>Static Before Dynamic</h3>
+            <p style="margin:0; font-size:12.5px; color:#3E2F26;">Checking resource conflicts and single-use proofs across all waves upfront prevents partial side-effect waste.</p>
+          </div>
+          <div class="card">
+            <h3>At-Most-Once Boundary</h3>
+            <p style="margin:0; font-size:12.5px; color:#3E2F26;">Two-phase reservation + fencing-ticket ratchet bridges internal saga retries to non-rollbackable external HTTP APIs.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 6: APPROACHES COMPARED (SVG #3) -->
+      <article class="slide" data-title="6. Approaches Compared" data-sub="Comparing expiring Redis locks, blocking 2PC, durable workflow replay &amp; fenced pre-verified sagas">
+        <div>
+          <div class="kicker">Architectural Tradeoff Matrix</div>
+          <h2 class="serif">Why Neither Expiring Locks Nor Replay Logs Alone Close Every Gap</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 175" role="img" aria-label="Comparison spectrum across four parallel coordination architectures">
+            <rect x="14" y="16" width="198" height="142" rx="10" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.8" />
+            <text x="113" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#9B2C2C">1. EXPIRING TTL LOCKS</text>
+            <text x="113" y="56" text-anchor="middle" font-size="10" fill="#35261E">Redis SETNX / Redlock</text>
+            <text x="113" y="82" text-anchor="middle" font-size="10" fill="#9B2C2C">&bull; Fails on paused zombies</text>
+            <text x="113" y="100" text-anchor="middle" font-size="10" fill="#9B2C2C">&bull; Zero reverse saga undo</text>
+            <text x="113" y="118" text-anchor="middle" font-size="10" fill="#9B2C2C">&bull; Burns Wave-1 approvals</text>
+            <text x="113" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6B594B">Fast (&lt;2ms) but unsafe</text>
+
+            <rect x="225" y="16" width="198" height="142" rx="10" fill="#FFFDF8" stroke="#DACBB2" stroke-width="1.8" />
+            <text x="324" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#6B3918">2. BLOCKING 2PC / XA</text>
+            <text x="324" y="56" text-anchor="middle" font-size="10" fill="#35261E">Distributed SQL Row Locks</text>
+            <text x="324" y="82" text-anchor="middle" font-size="10" fill="#2E6B4E">&bull; Strong SQL isolation</text>
+            <text x="324" y="100" text-anchor="middle" font-size="10" fill="#9B2C2C">&bull; 30s LLM stalls freeze DB</text>
+            <text x="324" y="118" text-anchor="middle" font-size="10" fill="#9B2C2C">&bull; Cannot undo external HTTP</text>
+            <text x="324" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6B594B">Throughput collapses</text>
+
+            <rect x="436" y="16" width="198" height="142" rx="10" fill="#FFFDF8" stroke="#3B5566" stroke-width="1.8" />
+            <text x="535" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#3B5566">3. DURABLE REPLAY LOGS</text>
+            <text x="535" y="56" text-anchor="middle" font-size="10" fill="#35261E">Temporal / Restate / DBOS</text>
+            <text x="535" y="82" text-anchor="middle" font-size="10" fill="#2E6B4E">&bull; Great single-run crash replay</text>
+            <text x="535" y="100" text-anchor="middle" font-size="10" fill="#A85728">&bull; External DB still needs fencing</text>
+            <text x="535" y="118" text-anchor="middle" font-size="10" fill="#A85728">&bull; Opaque to multi-wave proofs</text>
+            <text x="535" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#3B5566">5-150ms journal hops</text>
+
+            <rect x="647" y="16" width="199" height="142" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="746" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">4. FENCED SAGA + OUTBOX</text>
+            <text x="746" y="56" text-anchor="middle" font-size="10" fill="#241914">Our Integrated Protocol</text>
+            <text x="746" y="82" text-anchor="middle" font-size="10" fill="#2E6B4E">&bull; 64-bit storage ticket floor</text>
+            <text x="746" y="100" text-anchor="middle" font-size="10" fill="#2E6B4E">&bull; Upfront all-wave proof sweep</text>
+            <text x="746" y="118" text-anchor="middle" font-size="10" fill="#2E6B4E">&bull; Typed ratcheted run-once outbox</text>
+            <text x="746" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2E6B4E">&lt;1ms in-process pure Python</text>
+          </svg>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Guarantee Dimension</th>
+              <th>TTL Locks</th>
+              <th>2PC / XA</th>
+              <th>Durable Replay Engines</th>
+              <th>Fenced Pre-Verified Sagas + Outbox</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Paused Zombie Split-Brain Prevention</strong></td>
+              <td>No</td>
+              <td>SQL only</td>
+              <td>Internal log yes; external DB manual</td>
+              <td><strong>Enforced at storage mutex + eviction floor</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Zero Wave-1 Single-Use Proof Burn on Wave-3 Error</strong></td>
+              <td>No</td>
+              <td>No</td>
+              <td>No (proofs treated as opaque payloads)</td>
+              <td><strong>100% upfront static non-burning sweep</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Late-Rotated Secret Scrubbing on Cached Replays</strong></td>
+              <td>No</td>
+              <td>N/A</td>
+              <td>No (replays historic journal verbatim)</td>
+              <td><strong>Live multi-encoding secret scan on replay</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 7: STARTUP & INCUMBENT TEARDOWN -->
+      <article class="slide" data-title="7. Startup Teardown" data-sub="Technical teardown of Temporal, Restate, DBOS, Inngest, Trigger.dev, LangGraph, CrewAI &amp; etcd">
+        <div>
+          <div class="kicker">2025–2026 Startup &amp; Incumbent Landscape</div>
+          <h2 class="serif">How Eight Commercial Workflow, Graph &amp; Lock Vendors Work Under the Hood</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Vendor / Project</th>
+              <th>Core Technical Mechanism</th>
+              <th>What They Solve Well</th>
+              <th>Exact Gap Left Open for Multi-Agent Swarms</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Temporal.io</strong></td>
+              <td>Event-sourced Workflow history in Cassandra/Postgres replaying completed Activities (GA with OpenAI Agents SDK, Mar 2026)</td>
+              <td>Multi-week durable timers, worker crash recovery &amp; microservice sagas</td>
+              <td>Covers <em>one run's</em> replay—does not fence shared cross-run DB rows, pre-check multi-wave BFT/human proofs upfront, or scrub rotated secrets on replay</td>
+            </tr>
+            <tr>
+              <td><strong>Restate.dev</strong></td>
+              <td>Rust single-binary runtime journaling steps &amp; keyed virtual objects to Bifrost replicated log (~203 ms P99 failover)</td>
+              <td>1-RTT log persistence, per-key virtual-object serialization &amp; RPC idempotency</td>
+              <td>External stores outside Restate K/V remain unfenced; no compile-time DAG <code>R/W</code> commutativity or speculative security-tripwire escalation</td>
+            </tr>
+            <tr>
+              <td><strong>DBOS</strong></td>
+              <td>Embeds <code>@DBOS.workflow</code> and <code>@DBOS.step</code> checkpoint tables directly inside PostgreSQL ACID transactions</td>
+              <td>Zero extra cluster beyond Postgres; exact SQL + checkpoint atomicity</td>
+              <td>External HTTP side effects lack disjoint <code>True</code> vs. <code>1</code> typed payload digests and sibling-token <code>(subject, jti)</code> fencing ratchets</td>
+            </tr>
+            <tr>
+              <td><strong>Inngest &amp; Trigger.dev</strong></td>
+              <td>HTTP step memoization (Inngest) and CRIU container pause/resume checkpointing (Trigger.dev v3)</td>
+              <td>Zero-queue serverless agent steps &amp; multi-minute container execution without idle billing</td>
+              <td>Resumed containers or timed-out HTTP workers can still race against retry workers unless target storage enforces 64-bit fencing watermarks</td>
+            </tr>
+            <tr>
+              <td><strong>LangGraph, CrewAI &amp; AG2</strong></td>
+              <td>Superstep Python dict reducers (LangGraph) and async task/actor message loops (CrewAI / AG2)</td>
+              <td>Fast Python multi-agent graph authoring, cyclic loops &amp; HITL breakpoints</td>
+              <td>Parallel superstep nodes mutate external APIs without compile-time resource conflict checks, mandatory saga rollback contracts, or fencing tickets</td>
+            </tr>
+            <tr>
+              <td><strong>etcd &amp; FoundationDB</strong></td>
+              <td>Raft linearizable <code>mod_revision</code> leases (etcd) and deterministic key-range conflict resolvers (FDB)</td>
+              <td>True consensus fencing primitives inside their own keyspace</td>
+              <td>Developers routinely acquire an etcd lock and write to a separate app store without enforcing the monotonic revision inside the target store mutex</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 8: THE ARCHITECTURAL GAP STARTUPS LEAVE OPEN (SVG #4) -->
+      <article class="slide" data-title="8. The Startup Gap" data-sub="Why 'Recovery Isn't Coordination': bridging single-run replay to fenced cross-agent state &amp; proofs">
+        <div>
+          <div class="kicker">Architectural Gap Analysis</div>
+          <h2 class="serif">Durable Replay Keeps One Crashed Run Alive—It Does Not Fence Shared Resources</h2>
+          <p class="lead">
+            A durable workflow engine remembers what Run A did before crashing. It does <em>not</em> stop a paused worker from Run A overwriting Run B's database update, nor does it understand multi-wave cryptographic approvals.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 215" role="img" aria-label="Diagram showing the unguarded boundary between durable workflow engines and shared mutable resources plus cryptographic proofs">
+            <rect x="20" y="24" width="245" height="166" rx="10" fill="#FFFDF8" stroke="#3B5566" stroke-width="2" />
+            <text x="142" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#3B5566">DURABLE WORKFLOW ENGINE</text>
+            <text x="142" y="68" text-anchor="middle" font-size="10" fill="#6B594B">(Temporal / Inngest / LangGraph)</text>
+            <rect x="38" y="84" width="208" height="38" rx="6" fill="#E4ECEF" />
+            <text x="142" y="107" text-anchor="middle" font-size="10.2" font-weight="600" fill="#241914">Replays Run A's Step Journal</text>
+            <rect x="38" y="132" width="208" height="38" rx="6" fill="#E4ECEF" />
+            <text x="142" y="155" text-anchor="middle" font-size="10.2" font-weight="600" fill="#241914">Dispatches Parallel Wave Fan-Out</text>
+
+            <rect x="295" y="24" width="270" height="166" rx="10" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" stroke-dasharray="6 4" />
+            <text x="430" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#9B2C2C">THE UNGUARDED BOUNDARY GAP</text>
+            <text x="430" y="76" text-anchor="middle" font-size="10.2" fill="#9B2C2C">1. Paused Run-A thread writes stale state</text>
+            <text x="430" y="98" text-anchor="middle" font-size="10.2" fill="#9B2C2C">2. Wave 1 burns single-use human proof</text>
+            <text x="430" y="114" text-anchor="middle" font-size="10.2" fill="#9B2C2C">before Wave 3's missing proof is noticed</text>
+            <text x="430" y="136" text-anchor="middle" font-size="10.2" fill="#9B2C2C">3. Speculative catch swallows canary alert</text>
+            <text x="430" y="158" text-anchor="middle" font-size="10.2" fill="#9B2C2C">4. Cached replay leaks newly rotated secret</text>
+
+            <rect x="595" y="24" width="245" height="166" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="717" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">OUR IN-PROCESS SAFETY LAYER</text>
+            <rect x="613" y="64" width="209" height="32" rx="6" fill="#2E6B4E" />
+            <text x="717" y="84" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">64-Bit Storage Fencing Mutex</text>
+            <rect x="613" y="104" width="209" height="32" rx="6" fill="#2E6B4E" />
+            <text x="717" y="124" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">All-Wave Pre-Check + Saga Undo</text>
+            <rect x="613" y="144" width="209" height="32" rx="6" fill="#2E6B4E" />
+            <text x="717" y="164" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">Typed Ratcheted Scrubbed Outbox</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: WHAT OUR PRODUCTION PLATFORM COVERS (SVG #5) -->
+      <article class="slide" data-title="9. Platform Coverage" data-sub="Production Trend 4.1 modules, lock-ordered execution pipeline &amp; cryptographic receipts">
+        <div>
+          <div class="kicker">Production Platform Modules · v14.0.0</div>
+          <h2 class="serif">Three Pure-Python Coordination Engines Enforcing State &amp; Payment Integrity</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 150" role="img" aria-label="End-to-end execution pipeline across DAG compiler, fenced resource store, and idempotent outbox">
+            <rect x="16" y="22" width="255" height="106" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="143" y="45" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E9B88A">1. COMPILE &amp; PRE-VERIFY WAVES</text>
+            <text x="143" y="66" text-anchor="middle" font-size="10.2" fill="#FCF8F0">Kahn topological wave decomposition</text>
+            <text x="143" y="84" text-anchor="middle" font-size="10.2" fill="#FCF8F0">Read/Write conflict gate + All-wave</text>
+            <text x="143" y="102" text-anchor="middle" font-size="10.2" fill="#A6DFC0">non-burning single-use proof sweep</text>
+
+            <path d="M 275 75 L 300 75" stroke="#A85728" stroke-width="2.5" />
+
+            <rect x="303" y="22" width="255" height="106" rx="9" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+            <text x="430" y="45" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B8D4E3">2. FENCED STORAGE MUTATION</text>
+            <text x="430" y="66" text-anchor="middle" font-size="10.2" fill="#FCF8F0">64-bit monotonic write ticket check</text>
+            <text x="430" y="84" text-anchor="middle" font-size="10.2" fill="#FCF8F0">Unified Store &rarr; Lease &rarr; Audit mutex</text>
+            <text x="430" y="102" text-anchor="middle" font-size="10.2" fill="#A6DFC0">Evicted-tenant floor + live token check</text>
+
+            <path d="M 562 75 L 587 75" stroke="#2E6B4E" stroke-width="2.5" />
+
+            <rect x="590" y="22" width="254" height="106" rx="9" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+            <text x="717" y="45" text-anchor="middle" font-size="10.5" font-weight="700" fill="#A6DFC0">3. RUN-ONCE EXTERNAL OUTBOX</text>
+            <text x="717" y="66" text-anchor="middle" font-size="10.2" fill="#FCF8F0">Type-tagged SHA-256 payload bind</text>
+            <text x="717" y="84" text-anchor="middle" font-size="10.2" fill="#FCF8F0">Ticket-ratcheted crash takeover</text>
+            <text x="717" y="102" text-anchor="middle" font-size="10.2" fill="#A6DFC0">Live rotated-secret replay scrubber</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white">
+            <h3>Monotonic Lease &amp; Storage Guard</h3>
+            <p style="margin:0; font-size:12.2px; color:#3E2F26;"><code>src/runtime/distributed_lease_guard.py</code> (<code>FencingTokenLeaseCoordinator</code>, <code>FencedResourceStateStore</code>): 64-bit non-resetting epochs, sibling-token binding, and single-use fenced commit receipts.</p>
+          </div>
+          <div class="card-white">
+            <h3>Speculative &amp; Saga Wave Engine</h3>
+            <p style="margin:0; font-size:12.2px; color:#3E2F26;"><code>src/runtime/verifiable_dag_engine.py</code> (<code>VerifiableSpeculativeDagEngine</code>, <code>CompensatingActionContract</code>): wave commutativity, 14-class speculative tripwire abort, and reverse-order saga undo.</p>
+          </div>
+          <div class="card-white">
+            <h3>Type-Tagged Run-Once Outbox</h3>
+            <p style="margin:0; font-size:12.2px; color:#3E2F26;"><code>src/resilience/idempotent_effect_outbox.py</code> (<code>IdempotentSideEffectOutbox</code>): disjoint <code>bool</code>/<code>int</code>/<code>float</code> digests, single-flight lockouts, epoch-ratcheted recovery, and single-use outbox proofs.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 10: REAL RED-TEAM EXPLOIT WALKTHROUGH & MEASURED RESULTS -->
+      <article class="slide" data-title="10. Red-Team &amp; Metrics" data-sub="Four real exploits caught in Phases 12, 13, 18 &amp; 23 plus measured v14.0.0 benchmarks">
+        <div>
+          <div class="kicker">Adversarial Validation &amp; Measured Results</div>
+          <h2 class="serif">Four Subtle Concurrency &amp; State Exploits Caught and Closed by Our Red-Team</h2>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-white">
+            <div class="kpi pass">40 Threads</div>
+            <div class="kpi-label">Concurrent contention &amp; zombie write rejection (<code>fencing_epoch=2</code>)</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi accent">0 Burned</div>
+            <div class="kpi-label">Wave-1 human approvals lost when Wave-2/3 proofs fail upfront</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi pass">14 Classes</div>
+            <div class="kpi-label">Security tripwires escalated immediately out of speculative branches</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi">Epoch 5</div>
+            <div class="kpi-label">Verified crash-recovery outbox takeover (<code>attempt=2</code>, North Star v9)</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Red-Team Exploits Defeated (Phases 12–23)</h3>
+            <ul class="clean">
+              <li><strong>Phase 20–23 Wave-2 Proof-Burn Attack:</strong> Corrupting Wave 2's code-patch proof previously burned Wave 1's valid human receipt; closed via upfront all-wave <code>consume_once=False</code> sweep + sequence deduplication.</li>
+              <li><strong>Phase 12 Speculative Canary Probe:</strong> Triggering a honey-token inside <code>is_speculative=True</code> hoping fallback masking would hide it; closed by non-discardable tripwire escalation.</li>
+            </ul>
+          </div>
+          <div class="card-dark">
+            <h3>Sibling Hijack &amp; Outbox Coercion Catches</h3>
+            <ul class="clean">
+              <li><strong>Phase 13 &amp; 18 Shared-Subject Sibling Hijack:</strong> Child token B tried releasing Child token A's lease under shared <code>subject="planner"</code>; blocked by exact <code>(holder_subject, holder_token_id)</code> binding.</li>
+              <li><strong>Phase 18 Coercion &amp; Late-Secret Replay:</strong> Blocked <code>{"units": True}</code> replaying <code>{"units": 1}</code> and blocked cached replay after post-commit secret registration.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: EXPLICIT HONESTY BOUNDARIES & OPEN CHALLENGES -->
+      <article class="slide" data-title="11. Honesty &amp; Open Walls" data-sub="Clear engineering boundaries of in-process fencing/sagas and open industry challenges">
+        <div>
+          <div class="kicker">Engineering Honesty &amp; Open Frontier</div>
+          <h2 class="serif">Where Our Guarantees Hold Strictly—and What Remains Open Across the Industry</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Explicit Production Boundaries (v14.0.0)</span>
+            <h3 style="margin-top:8px;">Exact Scope of Our Three Subtrend 4.1 Modules</h3>
+            <ul class="clean">
+              <li><strong>In-Memory Store Reference + Quorum Pairing:</strong> <code>FencedResourceStateStore</code> is a thread-safe in-process reference store; multi-node persistence pairs with <code>CrossRegionDisasterRecoveryGuard</code> (&ge;3-region quorum) or SQL <code>WHERE fencing_epoch &lt; :new</code> writes.</li>
+              <li><strong>Semantic Undo vs. Instantaneous Snapshot:</strong> Saga rollback provides eventual semantic compensation via verified inverse handlers—not hidden intermediate ACID snapshot isolation across external REST APIs.</li>
+              <li><strong>Bounded Outbox Retention Window:</strong> At-most-once replay holds across configured <code>retention_ttl_ms</code> (up to 7 days, 1,024 active keys/tenant).</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Open Industry Research Frontiers</span>
+            <h3 style="margin-top:8px;">Unsolved Ecosystem Problems Beyond 2026</h3>
+            <ul class="clean">
+              <li><strong>Legacy SaaS APIs Without Fencing Headers:</strong> Third-party email, chat, and legacy banking REST endpoints lack standardized HTTP monotonic fencing-epoch headers, making pre-socket outbox serialization the tightest possible defense.</li>
+              <li><strong>Automatic Read/Write Footprint Inference:</strong> Statically inferring tight <code>read_resources</code> and <code>write_resources</code> from arbitrary dynamic SQL or GraphQL tool code without human annotations remains open.</li>
+              <li><strong>Untrusted Cross-Company Federated Sagas:</strong> Verifying that a hostile external supplier swarm honestly ran its rollback handler requires cryptographic escrow clearinghouses.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="12. Disproof Contract" data-sub="One-command self-tests and explicit falsification criteria for Subtrend 4.1">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Verify Storage Fencing, Multi-Wave Sagas &amp; Outbox Takeover Live.<br />
+              <span class="accent">Three Deterministic Self-Tests.</span>
+            </h2>
+            <p class="lead">
+              Every claim in Subtrend 4.1 is backed by zero-dependency Python 3.12 self-tests exercising 40-thread contention, speculative tripwire aborts, reverse-order saga rollbacks, and fencing-ratcheted crash recovery.
+            </p>
+            <div class="card-dark" style="margin-top:16px;">
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0; margin-bottom:6px;">python3 scripts/run_north_star_v3_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0; margin-bottom:6px;">python3 scripts/run_north_star_v4_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v9_demo.py --self-test</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Three Explicit Disproof Conditions</h3>
+            <ul class="clean">
+              <li><strong>1. Zombie Split-Brain Disproof:</strong> Subtrend 4.1 fails its contract if a paused worker holding <code>fencing_epoch = 1</code> mutates <code>FencedResourceStateStore</code> after <code>fencing_epoch = 2</code> is issued—including across idle-tenant memory eviction.</li>
+              <li><strong>2. Proof-Burn or Uncompensated Abort Disproof:</strong> Subtrend 4.1 fails if an invalid Wave-2 security proof burns Wave-1's single-use human approval receipt, or if a mid-DAG failure skips Wave-1's reverse compensation handler.</li>
+              <li><strong>3. Type-Confused or Secret-Leaking Outbox Disproof:</strong> Subtrend 4.1 fails if <code>{"amount": True}</code> or <code>{"amount": 1.0}</code> replays a cached <code>{"amount": 1}</code> commit, or if replay leaks a secret registered after commit.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 4.1 · Stopping Parallel Agents from Overwriting Each Other or Double-Charging</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>

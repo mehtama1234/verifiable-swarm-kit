@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtrend 2.2 Keynote — Fair Queues, Anti-Slowloris Concurrency &amp; Emergency Shutoff Lanes</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 18px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 34px; line-height: 1.14; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 14.5px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.18fr 1fr; gap: 22px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 15px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 15px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 15px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 25px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 12.8px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.2px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 8px 11px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 11px 15px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 12.8px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Subtrend 2.2 Keynote</span>
+        <span class="brand-title">Keeping One Noisy Customer or Stalled Request from Starving Everyone Else</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & PLAIN-ENGLISH THESIS -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Fair turn-taking queues, anti-Slowloris adaptive concurrency &amp; non-erodible emergency lanes">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 2 · Subtrend 2.2 · Multi-Tenant Fairness &amp; Emergency Headroom</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Dollar Caps Don't Stop Queue Starvation.<br />
+              <span class="accent">Wall Off Fair Turns and Emergency Brakes.</span>
+            </h1>
+            <p class="lead">
+              A customer well inside their monthly budget can still dump 2,000 urgent jobs into a shared cluster, hold stalled Slowloris leases open for minutes, and drain 100% of global token quota—causing emergency shutoff commands to fail with HTTP 429 right when an incident peaks.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:14px;">
+              <span class="tag tag-pass">Zero-Float Fair Deficit Round-Robin</span>
+              <span class="tag tag-pass">Anti-Slowloris Delay-Based AIMD</span>
+              <span class="tag">Non-Erodible 15%–20% Emergency Lane</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 290" role="img" aria-label="Contrast between shared FIFO rate-limit collapse and three-governor fair queues with non-erodible emergency lane">
+              <rect x="14" y="16" width="402" height="118" rx="10" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="215" y="37" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">BROKEN: SHARED GLOBAL FIFO QUEUE &amp; RATE POOL</text>
+              <rect x="28" y="48" width="235" height="32" rx="5" fill="#9B2C2C" />
+              <text x="145" y="68" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FCF8F0">Tenant A: 2,000 "URGENT" 64k Jobs</text>
+              <rect x="271" y="48" width="131" height="32" rx="5" fill="#FCF8F0" stroke="#9B2C2C" />
+              <text x="336" y="68" text-anchor="middle" font-size="9" font-weight="700" fill="#9B2C2C">Tenant B Waits 14m</text>
+              <rect x="28" y="88" width="374" height="34" rx="5" fill="#FCF8F0" stroke="#9B2C2C" />
+              <text x="215" y="109" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9B2C2C">Operator Kill-Switch Call &rarr; HTTP 429 Quota Exhausted!</text>
+
+              <rect x="14" y="150" width="402" height="124" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.2" />
+              <text x="215" y="171" text-anchor="middle" font-size="10.5" font-weight="700" fill="#A6DFC0">SAFE: FAIR TURN-TAKING + WALLED-OFF EMERGENCY LANE</text>
+              <rect x="28" y="182" width="248" height="40" rx="6" fill="#EFE0CE" />
+              <text x="152" y="200" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6B3918">80%–85% Data-Plane Turn-Taking Ring</text>
+              <text x="152" y="214" text-anchor="middle" font-size="8.8" fill="#35261E">A, B, C interleaved fairly · Slowloris reaped</text>
+              <rect x="284" y="182" width="118" height="40" rx="6" fill="#2E6B4E" />
+              <text x="343" y="200" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FCF8F0">15%–20% LOCKED</text>
+              <text x="343" y="214" text-anchor="middle" font-size="8.8" fill="#E3EFE8">Emergency Shutoffs</text>
+              <text x="215" y="252" text-anchor="middle" font-size="10" font-weight="700" fill="#A6DFC0">Quiet Peers Served on Round 1 · Brakes Always Work</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Verifiable AI Swarms · Subtrend 2.2 Deep-Dive Deck</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: REAL-WORLD FAILURES & 2025-2026 INCIDENTS -->
+      <article class="slide" data-title="2. 2025–2026 Incidents" data-sub="Priority starvation, Agentic Slowloris wedging, HTTP 429 brake lockouts &amp; 159s GPU cold-starts">
+        <div>
+          <div class="kicker">The 2025–2026 Multi-Tenant Incident Record</div>
+          <h2 class="serif">Four Ways Shared AI Clusters Collapse Without Exceeding a Billing Cap</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-left:4px solid var(--crimson);">
+            <span class="tag tag-alert">1. Priority-Spoofed Queue Starvation</span>
+            <h3 style="margin-top:8px;">380 ms Interactive Latency Spikes to 14 Minutes</h3>
+            <p style="font-size:12.8px;">When all customers share a global priority heap, Tenant A tagging 2,000 batch document jobs "Urgent" traps Tenant B's live customer requests behind a massive prefill wall.</p>
+          </div>
+
+          <div class="card-white" style="border-left:4px solid var(--caramel);">
+            <span class="tag">2. Agentic Slowloris Slot Wedging</span>
+            <h3 style="margin-top:8px;">Zero RPS Flood Needed to Freeze Every Worker</h3>
+            <p style="font-size:12.8px;">Stalled tool callbacks or adversarial clients acquire concurrency leases—or declare 10-token prompt estimates before streaming 64k reasoning tokens—wedging worker pools at near-zero packet rates.</p>
+          </div>
+
+          <div class="card-white" style="border-left:4px solid var(--crimson);">
+            <span class="tag tag-alert">3. HTTP 429 Emergency Brake Lockout</span>
+            <h3 style="margin-top:8px;">Shutoff Commands Rejected by Exhausted Token Pools</h3>
+            <p style="font-size:12.8px;">Runaway speculative worker branches drain 100% of shared cluster token-per-minute buckets, causing operator token-revocation and tenant-quarantine calls to fail with <code>429 Too Many Requests</code>.</p>
+          </div>
+
+          <div class="card-white" style="border-left:4px solid var(--slate);">
+            <span class="tag">4. The 159-Second GPU Cold-Start Cliff</span>
+            <h3 style="margin-top:8px;">Autoscaling Cannot Rescue Millisecond Bursts</h3>
+            <p style="font-size:12.8px;">Empirical Nov 2026 fleet data (<em>Cap-and-Track</em>, H100/MI300X fleets) proves new GPU replicas take 136–159s median just to load weights and 13–27m to resize fleets—turning burst autoscaling into timeout storms and huge bills.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: WHY IT IS HARD — TRAPS 1 & 2 -->
+      <article class="slide" data-title="3. Traps 1 &amp; 2: Batteries &amp; Probes" data-sub="Deficit-Battery preemption bursts and 1-millisecond fast-error latency floor poisoning">
+        <div>
+          <div class="kicker">Why Multi-Tenant Scheduling Is Hard · Fairness &amp; Latency-Control Mechanics</div>
+          <h2 class="serif">Credit-Hoarding Batteries and Fast-Error Latency Collapse</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 265" role="img" aria-label="Diagram of Deficit-Battery jumbo task preemption exploit and 1ms fast-error latency floor poisoning">
+              <rect x="14" y="14" width="432" height="114" rx="9" fill="#FFFDF8" stroke="#A85728" stroke-width="1.8" />
+              <text x="26" y="34" font-size="10.5" font-weight="700" fill="#A85728">TRAP 1: THE "DEFICIT-BATTERY" PREEMPTION BURST</text>
+              <rect x="26" y="46" width="125" height="66" rx="6" fill="#EFE0CE" />
+              <text x="88" y="68" text-anchor="middle" font-size="9.5" font-weight="700" fill="#241914">Park Jumbo Task</text>
+              <text x="88" y="83" text-anchor="middle" font-size="9" fill="#6B3918">Cost 5,000 · Wait 4 turns</text>
+              <text x="88" y="97" text-anchor="middle" font-size="9" font-weight="700" fill="#A85728">Banks 4,000 credits</text>
+              <text x="162" y="82" text-anchor="middle" font-size="14" fill="#A85728">&rarr;</text>
+              <rect x="173" y="46" width="128" height="66" rx="6" fill="#F7E4E4" stroke="#9B2C2C" />
+              <text x="237" y="68" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9B2C2C">Push 20 Urgent Tasks</text>
+              <text x="237" y="83" text-anchor="middle" font-size="9" fill="#35261E">Cost 200 each preempts</text>
+              <text x="237" y="97" text-anchor="middle" font-size="9" font-weight="700" fill="#9B2C2C">Unfair 20-task burst!</text>
+              <text x="312" y="82" text-anchor="middle" font-size="14" fill="#2E6B4E">&rarr;</text>
+              <rect x="323" y="46" width="111" height="66" rx="6" fill="#E3EFE8" stroke="#2E6B4E" />
+              <text x="378" y="68" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2E6B4E">Our Fix: Reset</text>
+              <text x="378" y="83" text-anchor="middle" font-size="9" fill="#241914">Head ID change</text>
+              <text x="378" y="97" text-anchor="middle" font-size="9" font-weight="700" fill="#2E6B4E">zeroes deficit</text>
+
+              <rect x="14" y="140" width="432" height="112" rx="9" fill="#2A1D17" stroke="#3B5566" stroke-width="1.8" />
+              <text x="26" y="160" font-size="10.5" font-weight="700" fill="#E9B88A">TRAP 2: FAST-ERROR LATENCY FLOOR POISONING</text>
+              <rect x="26" y="172" width="188" height="66" rx="6" fill="#F7E4E4" />
+              <text x="120" y="193" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9B2C2C">1 ms Fast Rejection Updates Floor</text>
+              <text x="120" y="209" text-anchor="middle" font-size="9" fill="#35261E">Healthy 200 ms LLM call looks 200x slow</text>
+              <text x="120" y="224" text-anchor="middle" font-size="9" font-weight="700" fill="#9B2C2C">Concurrency collapses to floor!</text>
+              <text x="228" y="208" text-anchor="middle" font-size="14" fill="#E9B88A">&rarr;</text>
+              <rect x="242" y="172" width="192" height="66" rx="6" fill="#E3EFE8" />
+              <text x="338" y="193" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2E6B4E">Congestion Slack Margin + Rollover</text>
+              <text x="338" y="209" text-anchor="middle" font-size="9" fill="#241914">Errors ignored · +25 ms slack floor</text>
+              <text x="338" y="224" text-anchor="middle" font-size="9" font-weight="700" fill="#2E6B4E">128-sample window baseline refresh</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Why Standard Textbook Implementations Break</h3>
+            <ul class="clean">
+              <li><strong>Intra-Tenant Priority Only:</strong> Priority labels must sort strictly inside each customer's own private queue—never across rival customers.</li>
+              <li><strong>Dual Credit Reset Rule:</strong> Banked fair-queue credits must reset to zero both when a backlog empties <em>and</em> whenever a newly arrived urgent task replaces the head task that was banking credits.</li>
+              <li><strong>Utilization-Gated Scaling:</strong> Concurrency limits only grow when at least half of active slots are utilized, stopping quiet-hour idle probes from inflating unsafe ceilings.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: WHY IT IS HARD — TRAPS 3 & 4 -->
+      <article class="slide" data-title="4. Traps 3 &amp; 4: Slowloris &amp; Overages" data-sub="Late-release Slowloris proof minting, 1M-token overage erosion &amp; float refill drift">
+        <div>
+          <div class="kicker">Why Multi-Tenant Scheduling Is Hard · Settlement &amp; Headroom Counterexamples</div>
+          <h2 class="serif">Four Subtle Settlement Races That Erode Emergency Headroom</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 3A · Pop-Before-Reap Slowloris Proof Bug</span>
+            <h3 style="margin-top:8px;">Stalling 10 Minutes &amp; Still Walking Away Verified</h3>
+            <p style="font-size:12.6px;">If a worker holds a 15-second lease for 10 minutes and calls release, popping the ticket before sweeping expired leases hands a valid cryptographic completion receipt to a Slowloris attacker without recording an anomaly strike.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Trap 3B · Caller-Reported Latency Griefing</span>
+            <h3 style="margin-top:8px;">Claiming 600,000 ms RTT on a 1 ms Hold</h3>
+            <p style="font-size:12.6px;">Trusting caller-reported latency lets a malicious tenant report fake 10-minute congestion on 1 ms calls to shrink global concurrency for everyone else. Reported RTT must be clamped to monotonic server hold time.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 4A · 1M-Token Under-Report Wiping Out Brakes</span>
+            <h3 style="margin-top:8px;">Reserve 100 Tokens &rarr; Settle 1,000,000 Actual Tokens</h3>
+            <p style="font-size:12.6px;">In a 100k pool (85k data plane / 15k emergency reserve), naive overage subtraction drains the entire bucket to zero—silently eating the 15k emergency shutoff reserve and locking out incident responders!</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Trap 4B · Floating-Point Token-Bucket Refill Drift</span>
+            <h3 style="margin-top:8px;"><code>elapsed_sec * 16.6666667</code> Drifts Across CPUs</h3>
+            <p style="font-size:12.6px;">Float token-bucket division drifts across x86/ARM timers and breaks replay. Scaling <code>1 token = 1,000 integer milli-tokens</code> makes refill exact integer multiplication: <code>elapsed_ms * tokens_per_sec</code>.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 5: 2024-2026 SOTA RESEARCH & ALGORITHMS -->
+      <article class="slide" data-title="5. SOTA Control Laws" data-sub="Shreedhar-Varghese DRR, TCP Vegas / Little's Law AIMD &amp; Three-Tier Milli-Token Pools">
+        <div>
+          <div class="kicker">2024–2026 State-of-the-Art Control Theory</div>
+          <h2 class="serif">Three Zero-Float Control Laws Working in Lockstep</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="tag tag-pass">1. Fair Queueing (1995 &rarr; 2026)</span>
+            <h3 style="margin-top:8px;">No-Hoard Integer Deficit Round-Robin</h3>
+            <p style="font-size:12.5px;">Builds on Shreedhar &amp; Varghese DRR: active-tenant ring adds exact integer micro-credit quanta per turn (<code>max_cost &lt;= 64 &times; quantum</code> for O(1) amortized dispatch), prunes revoked tokens, and resets deficit on empty queue or head preemption.</p>
+          </div>
+
+          <div class="card">
+            <span class="tag tag-pass">2. Delay-Gradient AIMD</span>
+            <h3 style="margin-top:8px;">Integer TCP Vegas + Per-Tenant 50% Cap</h3>
+            <p style="font-size:12.5px;">Applies Little's Law and Brakmo-Peterson Vegas delay gradients via pure integer cross-multiplication. Caps any single tenant at &le;50% of active slots while guaranteeing healthy peers minimum slots and reaping stalled holds.</p>
+          </div>
+
+          <div class="card">
+            <span class="tag tag-pass">3. Hierarchical Quota Trees</span>
+            <h3 style="margin-top:8px;">Global &rarr; Tenant &rarr; Workflow Milli-Tokens</h3>
+            <p style="font-size:12.5px;">Dual-rate leaky-bucket burst + sliding-window token and fan-out caps across three tiers simultaneously, fencing speculative branches (&le;25%) and clamping overage debt above the 15%–20% emergency floor.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Two-Phase Output Refund Efficiency:</strong> Pre-reserving <code>input_tokens + max_output_tokens</code> prevents concurrent burst cliffs, while clean settlement immediately credits unused output tokens back across Global, Tenant, and Workflow pools.
+        </div>
+      </article>
+
+      <!-- SLIDE 6: APPROACHES COMPARED -->
+      <article class="slide" data-title="6. Approaches Compared" data-sub="Edge RPS limiters, GPU engine batchers &amp; async task queues vs. three-governor integer control">
+        <div>
+          <div class="kicker">Architectural Comparison</div>
+          <h2 class="serif">Why Request Counters and GPU Continuous Batchers Need Upstream Fair Governors</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 205" role="img" aria-label="Comparison across Edge RPS limiters, GPU batchers, workflow queues, and our three-governor integer architecture">
+            <rect x="14" y="14" width="198" height="176" rx="9" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="113" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#9B2C2C">1. Edge HTTP RPS Limiters</text>
+            <text x="113" y="56" text-anchor="middle" font-size="9.8" fill="#6B594B">Counts HTTP packets/sec</text>
+            <rect x="28" y="70" width="170" height="25" rx="4" fill="#F7E4E4" />
+            <text x="113" y="86" text-anchor="middle" font-size="9.3" font-weight="700" fill="#9B2C2C">64k Sponge = 20-tok Ping</text>
+            <rect x="28" y="103" width="170" height="25" rx="4" fill="#F7E4E4" />
+            <text x="113" y="119" text-anchor="middle" font-size="9.3" font-weight="700" fill="#9B2C2C">Slowloris 0-RPS Hold: MISSES</text>
+            <rect x="28" y="136" width="170" height="25" rx="4" fill="#F7E4E4" />
+            <text x="113" y="152" text-anchor="middle" font-size="9.3" font-weight="700" fill="#9B2C2C">Shared Domain 429s Admins</text>
+
+            <rect x="225" y="14" width="198" height="176" rx="9" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="324" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#A85728">2. GPU Engine Batchers</text>
+            <text x="324" y="56" text-anchor="middle" font-size="9.8" fill="#6B594B">PagedAttention / continuous batch</text>
+            <rect x="239" y="70" width="170" height="25" rx="4" fill="#E3EFE8" />
+            <text x="324" y="86" text-anchor="middle" font-size="9.3" font-weight="700" fill="#2E6B4E">GPU Token Throughput: HIGH</text>
+            <rect x="239" y="103" width="170" height="25" rx="4" fill="#F7E4E4" />
+            <text x="324" y="119" text-anchor="middle" font-size="9.3" font-weight="700" fill="#9B2C2C">1k Arrived Prompts Monopolize</text>
+            <rect x="239" y="136" width="170" height="25" rx="4" fill="#F7E4E4" />
+            <text x="324" y="152" text-anchor="middle" font-size="9.3" font-weight="700" fill="#9B2C2C">No Control-Plane Reserve</text>
+
+            <rect x="436" y="14" width="198" height="176" rx="9" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="535" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#3B5566">3. Async Workflow Queues</text>
+            <text x="535" y="56" text-anchor="middle" font-size="9.8" fill="#6B594B">Static concurrency keys</text>
+            <rect x="450" y="70" width="170" height="25" rx="4" fill="#EFE0CE" />
+            <text x="535" y="86" text-anchor="middle" font-size="9.3" font-weight="700" fill="#6B3918">Job Count Capped Per Key</text>
+            <rect x="450" y="103" width="170" height="25" rx="4" fill="#F7E4E4" />
+            <text x="535" y="119" text-anchor="middle" font-size="9.3" font-weight="700" fill="#9B2C2C">No Cost-Weighted DRR Credits</text>
+            <rect x="450" y="136" width="170" height="25" rx="4" fill="#F7E4E4" />
+            <text x="535" y="152" text-anchor="middle" font-size="9.3" font-weight="700" fill="#9B2C2C">No Delay-Adaptive Scaling</text>
+
+            <rect x="647" y="14" width="199" height="176" rx="9" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="746" y="36" text-anchor="middle" font-size="11" font-weight="700" fill="#A6DFC0">4. Three-Governor Kernel</text>
+            <text x="746" y="56" text-anchor="middle" font-size="9.8" fill="#D7C8B5">DRR + Vegas AIMD + Velocity</text>
+            <rect x="661" y="70" width="171" height="25" rx="4" fill="#2E6B4E" />
+            <text x="746" y="86" text-anchor="middle" font-size="9.3" font-weight="700" fill="#FCF8F0">Cost-Weighted No-Hoard Turns</text>
+            <rect x="661" y="103" width="171" height="25" rx="4" fill="#2E6B4E" />
+            <text x="746" y="119" text-anchor="middle" font-size="9.3" font-weight="700" fill="#FCF8F0">Reap-First Slowloris Strikes</text>
+            <rect x="661" y="136" width="171" height="25" rx="4" fill="#2E6B4E" />
+            <text x="746" y="152" text-anchor="middle" font-size="9.3" font-weight="700" fill="#FCF8F0">Non-Erodible 15–20% Brakes</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: STARTUP & INCUMBENT TEARDOWN -->
+      <article class="slide" data-title="7. Startup Teardown" data-sub="Envoy/Netflix, Modal, Baseten, Together AI, Ray Serve, vLLM/SGLang, Upstash &amp; Temporal">
+        <div>
+          <div class="kicker">2025–2026 Infrastructure Landscape · Problem, Approach &amp; Strengths</div>
+          <h2 class="serif">Eight Serving, Proxy &amp; Queue Platforms Compared</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Vendor / Open Stack</th>
+              <th>Problem Targeted</th>
+              <th>Technical Architecture &amp; Production Strengths</th>
+              <th>Multi-Tenant Fairness / Emergency-Lane Gap</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Envoy &amp; Netflix Limits</strong></td>
+              <td>Microservice overload collapse</td>
+              <td>L7 delay-gradient (Vegas/Gradient2) dynamic HTTP/gRPC concurrency filters</td>
+              <td>Float math, no per-tenant 50% Slowloris cap (1 bad tenant shrinks global limit), vulnerable to 1 ms error-floor collapse</td>
+            </tr>
+            <tr>
+              <td><strong>Modal</strong></td>
+              <td>Elastic serverless GPU containers</td>
+              <td>Fast container snapshot cold-starts &amp; declarative per-container input scaling</td>
+              <td>Container-slot scheduling only; autoscaling a noisy SaaS tenant's burst inflates your GPU bill without tenant DRR</td>
+            </tr>
+            <tr>
+              <td><strong>Baseten</strong></td>
+              <td>Dedicated/serverless model hosting</td>
+              <td>Tuned TensorRT-LLM/vLLM deployments, async queues &amp; multi-cloud GPU failover</td>
+              <td>Endpoint stream layer lacks SaaS tenant DRR micro-credits &amp; scoped control-plane shutoff reserves</td>
+            </tr>
+            <tr>
+              <td><strong>Together AI</strong></td>
+              <td>High-speed hosted open models</td>
+              <td>Custom speculative/flash kernels &amp; org-tier RPM/TPM rate enforcement</td>
+              <td>Org-wide master API key <code>429</code>s knock offline <em>every</em> downstream customer and admin tool when 1 tenant spikes</td>
+            </tr>
+            <tr>
+              <td><strong>Ray Serve / Anyscale</strong></td>
+              <td>Distributed Python/LLM graphs</td>
+              <td>Multi-actor Python composition, prefix-aware routing &amp; replica queue balancing</td>
+              <td>No anti-deficit-battery priority reset, two-phase under-report overage clamping, or signed dispatch proofs</td>
+            </tr>
+            <tr>
+              <td><strong>vLLM &amp; SGLang</strong></td>
+              <td>Single/multi-GPU decode TPS</td>
+              <td>PagedAttention &amp; RadixAttention maximize GPU batch utilization</td>
+              <td>Deep replica waiting queues tie up memory without cross-replica tenant fairness (<em>Cap-and-Track</em>, Nov 2026)</td>
+            </tr>
+            <tr>
+              <td><strong>Cloudflare / Upstash &amp; Temporal / Inngest</strong></td>
+              <td>Edge rate limits &amp; durable workflows</td>
+              <td>Fast Redis sliding windows (Upstash) &amp; per-key job concurrency caps (Inngest/Temporal)</td>
+              <td>Request/job counts ignore 1,000&times; token cost variance and lack two-phase output refunds + emergency headroom clamps</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 8: THE ARCHITECTURAL GAP STARTUPS LEAVE OPEN -->
+      <article class="slide" data-title="8. The Shared-Key Cliff" data-sub="How one tenant exhausting your master provider TPM locks out every peer and your shutoff plane">
+        <div>
+          <div class="kicker">The Multi-Tenant Master-Quota Gap</div>
+          <h2 class="serif">Why Upstream Provider Quotas Turn One Noisy Tenant Into a Platform Outage</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 260" role="img" aria-label="Boundary diagram showing how upstream master TPM cliffs hit all tenants without an in-process hierarchical governor">
+              <rect x="14" y="16" width="432" height="68" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="1.8" />
+              <text x="230" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E9B88A">UPSTREAM MODEL CLOUD / GPU CLUSTER (2,000,000 TPM MASTER CAP)</text>
+              <text x="230" y="56" text-anchor="middle" font-size="9.5" fill="#FCF8F0">Sees only your single platform credential — returns blanket HTTP 429 at 100%</text>
+              <text x="230" y="72" text-anchor="middle" font-size="9" fill="#D7C8B5">Cannot distinguish Noisy Tenant A from Quiet Tenant B or Operator Emergency Shutoff</text>
+
+              <rect x="14" y="100" width="432" height="146" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="230" y="121" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E6B4E">OUR IN-PROCESS HIERARCHICAL GOVERNOR (UPSTREAM OF PROVIDER)</text>
+
+              <rect x="26" y="134" width="128" height="98" rx="7" fill="#FFFDF8" stroke="#A85728" />
+              <text x="90" y="154" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A85728">Speculative Fence</text>
+              <text x="90" y="171" text-anchor="middle" font-size="9" fill="#35261E">&le; 25% sub-cap</text>
+              <text x="90" y="187" text-anchor="middle" font-size="9" fill="#6B594B">Background branches</text>
+              <text x="90" y="203" text-anchor="middle" font-size="9" fill="#6B594B">shed first</text>
+
+              <rect x="166" y="134" width="128" height="98" rx="7" fill="#FFFDF8" stroke="#3B5566" />
+              <text x="230" y="154" text-anchor="middle" font-size="9.5" font-weight="700" fill="#3B5566">Tenant &amp; Workflow</text>
+              <text x="230" y="171" text-anchor="middle" font-size="9" fill="#35261E">Dual burst + window</text>
+              <text x="230" y="187" text-anchor="middle" font-size="9" fill="#6B594B">Noisy Tenant A capped;</text>
+              <text x="230" y="203" text-anchor="middle" font-size="9" fill="#2E6B4E">Tenant B runs free</text>
+
+              <rect x="306" y="134" width="128" height="98" rx="7" fill="#2E6B4E" />
+              <text x="370" y="154" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FCF8F0">15%–20% Reserve</text>
+              <text x="370" y="171" text-anchor="middle" font-size="9" fill="#E3EFE8">Cryptographic scope</text>
+              <text x="370" y="187" text-anchor="middle" font-size="9" fill="#FCF8F0">Overage-clamped</text>
+              <text x="370" y="203" text-anchor="middle" font-size="9" font-weight="700" fill="#FCF8F0">Never 429s Admins</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Static Stability Under Traffic Storms</h3>
+            <ul class="clean">
+              <li><strong>Separate Microservices Are Not Enough:</strong> Running your admin API on a separate pod still fails if its governance or containment tasks draw from the same unpartitioned upstream token quota.</li>
+              <li><strong>Three-Tier Atomic Deduction:</strong> Checking Global, Tenant, and Workflow pools <em>before</em> mutating any bucket guarantees a noisy workflow trips its local ceiling long before touching rival tenants or the 15%–20% emergency reserve.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: WHAT OUR PRODUCTION PLATFORM COVERS -->
+      <article class="slide" data-title="9. Production Platform" data-sub="Three interlocking zero-float governors in verifiable-swarm-kit v14.1+">
+        <div>
+          <div class="kicker">Production Platform Modules &amp; Enforcement Pipeline (v14.1+)</div>
+          <h2 class="serif">End-to-End Multi-Tenant Admission, Fair Dispatch &amp; Settlement Flow</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 116" role="img" aria-label="Four-step production enforcement pipeline across token velocity pre-reservation, Vegas AIMD lease, DRR dispatch, and clamped settlement">
+            <rect x="12" y="14" width="194" height="88" rx="8" fill="#2A1D17" stroke="#A85728" stroke-width="1.8" />
+            <text x="109" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#E9B88A">1. VELOCITY PRE-RESERVE</text>
+            <text x="109" y="56" text-anchor="middle" font-size="9.3" fill="#FCF8F0">Global &rarr; Tenant &rarr; Workflow</text>
+            <text x="109" y="72" text-anchor="middle" font-size="9" fill="#D7C8B5">Milli-tokens + 15–20% reserve</text>
+            <text x="218" y="60" text-anchor="middle" font-size="14" font-weight="700" fill="#A85728">&rarr;</text>
+
+            <rect x="230" y="14" width="194" height="88" rx="8" fill="#FFFDF8" stroke="#3B5566" stroke-width="1.8" />
+            <text x="327" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#3B5566">2. VEGAS CONCURRENCY LEASE</text>
+            <text x="327" y="56" text-anchor="middle" font-size="9.3" fill="#241914">Integer AIMD + &le;50% share</text>
+            <text x="327" y="72" text-anchor="middle" font-size="9" fill="#6B594B">HMAC actor/token lease</text>
+            <text x="436" y="60" text-anchor="middle" font-size="14" font-weight="700" fill="#A85728">&rarr;</text>
+
+            <rect x="448" y="14" width="194" height="88" rx="8" fill="#FFFDF8" stroke="#A85728" stroke-width="1.8" />
+            <text x="545" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#A85728">3. FAIR DRR DISPATCH</text>
+            <text x="545" y="56" text-anchor="middle" font-size="9.3" fill="#241914">Intra-tenant priority heap</text>
+            <text x="545" y="72" text-anchor="middle" font-size="9" fill="#6B594B">No-Hoard &amp; head-ID reset</text>
+            <text x="654" y="60" text-anchor="middle" font-size="14" font-weight="700" fill="#A85728">&rarr;</text>
+
+            <rect x="666" y="14" width="182" height="88" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="757" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#2E6B4E">4. REAP-FIRST SETTLE</text>
+            <text x="757" y="56" text-anchor="middle" font-size="9.3" fill="#241914">Reap Slowloris · Refund unused</text>
+            <text x="757" y="72" text-anchor="middle" font-size="9" fill="#2E6B4E">Clamp overage · Seal proofs</text>
+          </svg>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Production Governor</th>
+              <th>Implementation Module &amp; Classes</th>
+              <th>Verified Runtime Invariant</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Zero-Float Fair DRR Swarm Scheduler</strong></td>
+              <td><code>src/runtime/fair_swarm_scheduler.py</code> (<code>ByzantineFairSwarmScheduler</code>, <code>SwarmTaskPriority</code>)</td>
+              <td>Integer micro-credits, No-Hoard + head-preemption reset, dispatcher isolation &amp; <code>scheduler:fair-dispatch-v1</code> proofs (<code>INV-IFC-COMMIT-DRR-20</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Integer Vegas AIMD &amp; Slowloris Guard</strong></td>
+              <td><code>src/guards/adaptive_concurrency_guard.py</code> (<code>AdaptiveConcurrencyAdmissionGuard</code>, <code>AdmissionLeaseTicket</code>)</td>
+              <td>Zero-float Vegas gradient, <code>congestion_rtt_floor_ms</code>, 128-sample rollover, reap-before-release &amp; <code>admission:concurrency-proof-v1</code> (<code>INV-SUPPLY-SNAPSHOT-ADMISSION-21</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Hierarchical Milli-Token Velocity Governor</strong></td>
+              <td><code>src/guards/token_velocity_backpressure_guard.py</code> (<code>ZeroFloatTokenVelocityGovernor</code>, <code>TenantVelocityQuotaPolicy</code>)</td>
+              <td><code>GLOBAL &rarr; TENANT &rarr; WORKFLOW</code> milli-token pools, <code>CRITICAL_CONTROL_PLANE</code> clamp &amp; <code>guards:token-velocity-v1</code> (<code>INV-MODEL-ERASURE-VELOCITY-26</code>)</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 10: REAL RED-TEAM EXPLOIT WALKTHROUGH & MEASURED RESULTS -->
+      <article class="slide" data-title="10. Red-Team &amp; Metrics" data-sub="Deficit-battery, late Slowloris release &amp; 1M-token under-report exploits caught and measured">
+        <div>
+          <div class="kicker">Adversarial Validation &amp; Measured Production Results (v14.1+)</div>
+          <h2 class="serif">Five Red-Team Starvation Exploits Defeated With Zero Floating-Point Ops</h2>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-white">
+            <div class="kpi pass">100% Intact</div>
+            <div class="kpi-label">Emergency headroom after 1M-token data-plane overage</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi accent">0 Floats</div>
+            <div class="kpi-label">Across DRR micro-credits, Vegas RTT &amp; milli-token math</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi pass">1,200 Toks</div>
+            <div class="kpi-label">Exact unused output tokens refunded in v12 live gate</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi">Round 1</div>
+            <div class="kpi-label">Quiet-tenant service guarantee under noisy urgent flood</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Red-Team Catches: Fairness &amp; Latency Manipulation</h3>
+            <ul class="clean">
+              <li><strong>Jumbo-Task Deficit Battery (Phase 15):</strong> Banking 4 rounds of credit on a jumbo task and swapping in 20 urgent small tasks defeated by resetting deficit whenever the head task ID changes.</li>
+              <li><strong>1 ms Error-Probe Collapse &amp; RTT Lying (Phase 16):</strong> Fast errors collapsing concurrency defeated by millisecond congestion slack margin and clamping reported RTT to monotonic wall-clock hold time.</li>
+            </ul>
+          </div>
+          <div class="card-dark">
+            <h3>Red-Team Catches: Slowloris &amp; Emergency Headroom</h3>
+            <ul class="clean">
+              <li><strong>Expired Slowloris Proof Minting (Phase 16 &amp; 21):</strong> Reaping expired leases <em>before</em> popping ticket IDs denies proofs, forfeits output refunds, and logs Slowloris containment strikes.</li>
+              <li><strong>1M-Token Overage vs. Emergency Lane (Phase 21):</strong> Data-plane under-report penalties clamped strictly at the emergency reserve floor; cross-tenant dispatch &amp; cross-actor ticket hijacks blocked.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: EXPLICIT HONESTY BOUNDARIES & OPEN FRONTIER CHALLENGES -->
+      <article class="slide" data-title="11. Honesty &amp; Open Walls" data-sub="Authoritative tokenizer counts, GPU KV-cache mid-decode preemption &amp; distributed DRR gossip">
+        <div>
+          <div class="kicker">Engineering Honesty Boundaries &amp; Open 2027 Research Walls</div>
+          <h2 class="serif">Clear Operational Boundaries vs. Unsolved GPU &amp; Cluster Challenges</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Explicit Production Honesty Boundaries</span>
+            <h3 style="margin-top:8px;">What Our Reference Governors Assume in Production</h3>
+            <ul class="clean">
+              <li><strong>Authoritative Tokenizer Settlement:</strong> Token-velocity settlement must receive actual input/output counts from your trusted gateway or model server—never raw self-reports from untrusted end-user browsers.</li>
+              <li><strong>Single-Process DRR Ring Scope:</strong> Our fair scheduler governs up to 256 active backlogged tenants and 2,048 queued items per orchestrator process; multi-host clusters require an external sharding or leader layer.</li>
+              <li><strong>Application-Layer RTT Metering:</strong> Our adaptive concurrency guard meters handler hold times in integer milliseconds rather than hooking Linux kernel TCP socket buffers directly.</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Open Frontier Challenges Across AI Systems</span>
+            <h3 style="margin-top:8px;">Active Distributed &amp; GPU Systems Research</h3>
+            <ul class="clean">
+              <li><strong>Mid-Decode GPU KV-Cache Preemption:</strong> Pausing a 64k-token reasoning stream halfway through GPU decoding for a fairer tenant requires zero-leak HBM-to-DRAM KV page swapping and VRAM scrubbing.</li>
+              <li><strong>Calibrated Output-Length Quantile Heads:</strong> Tight, integer-quantized 99th-percentile output length predictors before decoding begins would cut temporary over-reservation on short answers.</li>
+              <li><strong>Stateless Multi-Replica DRR Gossip:</strong> Synchronizing exact cost-weighted Deficit Round-Robin credits across 32 active-active gateway pods without a central Redis bottleneck.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: FALSIFIABLE ENGINEERING CONTRACT & DISPROOF TESTS -->
+      <article class="slide" data-title="12. Disproof Contract" data-sub="One-command offline verification for fair DRR, Vegas Slowloris &amp; emergency headroom">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Flood the Queue. Under-Report 1M Tokens.<br />
+              <span class="accent">Verify the Emergency Brakes Still Fire.</span>
+            </h2>
+            <p class="lead">
+              Every multi-tenant turn-taking, Slowloris reaping, and non-erodible emergency headroom invariant runs deterministically offline in pure Python.
+            </p>
+            <div class="card-dark" style="margin-top:16px;">
+              <div class="mono" style="font-size:11.5px; color:#E9B88A; margin-bottom:6px;"># Verify DRR fairness (v6), Vegas Slowloris (v7) &amp; Velocity Headroom (v12)</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v6_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v7_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v12_demo.py --self-test</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Three Explicit Disproof Conditions</h3>
+            <ul class="clean">
+              <li><strong>Disproof A (Priority or Battery Starvation):</strong> If Tenant A submitting 1,000 urgent tasks delays Tenant B past one fair round—or preempting a parked jumbo task unleashes banked credits—Subtrend 2.2 is broken.</li>
+              <li><strong>Disproof B (Emergency Brake Erosion):</strong> If settling a 1,000,000-token data-plane under-report overage ever blocks an authorized emergency control-plane call within its reserved slice, Subtrend 2.2 is broken.</li>
+              <li><strong>Disproof C (Slowloris Proof or Float Op):</strong> If releasing an expired lease mints a valid proof—or any floating-point operation runs in DRR, Vegas AIMD, or milli-token refill—Subtrend 2.2 is broken.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 2.2 · Fair Queues, Anti-Slowloris Concurrency &amp; Emergency Shutoff Lanes</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>

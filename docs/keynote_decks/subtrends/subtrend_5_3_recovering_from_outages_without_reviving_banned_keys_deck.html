@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtrend 5.3 Keynote — Recovering from Crashes &amp; Region Outages Without Reviving Banned Keys</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono, code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    code { font-size: 0.92em; background: rgba(42, 29, 23, 0.07); padding: 1px 5px; border-radius: 4px; }
+    .card-dark code { background: rgba(252, 248, 240, 0.14); color: #FCF8F0; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 35px; line-height: 1.12; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 14.5px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.22fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 8px 11px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Subtrend 5.3 Keynote</span>
+        <span class="brand-title">Recovering from Crashes &amp; Region Outages Without Reviving Banned Keys</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & PLAIN-ENGLISH THESIS (SVG) -->
+      <article class="slide active" data-title="1. Thesis" data-sub="Anti-amnesia state restores, RPO=0 3-region quorums &amp; transitive schemas">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 5 · Subtrend 5.3 · Anti-Amnesia Disaster Recovery</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Business Data May Roll Back.<br />
+              <span class="accent">Revoked Keys &amp; Fencing Clocks Only Move Forward.</span>
+            </h1>
+            <p class="lead">
+              Restoring a 2:00 PM database backup at 2:30 PM to fix corrupted rows silently wipes out every stolen token revoked at 2:15 PM, rewinds distributed storage fencing numbers, and crashes mixed-version agents. Survivable swarms union post-snapshot revocations, commit across <code>&ge; 3</code> synchronous quorum regions (<code>RPO = 0</code>), and prove full-transitive schema compatibility.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-pass">100% Revocation Preservation</span>
+              <span class="tag tag-pass">&ge;3-Region RPO = 0 Quorum</span>
+              <span class="tag tag-pass">Full-Transitive Schema Proofs</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 440 285" role="img" aria-label="Timeline showing 2:00 PM clean snapshot merged monotonically with 2:15 PM revocations during 2:30 PM anti-amnesia restore">
+              <rect x="14" y="14" width="194" height="92" rx="9" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+              <text x="111" y="36" text-anchor="middle" font-size="10.5" font-weight="700" fill="#A85728">2:00 PM SNAPSHOT (Gen 10)</text>
+              <text x="111" y="57" text-anchor="middle" font-size="10.5" fill="#241914">Balance = $2,500.00 (Clean)</text>
+              <text x="111" y="76" text-anchor="middle" font-size="10" fill="#6B594B">Banned Keys = {}</text>
+              <text x="111" y="93" text-anchor="middle" font-size="10" fill="#6B594B">Storage Fencing = Epoch 1</text>
+
+              <rect x="232" y="14" width="194" height="92" rx="9" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="329" y="36" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">2:15 PM BREACH CONTAINED</text>
+              <text x="329" y="57" text-anchor="middle" font-size="10.5" fill="#9B2C2C">Balance = CORRUPTED</text>
+              <text x="329" y="76" text-anchor="middle" font-size="10" font-weight="700" fill="#9B2C2C">Banned Keys = {Key-99}</text>
+              <text x="329" y="93" text-anchor="middle" font-size="10" font-weight="700" fill="#9B2C2C">Storage Fencing = Epoch 2</text>
+
+              <path d="M 111 108 L 185 148" stroke="#2E6B4E" stroke-width="2.2" />
+              <path d="M 329 108 L 255 148" stroke="#2E6B4E" stroke-width="2.2" />
+
+              <rect x="14" y="150" width="412" height="118" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2.4" />
+              <text x="220" y="174" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">2:30 PM ANTI-AMNESIA SHAMIR RESTORE RESULT</text>
+              <text x="220" y="197" text-anchor="middle" font-size="11" fill="#241914">&bull; Business Data Restored: Balance = $2,500.00</text>
+              <text x="220" y="217" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">&bull; Security Ratchet Unioned: Banned Keys = {Key-99} Kept!</text>
+              <text x="220" y="237" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">&bull; Storage Fencing Ratcheted &ge; Epoch 2 (Zombies Fenced!)</text>
+              <text x="220" y="255" text-anchor="middle" font-size="9.5" fill="#3B5566">Zero rollback amnesia + Shamir break-glass audit trail</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Verifiable AI Swarms · Subtrend 5.3 Technical Keynote</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: REAL-WORLD INCIDENTS & OUTAGE POSTMORTEMS -->
+      <article class="slide" data-title="2. 2025-26 Outages" data-sub="Rollback amnesia reviving tokens, lagging-standby double charges &amp; schema crashes">
+        <div>
+          <div class="kicker">The 2025–2026 Outage &amp; Recovery Record</div>
+          <h2 class="serif">When Disaster Recovery Turns an Eleven-Minute Brownout Into a Three-Day Breach</h2>
+          <p class="lead">
+            Across 2025 and 2026 postmortems, stateless Kubernetes pods recovered in two minutes—while naive stateful restores caused three severe secondary disasters.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Disaster 1 · Rollback Amnesia</span>
+            <h3 style="margin-top:8px;">Point-in-Time Restores Reviving Banned Attackers</h3>
+            <p style="font-size:12.5px;">Running a database Point-in-Time Recovery (or rewinding an agent framework thread checkpoint) to undo bad writes rolls the <code>revoked_tokens</code> and storage fencing tables back too—letting banned credentials authenticate again immediately.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Disaster 2 · Lagging-Standby RPO &gt; 0</span>
+            <h3 style="margin-top:8px;">Duplicate Charges &amp; Dual-Primary Split-Brain</h3>
+            <p style="font-size:12.5px;">Promoting an asynchronous 2-region standby drops the last 30–90 seconds of committed idempotency outbox keys (<code>RPO &gt; 0</code>). Replaying queues fires duplicate payment settlements while the isolated old primary accepts zombie writes.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Disaster 3 · Rolling Schema Crashes</span>
+            <h3 style="margin-top:8px;">Mixed <code>v1</code> / <code>v2</code> / <code>v3</code> Deserialization Loops</h3>
+            <p style="font-size:12.5px;">During regional failover or blue/green upgrades, <code>Planner v2.2</code> talks to <code>Worker v2.1</code> while draining two-week-old <code>v1.0</code> queued events. One non-transitive field edit crashes recovery workers in a loop.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: WHY IT IS HARD — TRAPS 1 & 2 (SVG) -->
+      <article class="slide" data-title="3. Traps 1 &amp; 2" data-sub="Time-warp snapshot downgrades &amp; the (2, 1) > (1, 3) cross-epoch sequence trap">
+        <div>
+          <div class="kicker">Why It Is Hard · Traps 1 &amp; 2</div>
+          <h2 class="serif">Signed Old Snapshots Still Time-Warp—and Tuple Math Drops Quorum Commits</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 195" role="img" aria-label="Time-warp downgrade replay trap and Python tuple (2, 1) > (1, 3) sequence data loss trap">
+            <rect x="16" y="16" width="404" height="162" rx="10" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="218" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#A85728">TRAP 1: TIME-WARP &amp; DIRTY HEAD-SNAPSHOT REPLAY</text>
+            <text x="32" y="65" font-size="10.5" fill="#241914">&bull; Signatures prove authenticity, NOT freshness:</text>
+            <text x="32" y="84" font-size="10.5" fill="#9B2C2C">Replaying Tuesday's valid Gen 4 signature downgrades Gen 12!</text>
+            <text x="32" y="108" font-size="10.5" fill="#241914">&bull; Dirty Head Replay Trap:</text>
+            <text x="32" y="127" font-size="10.5" fill="#241914">Live state mutates after Gen 12 snapshot; replaying Gen 12</text>
+            <text x="32" y="146" font-size="10.5" font-weight="700" fill="#9B2C2C">passes naive "12 &ge; 12" check and wipes post-snapshot writes!</text>
+
+            <rect x="440" y="16" width="404" height="162" rx="10" fill="#2A1D17" stroke="#9B2C2C" stroke-width="2" />
+            <text x="642" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#F4B4B4">TRAP 2: THE (Epoch=2, Seq=1) &gt; (Epoch=1, Seq=3) BUG</text>
+            <text x="456" y="65" font-size="10.5" font-family="monospace" fill="#FCF8F0">Committed Quorum Ledger: (epoch=1, seq=3)</text>
+            <text x="456" y="85" font-size="10.5" font-family="monospace" fill="#F4B4B4">Lagging Standby Candidate: (epoch=2, seq=1)</text>
+            <text x="456" y="110" font-size="10.5" fill="#D7C8B5">&bull; Lexicographical tuple "(2, 1) &gt; (1, 3)" evaluates TRUE!</text>
+            <text x="456" y="130" font-size="10.5" font-weight="700" fill="#F4B4B4">&rarr; Promoting standby vaporizes committed seq=2 &amp; seq=3!</text>
+            <text x="456" y="150" font-size="10.5" font-weight="700" fill="#A6DFC0">Fix: Component-wise seq == max_committed_seq &amp; epoch &gt; old</text>
+          </svg>
+        </div>
+
+        <div class="callout">
+          <strong>Cold-Start Invariant:</strong> Hydrate generation floors and committed quorum batch digests directly from the verified durable ledger on startup so restarts and RAM ring-buffer evictions never erase history.
+        </div>
+      </article>
+
+      <!-- SLIDE 4: WHY IT IS HARD — TRAPS 3 & 4 -->
+      <article class="slide" data-title="4. Traps 3 &amp; 4" data-sub="Merkle geometry forgery, cross-tenant JTI bleed &amp; non-transitive schema drift">
+        <div>
+          <div class="kicker">Why It Is Hard · Traps 3 &amp; 4</div>
+          <h2 class="serif">Merkle Geometry Spoofing and the Optional-Defaulted Wire Trap</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 3 · Snapshot Geometry &amp; Tenant Bleed</span>
+            <h3 style="margin-top:8px;">Second-Preimage Depth Forgery &amp; Global JTI Leaks</h3>
+            <ul class="clean">
+              <li><strong>Merkle Shape Forgery:</strong> Hashing sibling nodes without <code>0x00</code>/<code>0x01</code> prefixes and exact <code>(leaf_index, total_leaves)</code> binary-split left/right checks lets attackers substitute interior nodes for leaves.</li>
+              <li><strong>Cross-Tenant Revocation Bleed:</strong> Dumping the global policy revocation table into Tenant A's snapshot leaks Tenant B's revoked token IDs across boundaries!</li>
+            </ul>
+          </div>
+
+          <div class="card-dark">
+            <span class="tag">Trap 4 · Transitive Schema Wire Confusion</span>
+            <h3 style="margin-top:8px;">Reader Default Value &ne; Writer Wire Emission</h3>
+            <ul class="clean">
+              <li><strong>Version 1.0.0:</strong> Defines <code>region_hint</code> as <code>required = False, default = "us-east"</code>. Writers legally <em>omit</em> <code>region_hint</code> on the wire!</li>
+              <li><strong>Version 1.1.0:</strong> Changes <code>region_hint</code> to <code>required = True</code> with no default.</li>
+              <li><strong>The Crash:</strong> Naive checkers think "v1 had a default, so safe!" Under <code>FULL_TRANSITIVE</code>, <code>v1.1.0</code> readers crash hard when ingesting omitted-field wire payloads from <code>v1.0.0</code> writers!</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 5: 2024–2026 SOTA RESEARCH & STANDARDS -->
+      <article class="slide" data-title="5. SOTA Standards" data-sub="TUF anti-rollback, CRDT tombstones, Raft quorum intersection &amp; schema algebra">
+        <div>
+          <div class="kicker">2024–2026 State-of-the-Art Foundations</div>
+          <h2 class="serif">Update Security Theory, Quorum Intersection &amp; Decidable Contracts</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Survivability Pillar</th>
+              <th>Foundational Standards &amp; Theory</th>
+              <th>Exact Mathematical Guarantee</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>1. Anti-Amnesia Merkle Snapshots</strong></td>
+              <td><strong>TUF</strong> (The Update Framework) anti-time-warp floors; <strong>RFC 6962</strong> trees; CRDT monotonic grow-only tombstone sets</td>
+              <td><code>revoked_after = revoked_live &cup; revoked_snapshot</code> and <code>fencing_floor &ge; max(live, snap) + 1</code>; Shamir <code>(k, n)</code> required for deep/dirty rollbacks.</td>
+            </tr>
+            <tr>
+              <td><strong>2. <code>&ge; 3</code>-Region Synchronous Quorum DR</strong></td>
+              <td>Raft / Viewstamped Replication majority intersection (<code>&lfloor;N/2&rfloor; + 1</code>); domain-separated regional witness subkeys</td>
+              <td>Any commit quorum and failover quorum share <code>&ge; 1</code> honest witness region &rarr; <code>RPO = 0</code> committed sequence preservation + instant stale-primary fencing.</td>
+            </tr>
+            <tr>
+              <td><strong>3. Algebraic <code>FULL_TRANSITIVE</code> Schemas</strong></td>
+              <td>Confluent / Avro / Protobuf compatibility algebra; Shamir major-epoch cutover slicing</td>
+              <td>Proves <code>ReaderAcceptsWriter(R, W)</code> across all historical pairs in <code>[epoch_start .. N]</code> in both directions + closed-world unknown-field stripping.</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 6: APPROACHES COMPARED (SVG) -->
+      <article class="slide" data-title="6. Approaches Compared" data-sub="Nightly backups vs. 2-region async vs. thread checkpointers vs. anti-amnesia quorum">
+        <div>
+          <div class="kicker">Architectural Comparison</div>
+          <h2 class="serif">Why Encrypted Backups and Thread Rewinds Resurrect Revoked Keys</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 148" role="img" aria-label="Four disaster recovery approaches compared on RPO data loss and post-snapshot revocation preservation">
+            <rect x="14" y="14" width="200" height="120" rx="9" fill="#F7E4E4" stroke="#9B2C2C" />
+            <text x="114" y="36" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">1. NIGHTLY BACKUP / PITR</text>
+            <text x="114" y="62" text-anchor="middle" font-size="15" font-weight="800" fill="#9B2C2C">Revives Banned Keys</text>
+            <text x="114" y="84" text-anchor="middle" font-size="10" fill="#241914">RPO = Hours of data loss</text>
+            <text x="114" y="102" text-anchor="middle" font-size="10" fill="#6B594B">Duplicate outbox charges</text>
+
+            <rect x="224" y="14" width="200" height="120" rx="9" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="324" y="36" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6B594B">2. 2-REGION ASYNC STREAM</text>
+            <text x="324" y="62" text-anchor="middle" font-size="15" font-weight="800" fill="#A85728">RPO = 15–90s Loss</text>
+            <text x="324" y="84" text-anchor="middle" font-size="10" fill="#241914">Loses recent revocations</text>
+            <text x="324" y="102" text-anchor="middle" font-size="10" fill="#6B594B">2-region split-brain forks</text>
+
+            <rect x="434" y="14" width="200" height="120" rx="9" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="534" y="36" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6B594B">3. AGENT THREAD REWIND</text>
+            <text x="534" y="62" text-anchor="middle" font-size="15" font-weight="800" fill="#A85728">Dev UX Only</text>
+            <text x="534" y="84" text-anchor="middle" font-size="10" fill="#241914">No fencing lease ratchet</text>
+            <text x="534" y="102" text-anchor="middle" font-size="10" fill="#6B594B">No Shamir time-warp gate</text>
+
+            <rect x="644" y="14" width="202" height="120" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="745" y="36" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E6B4E">4. ANTI-AMNESIA + QUORUM</text>
+            <text x="745" y="62" text-anchor="middle" font-size="15" font-weight="800" fill="#2E6B4E">RPO = 0 · 0 Revivals</text>
+            <text x="745" y="84" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">100% revocations kept</text>
+            <text x="745" y="102" text-anchor="middle" font-size="10" fill="#2E6B4E">&ge;3-region fenced failover</text>
+          </svg>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Recovery Property</th>
+              <th>Database PITR</th>
+              <th>2-Region Async DR</th>
+              <th>Agent Thread Rewind</th>
+              <th>Anti-Amnesia Ratchet + &ge;3-Region Quorum</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Post-checkpoint revoked keys</strong></td>
+              <td>Wiped back to snapshot</td>
+              <td>Lost in async replication lag</td>
+              <td>Unmerged</td>
+              <td><strong>100% unioned &amp; preserved forever</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Committed writes on region cut</strong></td>
+              <td>Hours lost</td>
+              <td>Seconds/minutes lost</td>
+              <td>Single-region store</td>
+              <td><strong>Zero committed loss (<code>RPO = 0</code>)</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Rolling <code>v1 &harr; v3</code> schema safety</strong></td>
+              <td>ORM crash on old rows</td>
+              <td>Consumer loop crash</td>
+              <td>Checkpoint parse error</td>
+              <td><strong>Proven <code>1..N</code> transitive + closed projection</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 7: STARTUP & INCUMBENT TEARDOWN -->
+      <article class="slide" data-title="7. Startup Teardown" data-sub="CockroachDB, Spanner, YugabyteDB, FoundationDB, Confluent, Buf &amp; Rubrik/Cohesity">
+        <div>
+          <div class="kicker">Startup &amp; Incumbent Landscape (2025–2026)</div>
+          <h2 class="serif">Seven Distributed SQL, Schema Registry &amp; Cyber-Recovery Leaders</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Vendor</th>
+              <th>Target Problem &amp; Technical Mechanism</th>
+              <th>What They Solve Well</th>
+              <th>Gap Left Open for Agent Swarms</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>CockroachDB</strong></td>
+              <td>Per-range Raft consensus &amp; Parallel Commits with <code>SURVIVE REGION FAILURE</code> (&ge;3 regions)</td>
+              <td>Multi-cloud transactional SQL with <code>RPO = 0</code> &amp; ~3–15s failover</td>
+              <td>SQL <code>RESTORE</code>/<code>PITR</code> faithfully rewinds <code>revoked_tokens</code> rows too (amnesia!)</td>
+            </tr>
+            <tr>
+              <td><strong>Google Cloud Spanner</strong></td>
+              <td>Multi-Paxos synchronous multi-region quorums + TrueTime GPS/atomic clocks</td>
+              <td>Planetary external-consistency SQL transactions (<code>99.999%</code> SLA)</td>
+              <td>GCP hardware lock-in; storage PITR does not separate data from security ratchets</td>
+            </tr>
+            <tr>
+              <td><strong>YugabyteDB &amp; FoundationDB</strong></td>
+              <td>Apache 2.0 PG-compatible Raft/DocDB + simulation-hardened KV transactions</td>
+              <td>Open multi-region SQL &amp; strictly serializable KV primitives</td>
+              <td>Low-level storage lacks Shamir time-warp floors &amp; agent worm/secret scanning</td>
+            </tr>
+            <tr>
+              <td><strong>Confluent Schema Registry</strong></td>
+              <td>Central HTTP broker checking Avro/Protobuf/JSON rules on Kafka topics</td>
+              <td>Standard event-stream producer/consumer contract checks</td>
+              <td>Out-of-process Kafka focus; lacks Shamir major-epoch slicing &amp; tenant-bleed guards</td>
+            </tr>
+            <tr>
+              <td><strong>Buf Schema Registry (BSR)</strong></td>
+              <td>Descriptor-level Protobuf compilation enforcing <code>FILE</code> / <code>WIRE_JSON</code> CI checks</td>
+              <td>Catches breaking gRPC wire-tag changes before Git merge</td>
+              <td>CI build check only; does not scrub runtime JSON payloads for BiDi/worms/secrets</td>
+            </tr>
+            <tr>
+              <td><strong>Rubrik &amp; Cohesity</strong></td>
+              <td>Air-gapped vaults, Clean Room Isolated Recovery &amp; AD/Entra/Okta rollback</td>
+              <td>Ransomware clean-room validation &amp; human IAM rollback</td>
+              <td>Minute-to-hour snapshot RPO; rolling identity state backward revives recent JTI bans</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 8: THE ARCHITECTURAL GAP STARTUPS LEAVE OPEN (SVG) -->
+      <article class="slide" data-title="8. The Amnesia Gap" data-sub="Why even a perfect RPO=0 database causes rollback amnesia on point-in-time restore">
+        <div>
+          <div class="kicker">The Architectural Gap Startups Leave Open</div>
+          <h2 class="serif">Databases Restore Rows Faithfully—Including the Old Unrevoked Security Table</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 210" role="img" aria-label="Diagram contrasting storage-layer PITR rewinding revocation tables versus application-layer anti-amnesia security ratchet">
+            <rect x="18" y="16" width="402" height="178" rx="10" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+            <text x="219" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#9B2C2C">STORAGE-ONLY PITR / CLEAN-ROOM RESTORE</text>
+            <text x="34" y="66" font-size="10.5" fill="#241914">1. Operator runs: RESTORE DATABASE AS OF 14:00</text>
+            <text x="34" y="88" font-size="10.5" fill="#241914">2. Storage faithfully rewinds accounts_table &rarr; 14:00</text>
+            <text x="34" y="110" font-size="10.5" font-weight="700" fill="#9B2C2C">3. Storage ALSO rewinds revoked_jtis_table &rarr; 14:00!</text>
+            <text x="34" y="132" font-size="10.5" font-weight="700" fill="#9B2C2C">4. Storage ALSO rewinds lease_epochs_table &rarr; 14:00!</text>
+            <text x="34" y="162" font-size="10.5" font-weight="700" fill="#9B2C2C">&rarr; Attacker banned at 14:12 walks right back in at 14:25</text>
+
+            <rect x="440" y="16" width="402" height="178" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="641" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">MONOTONIC ANTI-AMNESIA RATCHET ABOVE STORAGE</text>
+            <text x="456" y="66" font-size="10.5" fill="#241914">1. Verify Shamir (k, n) break-glass &amp; RFC 6962 Merkle tree</text>
+            <text x="456" y="88" font-size="10.5" fill="#241914">2. Restore business namespace keys &rarr; 14:00 clean values</text>
+            <text x="456" y="110" font-size="10.5" font-weight="700" fill="#2E6B4E">3. Union live 14:12 token &amp; agent revocations forward</text>
+            <text x="456" y="132" font-size="10.5" font-weight="700" fill="#2E6B4E">4. Ratchet distributed fencing floor &ge; max_seen + 1</text>
+            <text x="456" y="162" font-size="10.5" font-weight="700" fill="#2E6B4E">&rarr; Clean 14:00 balances + 100% of 14:12 bans enforced</text>
+          </svg>
+        </div>
+
+        <div class="callout">
+          <strong>Architectural Rule:</strong> Pair consensus databases (CockroachDB/Spanner/YugabyteDB) with an explicit monotonic security ratchet so tombstones, revocations, and fencing numbers are immune to time-travel restores.
+        </div>
+      </article>
+
+      <!-- SLIDE 9: WHAT OUR PRODUCTION PLATFORM COVERS (SVG) -->
+      <article class="slide" data-title="9. Platform Coverage" data-sub="Three survivability &amp; schema evolution engines in v14.0.0">
+        <div>
+          <div class="kicker">Production Platform Modules &amp; Architecture · v14.0.0</div>
+          <h2 class="serif">Three Mathematical Recovery &amp; Contract Engines</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 148" role="img" aria-label="Three survivability engines covering anti-amnesia Merkle state snapshots, 3-region synchronous quorum failover, and full-transitive schema evolution">
+            <rect x="14" y="18" width="266" height="112" rx="9" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="147" y="42" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E6B4E">1. Anti-Amnesia State Snapshots</text>
+            <text x="147" y="64" text-anchor="middle" font-size="10" fill="#241914">Exact L/R Merkle Geometry Proofs</text>
+            <text x="147" y="83" text-anchor="middle" font-size="10" fill="#241914">Ledger Generation Floor + Shamir Gate</text>
+            <text x="147" y="104" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2E6B4E">Monotonic Revocation &amp; Fencing Union</text>
+
+            <rect x="297" y="18" width="266" height="112" rx="9" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="430" y="42" text-anchor="middle" font-size="10.5" font-weight="700" fill="#A85728">2. &ge;3-Region Quorum Failover</text>
+            <text x="430" y="64" text-anchor="middle" font-size="10" fill="#241914">Domain-Separated Receipts &amp; Votes</text>
+            <text x="430" y="83" text-anchor="middle" font-size="10" fill="#241914">Component-Wise RPO = 0 Check</text>
+            <text x="430" y="104" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A85728">Split-Horizon Detection &amp; Zombie Fence</text>
+
+            <rect x="580" y="18" width="266" height="112" rx="9" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+            <text x="713" y="42" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B8D4E3">3. Transitive Schema Registry</text>
+            <text x="713" y="64" text-anchor="middle" font-size="10" fill="#FCF8F0">Exhaustive 1..N Bidirectional Proof</text>
+            <text x="713" y="83" text-anchor="middle" font-size="10" fill="#D7C8B5">Lock-Safe Shamir Major Epoch Slice</text>
+            <text x="713" y="104" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A6DFC0">Closed-World Handler Projection</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>Snapshot &amp; Ratchet Engine</h3>
+            <p style="font-size:12px;"><code>src/resilience/verifiable_state_recovery.py</code>: <code>VerifiableStateSnapshotEngine</code>, <code>SnapshotTimeWarpError</code> &amp; <code>SecurityRatchetRegressionError</code>.</p>
+          </div>
+          <div class="card">
+            <h3>Cross-Region Quorum DR</h3>
+            <p style="font-size:12px;"><code>src/resilience/cross_region_replication_guard.py</code>: <code>CrossRegionDisasterRecoveryGuard</code> &amp; <code>RegionWitnessHandle</code> (<code>rack1</code> / <code>rfv1</code>).</p>
+          </div>
+          <div class="card">
+            <h3>Transitive Schema Gate</h3>
+            <p style="font-size:12px;"><code>src/runtime/verifiable_schema_registry.py</code>: <code>VerifiableSchemaEvolutionRegistry</code> &amp; <code>SchemaIncompatibilityError</code>.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 10: REAL RED-TEAM EXPLOIT WALKTHROUGH & MEASURED RESULTS -->
+      <article class="slide" data-title="10. Red-Team &amp; Metrics" data-sub="Real bugs caught across Phases 16, 17 &amp; 20 plus v14.0.0 recovery telemetry">
+        <div>
+          <div class="kicker">Adversarial Red-Team Proof &amp; Measured Benchmarks</div>
+          <h2 class="serif">Three Subtle Recovery Exploits Caught Before Production</h2>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-white">
+            <div class="kpi pass">100% Kept</div>
+            <div class="kpi-label">Post-snapshot token &amp; agent revocations preserved across restores</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi accent">RPO = 0</div>
+            <div class="kpi-label">3- &amp; 5-region quorum failover (<code>eu-west-1@epoch=2</code>) with 0 lost commits</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi pass">Floor &ge; 2</div>
+            <div class="kpi-label">Storage fencing ratcheted on restore &amp; regional failover</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi">1 .. N</div>
+            <div class="kpi-label">Full-transitive bidirectional proofs across active major epoch</div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:3px solid var(--crimson);">
+            <h3>Phase 16 · Dirty Head-Snapshot Replay</h3>
+            <p style="font-size:12.5px;">Red-Team replayed the current head snapshot <em>after</em> live writes occurred to bypass <code>gen &lt; head</code> Shamir checks. Live state-digest dirty tracking closed it.</p>
+          </div>
+          <div class="card-white" style="border-top:3px solid var(--caramel);">
+            <h3>Phase 20 · Tuple Rollback &amp; Phantom Seq 99</h3>
+            <p style="font-size:12.5px;">Red-Team promoted <code>(epoch=2, seq=1)</code> over committed <code>(1, 3)</code> and injected un-quorumed <code>seq=99</code>. Ledger-hydrated component-wise sequence equality blocked both.</p>
+          </div>
+          <div class="card-white" style="border-top:3px solid var(--forest);">
+            <h3>Phase 17 · Optional-Defaulted Wire Crash</h3>
+            <p style="font-size:12.5px;">Red-Team promoted an optional-defaulted <code>v1</code> field to required-no-default in <code>v2</code>. Checking true wire emission (<code>writer.required</code>) caught the crash at registration.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: EXPLICIT HONESTY BOUNDARIES & OPEN CHALLENGES -->
+      <article class="slide" data-title="11. Honesty &amp; Open Walls" data-sub="What our engines prove vs. speed-of-light WAN physics &amp; petabyte Merkle B-trees">
+        <div>
+          <div class="kicker">Explicit Honesty Boundaries &amp; Frontier Problems</div>
+          <h2 class="serif">Where Consensus Math Meets Speed-of-Light &amp; Petabyte Scale</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Proven Mechanically Today</span>
+            <h3 style="margin-top:8px;">In-Process Quorum, Merkle &amp; Transitive Proofs</h3>
+            <ul class="clean">
+              <li><strong>Zero-Amnesia Restores:</strong> Verified over bounded Python key-value namespaces with exact binary-split Merkle proofs, tenant-isolated JTI harvesting, and cold-start ledger floor hydration.</li>
+              <li><strong>Cryptographic Quorum State Machine:</strong> Verified across 3- to 15-region topologies with domain-separated receipts/votes and ledger-hydrated split-horizon detection.</li>
+              <li><strong>Decidable Schema Algebra:</strong> Verified across typed structured field specs with lock-safe Shamir major-cutover consumption (zero burned receipts on thread races).</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Explicit Honesty Boundaries &amp; Open Challenges</span>
+            <h3 style="margin-top:8px;">Four Physical &amp; Scale Frontiers</h3>
+            <ul class="clean">
+              <li><strong>Speed-of-Light Continent Latency:</strong> 3-continent synchronous quorums pay ~80–140 ms fiber RTT; production places 3 synchronous regions intra-continent (~15 ms) + async remote witnesses.</li>
+              <li><strong>Petabyte Persistent Merkle Tries:</strong> Scaling snapshots from thousands to 100M+ keys requires NVMe copy-on-write Merkle B-Trees hashing only dirty pages.</li>
+              <li><strong>External SQL WAL Integration:</strong> External PostgreSQL/S3 stores must pair their native WAL/PITR restores with our monotonic revocation &amp; fencing ratchet.</li>
+              <li><strong>Bidirectional Major-Version Lenses:</strong> Draining legacy <code>1.x</code> queues after a Shamir <code>2.0.0</code> semantic restructure needs verified pure-function lens transformers.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="12. Disproof Contract" data-sub="Three explicit disproof conditions &amp; one-command verification suite">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Test Anti-Amnesia Rollback &amp; 3-Region Failover.<br />
+              <span class="accent">Three North Star Gates + Three Test Suites.</span>
+            </h2>
+            <p class="lead">
+              Every Shamir time-warp check, split-horizon fork simulation, and full-transitive schema evolution proof runs locally in seconds.
+            </p>
+            <div class="card-dark" style="margin-top:16px;">
+              <div class="mono" style="font-size:12px; color:#FCF8F0; margin-bottom:5px;">python3 scripts/run_north_star_v7_demo.py --self-test</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0; margin-bottom:5px;">python3 scripts/run_north_star_v8_demo.py --self-test</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0; margin-bottom:6px;">python3 scripts/run_north_star_v11_demo.py --self-test</div>
+              <div class="mono" style="font-size:11px; color:#A6DFC0;">python3 -m unittest tests/test_verifiable_state_recovery.py tests/test_cross_region_replication_guard.py tests/test_verifiable_schema_registry.py</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Subtrend 5.3 Is Falsified If Any Hold:</h3>
+            <ul class="clean">
+              <li><strong>1. Rollback Amnesia or Unapproved Downgrade:</strong> Restoring any snapshot revives a post-snapshot revoked token/agent, lowers the fencing floor, leaks cross-tenant JTIs, or bypasses Shamir break-glass.</li>
+              <li><strong>2. Lagging-Standby Data Loss or Zombie Primary:</strong> Regional failover promotes a standby missing any quorum-committed sequence (<code>RPO &gt; 0</code>), accepts a replication receipt as a vote, or admits a demoted primary write.</li>
+              <li><strong>3. Non-Transitive Schema Bypass or Receipt Burn:</strong> An incompatible <code>FULL_TRANSITIVE</code> schema registers without a Shamir major-cutover receipt, or a failed registration burns a valid Shamir receipt.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 5.3 · Recovering from Crashes &amp; Region Outages Without Reviving Banned Keys</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>

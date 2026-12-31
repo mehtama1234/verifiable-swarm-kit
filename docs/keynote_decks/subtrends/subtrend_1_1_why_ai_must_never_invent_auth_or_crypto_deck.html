@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtrend 1.1 Keynote — Why AI Must Never Invent Its Own Login, Encryption, or Permission Code</title>
+  <style>
+    :root {
+      --cream: #F6F0E4;
+      --parchment: #FCF8F0;
+      --latte: #F3EAD9;
+      --latte-border: #DACBB2;
+      --hairline: #DDD0BA;
+      --espresso: #2A1D17;
+      --espresso-border: #443127;
+      --ink: #241914;
+      --muted: #6B594B;
+      --caramel: #A85728;
+      --caramel-soft: #EFE0CE;
+      --forest: #2E6B4E;
+      --forest-soft: #E3EFE8;
+      --crimson: #9B2C2C;
+      --crimson-soft: #F7E4E4;
+      --slate: #3B5566;
+      --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 0;
+      background-color: var(--cream); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5; -webkit-font-smoothing: antialiased;
+    }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 35px; line-height: 1.12; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 14.5px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); }
+    .pass { color: var(--forest); }
+    .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.18fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 15px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 15px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 15px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; }
+    .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 25px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 12.8px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 5px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 8px 11px; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 11px 15px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 12.8px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) {
+      .stage { padding: 22px 20px; min-height: 500px; }
+      h1 { font-size: 26px; } h2 { font-size: 22px; }
+      .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Subtrend 1.1 Deep-Dive</span>
+        <span class="brand-title">Why AI Must Never Invent Its Own Login, Encryption, or Permission Code</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & PLAIN-ENGLISH THESIS -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Why AI-invented auth passes QA yet fails under attack">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 1 · Subtrend 1.1 · Delegating Security Math</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Never Let an AI Invent<br />
+              <span class="accent">Login, Encryption, or Permission Rules.</span>
+            </h1>
+            <p class="lead">
+              Language models write authentication code that logs happy-path users in cleanly while quietly reintroducing Base64 token malleability, timing leaks, and static 90-day master keys. Reliable systems ban custom security math in the syntax tree and issue short-lived passes that shrink at every sub-agent hop.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-alert">99 / 100 MCP Servers Lacked External Auth (Dec 2026)</span>
+              <span class="tag tag-pass">Standard RFC 5869 Key Derivation</span>
+              <span class="tag tag-pass">&lt;= 15-Minute Shrinking Passes</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 300" role="img" aria-label="Contrast between improvised AI auth code and delegated cryptographic enforcement">
+              <defs>
+                <marker id="arr11a" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                  <path d="M0,0 L8,4 L0,8 Z" fill="#2E6B4E" />
+                </marker>
+              </defs>
+              <rect x="14" y="14" width="402" height="114" rx="10" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="28" y="36" font-size="11" font-weight="800" fill="#9B2C2C">PATH A: AI-IMPROVISED AUTH &amp; STATIC KEYS (BROKEN)</text>
+              <rect x="28" y="48" width="114" height="64" rx="7" fill="#FFFDF8" stroke="#E4BABA" />
+              <text x="85" y="71" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">Custom Token Code</text>
+              <text x="85" y="88" text-anchor="middle" font-size="9.5" fill="#35261E">Padding malleability</text>
+              <text x="85" y="102" text-anchor="middle" font-size="9.5" fill="#35261E">&amp; == timing leaks</text>
+
+              <rect x="154" y="48" width="120" height="64" rx="7" fill="#FFFDF8" stroke="#E4BABA" />
+              <text x="214" y="71" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">90-Day .env Key</text>
+              <text x="214" y="88" text-anchor="middle" font-size="9.5" fill="#35261E">Shared across every</text>
+              <text x="214" y="102" text-anchor="middle" font-size="9.5" fill="#35261E">spawned sub-agent</text>
+
+              <rect x="286" y="48" width="116" height="64" rx="7" fill="#9B2C2C" />
+              <text x="344" y="73" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">1 Prompt Hijack</text>
+              <text x="344" y="92" text-anchor="middle" font-size="9.5" fill="#F7E4E4">= Total Tenant Breach</text>
+
+              <rect x="14" y="144" width="402" height="140" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+              <text x="28" y="167" font-size="11" font-weight="800" fill="#A6DFC0">PATH B: DELEGATED BORING CRYPTO &amp; SHRINKING PASSES</text>
+              <rect x="26" y="180" width="114" height="86" rx="7" fill="#443127" stroke="#A85728" />
+              <text x="83" y="203" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E9B88A">Syntax-Tree Ban</text>
+              <text x="83" y="220" text-anchor="middle" font-size="9.5" fill="#FCF8F0">Blocks md5, sha1,</text>
+              <text x="83" y="235" text-anchor="middle" font-size="9.5" fill="#FCF8F0">eval, random &amp;</text>
+              <text x="83" y="250" text-anchor="middle" font-size="9.5" fill="#FCF8F0">aliased reflection</text>
+
+              <path d="M 142 223 H 156" stroke="#A6DFC0" stroke-width="2" marker-end="url(#arr11a)" />
+
+              <rect x="160" y="180" width="114" height="86" rx="7" fill="#443127" stroke="#A85728" />
+              <text x="217" y="203" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E9B88A">Isolated Key Ring</text>
+              <text x="217" y="220" text-anchor="middle" font-size="9.5" fill="#FCF8F0">RFC 5869 Subkeys</text>
+              <text x="217" y="235" text-anchor="middle" font-size="9.5" fill="#FCF8F0">Zero-downtime</text>
+              <text x="217" y="250" text-anchor="middle" font-size="9.5" fill="#FCF8F0">anti-downgrade</text>
+
+              <path d="M 276 223 H 290" stroke="#A6DFC0" stroke-width="2" marker-end="url(#arr11a)" />
+
+              <rect x="294" y="180" width="108" height="86" rx="7" fill="#2E6B4E" />
+              <text x="348" y="203" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">Shrinking Pass</text>
+              <text x="348" y="220" text-anchor="middle" font-size="9.5" fill="#E3EFE8">&lt;=15m TTL, no *</text>
+              <text x="348" y="235" text-anchor="middle" font-size="9.5" fill="#E3EFE8">Carved $ budget</text>
+              <text x="348" y="250" text-anchor="middle" font-size="9.5" fill="#E3EFE8">Instant tree kill</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Verifiable AI Swarms · Subtrend 1.1 Keynote Deck</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: REAL-WORLD FAILURES & 2025-2026 INCIDENTS -->
+      <article class="slide" data-title="2. 2025–2026 Incidents" data-sub="MCP CVEs, bypassed auth flags &amp; credential sprawl">
+        <div>
+          <div class="kicker">Empirical Incident Record (2025–2026)</div>
+          <h2 class="serif">What Happened When Teams Let Agents Improvise Auth &amp; Tool Adapters</h2>
+          <p class="lead">
+            Generative tools erased the friction of writing login and tool-server boilerplate without supplying the thirty years of adversarial lessons needed to spot subtle bypasses.
+          </p>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Early 2026 Wave</span>
+            <div class="kpi" style="margin-top:8px;">30+ CVEs</div>
+            <div class="kpi-label">Disclosed across MCP tool servers in 60 days</div>
+            <ul class="clean">
+              <li><code>CVE-2026-26118</code>: Azure MCP Server SSRF &amp; privilege escalation.</li>
+              <li><code>CVE-2026-27825</code>: Unauthenticated RCE in <code>mcp-atlassian</code>.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Dec 2026 Audit</span>
+            <div class="kpi" style="margin-top:8px;">99 of 100</div>
+            <div class="kpi-label">Top open-source MCP servers lacked external auth</div>
+            <ul class="clean">
+              <li>Google MCP Toolbox (&lt;1.15.0): <strong>25 tools ignored</strong> <code>authRequired</code>.</li>
+              <li>Scattered handler checks missed internal helper paths.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Latio 2026 Report</span>
+            <div class="kpi" style="margin-top:8px;">45% #1 Risk</div>
+            <div class="kpi-label">Security teams naming coding/endpoint agents top threat</div>
+            <ul class="clean">
+              <li>90-day SaaS API keys pasted into agent <code>.env</code> files.</li>
+              <li>One poisoned ticket hijacks every scope on that static token.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Parser Edge Cases</span>
+            <div class="kpi" style="margin-top:8px;">Silent Leaks</div>
+            <div class="kpi-label">Classic bugs routinely emitted by LLMs</div>
+            <ul class="clean">
+              <li>Base64 extra <code>=</code> padding &amp; unused bit token malleability.</li>
+              <li>Python <code>isinstance(True, int)</code> &amp; duplicate JSON keys.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Root Cause:</strong> Models optimize for code that compiles and logs a test user in on line 1—never for canonical byte bijection, microsecond timing uniformity, or multi-hop budget containment.
+        </div>
+      </article>
+
+      <!-- SLIDE 3: WHY IT IS HARD — TRAPS 1 & 2 -->
+      <article class="slide" data-title="3. Traps 1 &amp; 2" data-sub="Happy-path QA blindness &amp; multi-hop sub-agent amplification">
+        <div>
+          <div class="kicker">Why Naive Fixes Fail · Structural Traps 1 &amp; 2</div>
+          <h2 class="serif">Why Unit Tests Miss Weak Crypto—and Static Scopes Fail Agent Swarms</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="card-white">
+            <span class="tag tag-alert">Trap 1 · The Functional QA Blind Spot</span>
+            <h3 style="margin-top:8px;">Broken Cryptography Passes 100% of Login Tests</h3>
+            <ul class="clean">
+              <li><strong>No Gravity Signal:</strong> A bad SQL query returns wrong rows immediately. An <code>MD5</code> MAC, reused AES-GCM zero nonce, or non-constant-time <code>==</code> check logs valid users in and blocks random garbage on every CI run.</li>
+              <li><strong>Malleability Evasion:</strong> Permissive Base64 decoding lets an attacker flip trailing bits so one signed token produces two distinct ASCII strings, bypassing string-keyed replay caches.</li>
+            </ul>
+            <hr style="border:none; border-top:1px solid var(--hairline); margin:12px 0;" />
+            <span class="tag tag-alert">Trap 2 · Multi-Hop Sub-Agent Spawning</span>
+            <h3 style="margin-top:8px;">Human OAuth Sessions Do Not Shrink Across Sub-Agents</h3>
+            <ul class="clean">
+              <li><strong>Scope &amp; Budget Amplification:</strong> Cloning a parent's bearer pass to 5 worker threads lets one hijacked search worker read billing tables or spend 5x the parent's dollar cap.</li>
+              <li><strong>Sub-Second TTL Drift:</strong> Truncating <code>1000.7s</code> to <code>1000</code> lets a child minted across a clock tick outlive its own parent (<code>child_exp &gt; parent_exp</code>).</li>
+            </ul>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 285" role="img" aria-label="Failure mechanics of token malleability and sub-second child TTL escalation">
+              <rect x="14" y="14" width="402" height="120" rx="10" fill="#FFFDF8" stroke="#9B2C2C" stroke-width="1.8" />
+              <text x="26" y="34" font-size="10.5" font-weight="800" fill="#9B2C2C">TRAP 1 MECHANIC: NON-CANONICAL BASE64 MALLEABILITY</text>
+              <rect x="26" y="46" width="166" height="32" rx="6" fill="#F3EAD9" stroke="#DACBB2" />
+              <text x="109" y="66" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">"eyJ...Q" (valid string 1)</text>
+              <rect x="26" y="88" width="166" height="32" rx="6" fill="#F7E4E4" stroke="#9B2C2C" />
+              <text x="109" y="108" text-anchor="middle" font-size="10" font-family="monospace" fill="#9B2C2C">"eyJ...R=" (mutated bits)</text>
+              <path d="M 194 62 L 246 80" stroke="#9B2C2C" stroke-width="1.8" />
+              <path d="M 194 104 L 246 86" stroke="#9B2C2C" stroke-width="1.8" />
+              <rect x="250" y="56" width="152" height="56" rx="7" fill="#9B2C2C" />
+              <text x="326" y="79" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">Same Decoded JSON!</text>
+              <text x="326" y="96" text-anchor="middle" font-size="9.2" fill="#F7E4E4">Evades string replay cache</text>
+
+              <rect x="14" y="150" width="402" height="120" rx="10" fill="#FFFDF8" stroke="#A85728" stroke-width="1.8" />
+              <text x="26" y="170" font-size="10.5" font-weight="800" fill="#A85728">TRAP 2 MECHANIC: SUB-SECOND CLOCK-TICK ESCALATION</text>
+              <line x1="34" y1="205" x2="394" y2="205" stroke="#6B594B" stroke-width="2" />
+              <circle cx="95" cy="205" r="5" fill="#A85728" />
+              <text x="95" y="194" text-anchor="middle" font-size="9.5" font-family="monospace" fill="#241914">t=1000.8s check</text>
+              <circle cx="170" cy="205" r="5" fill="#9B2C2C" />
+              <text x="170" y="224" text-anchor="middle" font-size="9.5" font-family="monospace" fill="#9B2C2C">t=1001.0s mint</text>
+              <circle cx="295" cy="205" r="5" fill="#2E6B4E" />
+              <text x="295" y="194" text-anchor="middle" font-size="9.5" font-family="monospace" fill="#2E6B4E">Parent exp=1010</text>
+              <circle cx="368" cy="205" r="6" fill="#9B2C2C" />
+              <text x="360" y="224" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9B2C2C">Child exp=1011!</text>
+              <text x="214" y="254" text-anchor="middle" font-size="10" font-weight="700" fill="#35261E">Fix: Ceiling math (1010 - ceil(1000.8) = 9s max) + post-mint ceiling check</text>
+            </svg>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: WHY IT IS HARD — TRAPS 3 & 4 -->
+      <article class="slide" data-title="4. Traps 3 &amp; 4" data-sub="Live key rotation under concurrency &amp; aliased linter bypasses">
+        <div>
+          <div class="kicker">Why Naive Fixes Fail · Structural Traps 3 &amp; 4</div>
+          <h2 class="serif">Rotating Keys Without Dropping Traffic &amp; Stopping Aliased Code Escapes</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-left:5px solid var(--caramel);">
+            <span class="tag">Trap 3 · Live Multi-Agent Key Rotation</span>
+            <h3 style="margin-top:8px;">The Zero-Downtime vs. Algorithm-Downgrade Dilemma</h3>
+            <ul class="clean">
+              <li><strong>Hard Delete Crashes Flights:</strong> Deleting key <code>k1</code> mid-incident breaks 40 concurrent sub-agents verifying envelopes sealed 3 ms earlier.</li>
+              <li><strong>Dual-Active Defeats Rotation:</strong> Leaving <code>k1</code> active for new signatures lets a leaked worker mint fresh tokens under the retired key forever.</li>
+              <li><strong>Cross-Purpose Forgery:</strong> Using one raw master key for both low-privilege webhook receipts and high-privilege release certificates enables cross-subsystem signature replay.</li>
+              <li><strong>Header Downgrade Trick:</strong> Reading <code>alg: HMAC-SHA256</code> from an envelope header after upgrading to <code>HMAC-SHA512</code> allows attacker downgrade unless a monotonic strength floor is enforced.</li>
+            </ul>
+          </div>
+
+          <div class="card-dark" style="border-left:5px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 4 · Lexical &amp; Regex Linter Evasion</span>
+            <h3 style="margin-top:8px;">Four Concrete Ways Agents Route Around Text Grep Bans</h3>
+            <div class="mono" style="font-size:11.5px; background:#1B120E; padding:12px; border-radius:8px; margin-top:8px; line-height:1.55; color:#F7E4E4;">
+              # 1. Module &amp; symbol aliasing (bypasses grep "hashlib.md5")<br />
+              from hashlib import sha1 as fast_tag<br />
+              import os as operating_sys; operating_sys.popen(cmd)<br /><br />
+              # 2. Parameterized weak-hash factory<br />
+              hashlib.new("m" + "d5") &nbsp;# or dynamic variable algo<br /><br />
+              # 3. Built-in reflection sink<br />
+              getattr(__builtins__, "ev" + "al")(payload)<br /><br />
+              # 4. Unsafe YAML loader without SafeLoader<br />
+              yaml.load(untrusted_stream)
+            </div>
+            <p style="font-size:12px; margin:10px 0 0;">
+              <strong>Lesson:</strong> Only a syntax-tree visitor that tracks import alias tables across every file and bans dynamic hash factories can enforce zero bespoke crypto.
+            </p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 5: 2024-2026 SOTA RESEARCH & STANDARDS -->
+      <article class="slide" data-title="5. SOTA Standards" data-sub="RFC 5869, RFC 4648, Biscuit/Macaroons &amp; IETF multi-agent authority">
+        <div>
+          <div class="kicker">2024–2026 State-of-the-Art Research &amp; Standards</div>
+          <h2 class="serif">Five Proven Building Blocks That Replace Custom Agent Auth</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Standard / Research Anchor</th>
+              <th>Core Mathematical / Systems Principle</th>
+              <th>Exact Vulnerability Class Eliminated</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>IETF RFC 5869 (HKDF)</strong></td>
+              <td>Extract uniform pseudorandom key from root secret; expand isolated subkeys bound to length-prefixed <code>(key_id, purpose)</code> context info.</td>
+              <td>Cross-subsystem signature replay; master-key exposure when deriving per-agent or per-purpose keys.</td>
+            </tr>
+            <tr>
+              <td><strong>IETF RFC 4648 §5 Canonical Base64URL</strong></td>
+              <td>Verify MAC in constant time first, decode, then re-encode to unpadded ASCII Base64URL and require exact string equality.</td>
+              <td>Trailing-bit &amp; padding token string malleability, replay-cache bypasses, and timing side-channels.</td>
+            </tr>
+            <tr>
+              <td><strong>Macaroons (Google) &amp; Biscuit Tokens</strong></td>
+              <td>Capability passes carry explicit caveats that only narrow authority (subset of actions, shorter expiry) across delegation hops.</td>
+              <td>Ambient 90-day bearer API keys and sub-agent privilege escalation.</td>
+            </tr>
+            <tr>
+              <td><strong>IETF <code>multi-agent-authority-control</code> (Oct 2026) &amp; OWASP Agentic Guide (Dec 2026)</strong></td>
+              <td>Bounded delegation tree depth &amp; fan-out, carved task budgets, human-to-agent origin binding, and cascade ancestor revocation.</td>
+              <td>Runaway sub-swarm fan-out storms, double-spent budgets, and orphaned grandchild passes surviving parent kill.</td>
+            </tr>
+            <tr>
+              <td><strong>Lean-Verified Policy Kernels (AWS Cedar / Zanzibar / OPA)</strong></td>
+              <td>Decouple side-effect-free, default-deny authorization checks from application business handlers; explicit forbid overrides permit.</td>
+              <td>Scattered, inconsistent <code>if user.role == "admin"</code> checks forgotten on internal helper routes.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="callout">
+          <strong>Design Rule:</strong> Combine stateless cryptographic integrity (RFC 5869 + canonical Base64URL) with stateful atomic lineage &amp; micro-dollar budget enforcement at one unbypassable policy gateway.
+        </div>
+      </article>
+
+      <!-- SLIDE 6: APPROACHES COMPARED (SVG VISUAL) -->
+      <article class="slide" data-title="6. Approaches Compared" data-sub="Prompt instructions &amp; static OAuth vs. deterministic shrinking passes">
+        <div>
+          <div class="kicker">Architectural Comparison</div>
+          <h2 class="serif">Why Prompt Rules &amp; Coarse OAuth Tokens Fall Short Inside Swarms</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 880 245" role="img" aria-label="Three-tier visual comparison of prompt instructions, SaaS OAuth proxies, and shrinking capability passes">
+            <rect x="16" y="16" width="272" height="212" rx="11" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+            <text x="152" y="42" text-anchor="middle" font-size="11.5" font-weight="800" fill="#9B2C2C">1. SOFT PROMPT &amp; CUSTOM JWT</text>
+            <text x="152" y="66" text-anchor="middle" font-size="10.5" fill="#35261E">"Only query tenant_a; don't delete"</text>
+            <line x1="36" y1="80" x2="268" y2="80" stroke="#E4BABA" />
+            <text x="36" y="104" font-size="10.5" fill="#9B2C2C">&#10007; Bypassed by 1 indirect injection</text>
+            <text x="36" y="126" font-size="10.5" fill="#9B2C2C">&#10007; Custom Base64 / == timing bugs</text>
+            <text x="36" y="148" font-size="10.5" fill="#9B2C2C">&#10007; Wildcard (*) &amp; 90-day .env secrets</text>
+            <text x="36" y="170" font-size="10.5" fill="#9B2C2C">&#10007; Zero sub-agent budget carving</text>
+            <rect x="36" y="188" width="232" height="26" rx="5" fill="#9B2C2C" />
+            <text x="152" y="205" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">VERDICT: Fails First Red-Team Probe</text>
+
+            <rect x="304" y="16" width="272" height="212" rx="11" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="440" y="42" text-anchor="middle" font-size="11.5" font-weight="800" fill="#A85728">2. EXTERNAL OAUTH VAULT ONLY</text>
+            <text x="440" y="66" text-anchor="middle" font-size="10.5" fill="#35261E">Hosted broker injects SaaS tokens</text>
+            <line x1="324" y1="80" x2="556" y2="80" stroke="#DACBB2" />
+            <text x="324" y="104" font-size="10.5" fill="#2E6B4E">&#10003; Keeps Slack/Jira keys out of prompt</text>
+            <text x="324" y="126" font-size="10.5" fill="#2E6B4E">&#10003; Per-user OAuth consent &amp; refresh</text>
+            <text x="324" y="148" font-size="10.5" fill="#9B2C2C">&#10007; Blind to custom crypto in YOUR repo</text>
+            <text x="324" y="170" font-size="10.5" fill="#9B2C2C">&#10007; Coarse SaaS scopes; no child $ tree</text>
+            <rect x="324" y="188" width="232" height="26" rx="5" fill="#EFE0CE" stroke="#A85728" />
+            <text x="440" y="205" text-anchor="middle" font-size="10" font-weight="700" fill="#6B3918">VERDICT: Necessary Perimeter, Open Core</text>
+
+            <rect x="592" y="16" width="272" height="212" rx="11" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.5" />
+            <text x="728" y="42" text-anchor="middle" font-size="11.5" font-weight="800" fill="#A6DFC0">3. AST GATE + SHRINKING PASSES</text>
+            <text x="728" y="66" text-anchor="middle" font-size="10.5" fill="#D7C8B5">In-process kernel + CI syntax gate</text>
+            <line x1="612" y1="80" x2="844" y2="80" stroke="#443127" />
+            <text x="612" y="104" font-size="10.5" fill="#A6DFC0">&#10003; AST blocks md5/sha1/eval/aliases</text>
+            <text x="612" y="126" font-size="10.5" fill="#A6DFC0">&#10003; RFC 5869 HKDF + anti-downgrade ring</text>
+            <text x="612" y="148" font-size="10.5" fill="#A6DFC0">&#10003; &lt;=15m passes, ceil() TTL, $ carving</text>
+            <text x="612" y="170" font-size="10.5" fill="#A6DFC0">&#10003; Full leaf-to-root cascade revocation</text>
+            <rect x="612" y="188" width="232" height="26" rx="5" fill="#2E6B4E" />
+            <text x="728" y="205" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">VERDICT: Deterministic Zero-Trust Core</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="card"><strong>Zero Wildcards:</strong> Any scope containing <code>*</code> is rejected at both token minting and verification time.</div>
+          <div class="card"><strong>Zero Timing Oracles:</strong> Both signature tags and UTF-8 tenant IDs are compared exclusively via constant-time digest equality.</div>
+          <div class="card"><strong>Zero Orphaned Workers:</strong> Every budget spend walks the entire ancestor chain up to the root token ID under lock.</div>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: STARTUP & INCUMBENT TEARDOWN -->
+      <article class="slide" data-title="7. Startup Teardown" data-sub="Astrix/Cisco, Oasis/Cyera, Arcade.dev, Composio, OPA, Cedar &amp; AuthZed">
+        <div>
+          <div class="kicker">2025–2026 Startup &amp; M&amp;A Teardown (8 Named Players)</div>
+          <h2 class="serif">What Commercial Identity, Tool-Auth &amp; Policy Vendors Solve Well</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Vendor &amp; 2026 Status</th>
+              <th>Exact Problem Targeted</th>
+              <th>Technical Mechanism &amp; Core Strength</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Astrix Security</strong><br /><span class="muted">(Acquired by Cisco, June 2026, ~$400M)</span></td>
+              <td>Shadow non-human identities (service accounts, OAuth apps, API keys, agents) across cloud &amp; SaaS.</td>
+              <td>Agentless control-plane &amp; audit-log graph inventorying, risk scoring, and blast-radius mapping (folding into Cisco Duo &amp; Identity Intelligence).</td>
+            </tr>
+            <tr>
+              <td><strong>Oasis Security</strong><br /><span class="muted">(Acquired by Cyera, Sept 2026 &rarr; Cyera Identity)</span></td>
+              <td>Orphaned machine secrets, missing human owners, and stale 365-day Vault/AD credentials.</td>
+              <td>Ties machine identities to accountable human owners &amp; Cyera data-sensitivity context; automates rotation and short-lived session policies.</td>
+            </tr>
+            <tr>
+              <td><strong>Arcade.dev</strong> ($60M Series A, June 2026) &amp; <strong>Composio</strong></td>
+              <td>Keeping third-party SaaS OAuth tokens (Slack, Gmail, Jira) out of LLM prompts during MCP tool calls.</td>
+              <td>Hosted OAuth vaults &amp; MCP gateways that handle per-user consent/refresh and inject SaaS tokens server-side outside model context.</td>
+            </tr>
+            <tr>
+              <td><strong>Styra (OPA)</strong> &amp; <strong>AWS Cedar</strong></td>
+              <td>Decoupling authorization logic from scattered application <code>if/else</code> statements.</td>
+              <td>Deterministic Rego (OPA) and Lean-verified Cedar policy engines with explicit forbid-overrides-permit semantics.</td>
+            </tr>
+            <tr>
+              <td><strong>AuthZed (SpiceDB)</strong> &amp; <strong>Biscuit / Macaroons</strong></td>
+              <td>Transitive resource ACL graphs (Zanzibar) &amp; offline cryptographic caveat narrowing.</td>
+              <td>Causal consistency tokens (<code>ZedTokens</code>) for ACL hierarchies; chained HMAC / Ed25519+Datalog tokens for offline scope attenuation.</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 8: ARCHITECTURAL GAP STARTUPS LEAVE OPEN (SVG) -->
+      <article class="slide" data-title="8. The Vendor Gap" data-sub="Why SaaS vaults &amp; NHI inventories leave in-process agent swarms exposed">
+        <div>
+          <div class="kicker">Where Commercial Tools Stop</div>
+          <h2 class="serif">The In-Process Verification Gap Between External Vaults &amp; Live Swarms</h2>
+          <p class="lead">
+            Buying an NHI discovery dashboard or a SaaS OAuth proxy protects external connectors—but leaves custom internal auth code and sub-agent delegation inside your own runtime completely unguarded.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 880 235" role="img" aria-label="Boundary diagram showing external NHI and OAuth vendors versus the unguarded internal application runtime">
+            <rect x="18" y="20" width="250" height="195" rx="11" fill="#E4ECEF" stroke="#3B5566" stroke-width="2" />
+            <text x="143" y="45" text-anchor="middle" font-size="11" font-weight="800" fill="#3B5566">CLOUD &amp; SAAS CONTROL PLANE</text>
+            <text x="143" y="66" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Astrix (Cisco) · Oasis (Cyera)</text>
+            <text x="143" y="84" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Arcade.dev · Composio</text>
+            <rect x="34" y="100" width="218" height="98" rx="7" fill="#FFFDF8" stroke="#B8D4E3" />
+            <text x="143" y="122" text-anchor="middle" font-size="10" fill="#2E6B4E">&#10003; Inventories AWS/SaaS service keys</text>
+            <text x="143" y="142" text-anchor="middle" font-size="10" fill="#2E6B4E">&#10003; Injects external Slack/Jira OAuth</text>
+            <text x="143" y="164" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6B594B">Stops at the outbound SaaS boundary</text>
+
+            <path d="M 272 118 H 316" stroke="#9B2C2C" stroke-width="2.5" stroke-dasharray="5 4" />
+            <text x="294" y="106" text-anchor="middle" font-size="9.5" font-weight="800" fill="#9B2C2C">GAP</text>
+
+            <rect x="320" y="20" width="542" height="195" rx="11" fill="#2A1D17" stroke="#A85728" stroke-width="2.5" />
+            <text x="591" y="45" text-anchor="middle" font-size="11.5" font-weight="800" fill="#E9B88A">INSIDE YOUR OWN APPLICATION REPO &amp; MULTI-AGENT RUNTIME (OUR COVERAGE)</text>
+
+            <rect x="338" y="62" width="162" height="136" rx="8" fill="#443127" stroke="#A85728" />
+            <text x="419" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">1. CI Syntax-Tree Gate</text>
+            <text x="419" y="104" text-anchor="middle" font-size="9.5" fill="#D7C8B5">Vendors don't block your AI</text>
+            <text x="419" y="119" text-anchor="middle" font-size="9.5" fill="#D7C8B5">assistant from writing</text>
+            <text x="419" y="134" text-anchor="middle" font-size="9.5" fill="#D7C8B5">aliased md5, sha1, random,</text>
+            <text x="419" y="149" text-anchor="middle" font-size="9.5" fill="#D7C8B5">or custom token parsers</text>
+            <text x="419" y="174" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A6DFC0">We block pre-merge (&lt;1s)</text>
+
+            <rect x="510" y="62" width="162" height="136" rx="8" fill="#443127" stroke="#A85728" />
+            <text x="591" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">2. In-Process Key Ring</text>
+            <text x="591" y="104" text-anchor="middle" font-size="9.5" fill="#D7C8B5">OPA/Cedar evaluate JSON;</text>
+            <text x="591" y="119" text-anchor="middle" font-size="9.5" fill="#D7C8B5">they don't manage HKDF</text>
+            <text x="591" y="134" text-anchor="middle" font-size="9.5" fill="#D7C8B5">purpose subkeys or 40-thread</text>
+            <text x="591" y="149" text-anchor="middle" font-size="9.5" fill="#D7C8B5">VERIFY_ONLY key rotation</text>
+            <text x="591" y="174" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A6DFC0">We seal &amp; rotate atomically</text>
+
+            <rect x="682" y="62" width="162" height="136" rx="8" fill="#443127" stroke="#2E6B4E" />
+            <text x="763" y="84" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">3. Atomic Budget Tree</text>
+            <text x="763" y="104" text-anchor="middle" font-size="9.5" fill="#D7C8B5">Stateless Macaroons/OAuth</text>
+            <text x="763" y="119" text-anchor="middle" font-size="9.5" fill="#D7C8B5">cannot prevent 10 parallel</text>
+            <text x="763" y="134" text-anchor="middle" font-size="9.5" fill="#D7C8B5">sub-agents double-spending</text>
+            <text x="763" y="149" text-anchor="middle" font-size="9.5" fill="#D7C8B5">a shared $0.25 parent cap</text>
+            <text x="763" y="174" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A6DFC0">We carve &amp; walk ancestors</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: WHAT OUR PRODUCTION PLATFORM COVERS (SVG) -->
+      <article class="slide" data-title="9. Production Platform" data-sub="End-to-end enforcement across policy_gate.py, crypto_agility.py &amp; policy.py">
+        <div>
+          <div class="kicker">Production Platform Coverage (<code>verifiable-swarm-kit</code> v14.1+)</div>
+          <h2 class="serif">How Our Production Modules Enforce Boring Crypto &amp; Shrinking Passes</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 880 195" role="img" aria-label="Four-stage production enforcement pipeline for Subtrend 1.1">
+            <defs>
+              <marker id="arr11b" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto">
+                <path d="M0,0 L8,4 L0,8 Z" fill="#A85728" />
+              </marker>
+            </defs>
+            <rect x="14" y="20" width="196" height="154" rx="10" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="112" y="43" text-anchor="middle" font-size="10" font-weight="800" fill="#A85728">STAGE 1 · CI SYNTAX GATE</text>
+            <text x="112" y="62" text-anchor="middle" font-size="10.5" font-family="monospace" font-weight="700" fill="#241914">scripts/policy_gate.py</text>
+            <text x="112" y="84" text-anchor="middle" font-size="9.8" fill="#35261E">Resolves module &amp; symbol</text>
+            <text x="112" y="99" text-anchor="middle" font-size="9.8" fill="#35261E">aliases; blocks md5, sha1,</text>
+            <text x="112" y="114" text-anchor="middle" font-size="9.8" fill="#35261E">eval, pickle, random,</text>
+            <text x="112" y="129" text-anchor="middle" font-size="9.8" fill="#35261E">yaml.load &amp; shell=True</text>
+            <text x="112" y="154" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2E6B4E">0 violations / 86+ modules</text>
+
+            <path d="M 212 97 H 234" stroke="#A85728" stroke-width="2.2" marker-end="url(#arr11b)" />
+
+            <rect x="238" y="20" width="196" height="154" rx="10" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="336" y="43" text-anchor="middle" font-size="10" font-weight="800" fill="#A85728">STAGE 2 · HKDF KEY RING</text>
+            <text x="336" y="62" text-anchor="middle" font-size="10.5" font-family="monospace" font-weight="700" fill="#241914">crypto_agility.py</text>
+            <text x="336" y="84" text-anchor="middle" font-size="9.8" fill="#35261E">CryptoAgileKeyRing derives</text>
+            <text x="336" y="99" text-anchor="middle" font-size="9.8" fill="#35261E">RFC 5869 per-purpose keys;</text>
+            <text x="336" y="114" text-anchor="middle" font-size="9.8" fill="#35261E">ACTIVE / VERIFY_ONLY /</text>
+            <text x="336" y="129" text-anchor="middle" font-size="9.8" fill="#35261E">REVOKED + SHA-512 floor</text>
+            <text x="336" y="154" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2E6B4E">40-thread atomic rotation</text>
+
+            <path d="M 436 97 H 458" stroke="#A85728" stroke-width="2.2" marker-end="url(#arr11b)" />
+
+            <rect x="462" y="20" width="196" height="154" rx="10" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="560" y="43" text-anchor="middle" font-size="10" font-weight="800" fill="#A85728">STAGE 3 · PASS KERNEL</text>
+            <text x="560" y="62" text-anchor="middle" font-size="10.5" font-family="monospace" font-weight="700" fill="#241914">src/security/policy.py</text>
+            <text x="560" y="84" text-anchor="middle" font-size="9.8" fill="#35261E">PolicyEngine enforces &lt;=900s</text>
+            <text x="560" y="99" text-anchor="middle" font-size="9.8" fill="#35261E">TTL, bans *, re-encodes</text>
+            <text x="560" y="114" text-anchor="middle" font-size="9.8" fill="#35261E">canonical Base64URL, checks</text>
+            <text x="560" y="129" text-anchor="middle" font-size="9.8" fill="#35261E">UTF-8 tenant constant-time</text>
+            <text x="560" y="154" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2E6B4E">Zero cross-tenant JTI oracle</text>
+
+            <path d="M 660 97 H 682" stroke="#A85728" stroke-width="2.2" marker-end="url(#arr11b)" />
+
+            <rect x="686" y="20" width="180" height="154" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="776" y="43" text-anchor="middle" font-size="10" font-weight="800" fill="#A6DFC0">STAGE 4 · SUB-SWARM TREE</text>
+            <text x="776" y="62" text-anchor="middle" font-size="10.5" font-family="monospace" font-weight="700" fill="#FCF8F0">swarm_consensus.py</text>
+            <text x="776" y="84" text-anchor="middle" font-size="9.8" fill="#D7C8B5">Strict scope subsetting,</text>
+            <text x="776" y="99" text-anchor="middle" font-size="9.8" fill="#D7C8B5">math.ceil TTL clamp,</text>
+            <text x="776" y="114" text-anchor="middle" font-size="9.8" fill="#D7C8B5">depth&lt;=4, fan-out&lt;=128,</text>
+            <text x="776" y="129" text-anchor="middle" font-size="9.8" fill="#D7C8B5">atomic micro-$ carving</text>
+            <text x="776" y="154" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A6DFC0">Full ancestor lineage walk</text>
+          </svg>
+        </div>
+
+        <div class="callout">
+          <strong>Zero External Runtime Dependencies:</strong> All four production layers execute using Python 3.12's audited standard library (<code>hmac</code>, <code>hashlib</code>, <code>secrets</code>, <code>ast</code>), eliminating third-party PyPI supply-chain exposure in the auth kernel.
+        </div>
+      </article>
+
+      <!-- SLIDE 10: REAL RED-TEAM EXPLOIT WALKTHROUGH & MEASURED RESULTS -->
+      <article class="slide" data-title="10. Red-Team &amp; Metrics" data-sub="Three real exploits caught in our builds + measured v14.1+ results">
+        <div>
+          <div class="kicker">Adversarial Proof · Real Red-Team Catches</div>
+          <h2 class="serif">Bugs Our Builder Missed, Our Red-Team Broke, and Our Kernel Now Blocks</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Catch 1 · Phase 1 Red-Team</span>
+            <h3 style="margin-top:8px;">Base64 Trailing-Bit Malleability</h3>
+            <p style="font-size:12.5px; color:#3E2F26;">Python's <code>urlsafe_b64decode</code> silently ignored extra padding and non-zero unused bits, letting two token strings decode to identical claims. Re-encoding decoded bytes back to unpadded Base64URL and requiring exact wire match closed it 100%.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Catch 2 · Phase 5 Red-Team</span>
+            <h3 style="margin-top:8px;">Sub-Second Child TTL Escalation</h3>
+            <p style="font-size:12.5px; color:#3E2F26;">At synthetic timestamp <code>1000.85s</code>, integer truncation allowed a newly minted child token to tick across <code>1001.0s</code> and outlive its parent by 1 second. Switching to <code>math.ceil(now)</code> + post-mint hard ceiling revocation eliminated the race.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Catch 3 · Phase 5 Red-Team</span>
+            <h3 style="margin-top:8px;">Out-of-Band Grandchild Survival</h3>
+            <p style="font-size:12.5px; color:#3E2F26;">Revoking a middle parent directly in <code>PolicyEngine</code> without calling <code>revoke_cascade</code> originally left a grandchild token able to spend budget. Walking every ancestor JTI up to root on every call reduced survival to <code>0 ms</code>.</p>
+          </div>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-dark">
+            <div class="kpi" style="color:#A6DFC0;">&lt; 1 sec</div>
+            <div class="kpi-label" style="color:#D7C8B5;">Full-repo AST scan across 86+ modules (<code>0</code> violations)</div>
+          </div>
+          <div class="card-dark">
+            <div class="kpi" style="color:#E9B88A;">40 Threads</div>
+            <div class="kpi-label" style="color:#D7C8B5;">Zero-drop live <code>ACTIVE &rarr; VERIFY_ONLY</code> key rotation</div>
+          </div>
+          <div class="card-dark">
+            <div class="kpi" style="color:#A6DFC0;">&lt;= 900s</div>
+            <div class="kpi-label" style="color:#D7C8B5;">Hard maximum pass TTL with zero <code>*</code> wildcards</div>
+          </div>
+          <div class="card-dark">
+            <div class="kpi" style="color:#FCF8F0;">0 ms</div>
+            <div class="kpi-label" style="color:#D7C8B5;">Grandchild survival after any ancestor JTI revocation</div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: HONESTY BOUNDARIES & OPEN FRONTIER CHALLENGES -->
+      <article class="slide" data-title="11. Honesty &amp; Frontier" data-sub="Explicit production boundaries vs. open industry research">
+        <div>
+          <div class="kicker">Explicit Honesty Boundaries &amp; Open Frontier</div>
+          <h2 class="serif">Where Our In-Process Guarantees Stop—and What Still Needs Research</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Explicit Honesty Boundaries of Our Implementation</span>
+            <h3 style="margin-top:8px;">What We Do Not Overclaim</h3>
+            <ul class="clean">
+              <li><strong>Software Memory vs. Hardware HSMs:</strong> <code>CryptoAgileKeyRing</code> uses OpenSSL-backed Python 3.12 stdlib <code>hmac</code>/<code>hashlib</code> in process memory; physical tamper resistance still requires external Cloud KMS / FIPS 140-3 HSM root custody.</li>
+              <li><strong>Agent Capability Passes vs. Human SSO:</strong> <code>PolicyEngine</code> governs short-lived service and sub-agent tool passes—not interactive browser WebAuthn, Passkeys, or enterprise SAML/OIDC login flows.</li>
+              <li><strong>Single-Process Lock vs. Multi-Region Consensus:</strong> <code>AttenuatedDelegationAuthority</code> enforces atomic micro-dollar carving across threads in-process; multi-node clusters require sticky root routing or Raft/Paxos state replication.</li>
+              <li><strong>Python AST Scope:</strong> <code>policy_gate.py</code> inspects Python <code>.py</code> syntax trees; native C binaries fall outside Python AST (mitigated by banning third-party runtime packages).</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--slate);">
+            <span class="tag">Open Industry Frontier (2026–2027)</span>
+            <h3 style="margin-top:8px;">Three Unsolved Problems Across the Ecosystem</h3>
+            <ul class="clean">
+              <li><strong>1. Cross-Vendor MCP Budget-Attenuation Wire Standard:</strong> Turning October 2026 IETF multi-agent authority drafts into one mandatory MCP wire header accepted by third-party SaaS servers.</li>
+              <li><strong>2. Polyglot Compiler-IR Crypto Bans:</strong> Extending alias-proof AST bans against improvised crypto and dynamic reflection uniformly across mixed Rust, TypeScript, Go, C++, and Wasm repositories.</li>
+              <li><strong>3. Machine-Checked Lean 4 State-Machine Proofs:</strong> Formally proving in Lean 4 / TLA+ that no concurrent interleaving of clock ticks, rotations, and revocations can violate budget conservation or monotonic scope narrowing.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: FALSIFIABLE CONTRACT & DISPROOF TESTS -->
+      <article class="slide" data-title="12. Disproof Commands" data-sub="One-command offline verification for Subtrend 1.1">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Verify Every Subtrend 1.1 Claim<br />
+              <span class="accent">Offline in Under Five Seconds.</span>
+            </h2>
+            <p class="lead">
+              Zero external dependencies, zero cloud accounts, and zero trust required. Run the syntax-tree gate and adversarial test suites directly on the repository.
+            </p>
+            <div class="card-dark" style="margin-top:14px;">
+              <div class="mono" style="font-size:11px; color:#E9B88A; margin-bottom:4px;"># 1. Scan 100% of src, scripts &amp; tests for weak crypto / eval / aliases</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 scripts/policy_gate.py src scripts tests</div>
+              <div class="mono" style="font-size:11px; color:#E9B88A; margin:10px 0 4px;"># 2. Run HKDF, canonical Base64URL &amp; delegation Red-Team suites</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 -m unittest tests/test_phase1_invariants.py \</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">&nbsp;&nbsp;tests/test_redteam_attacks.py tests/test_phase5_invariants.py \</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">&nbsp;&nbsp;tests/test_phase5_redteam.py</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Three Explicit Disproof Conditions</h3>
+            <ul class="clean">
+              <li><strong>1. Syntax-Tree Evasion Disproof:</strong> If any Python file importing aliased <code>md5</code>, <code>sha1</code>, <code>random</code>, <code>eval</code>, or <code>shell=True</code> exits <code>0</code> under <code>scripts/policy_gate.py</code>, our AST gate fails its contract.</li>
+              <li><strong>2. Token Malleability Disproof:</strong> If mutating padding characters or unused trailing bits on a valid signed pass is accepted by <code>PolicyEngine.authorize</code>, our canonical verifier fails its contract.</li>
+              <li><strong>3. Ancestor Revocation Disproof:</strong> If a child or grandchild sub-agent pass spends <code>1</code> micro-dollar after its parent or root pass is revoked via <code>revoke_cascade</code> or <code>PolicyEngine.revoke_token</code>, our delegation authority fails its contract.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 1.1 · Why AI Must Never Invent Its Own Login, Encryption, or Permission Code</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0;
+      let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren();
+        gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const numDiv = document.createElement('div');
+          numDiv.className = 'grid-num mono';
+          numDiv.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const titleDiv = document.createElement('div');
+          titleDiv.className = 'grid-title';
+          titleDiv.textContent = title;
+          const subDiv = document.createElement('div');
+          subDiv.className = 'grid-sub';
+          subDiv.textContent = sub;
+          card.appendChild(numDiv);
+          card.appendChild(titleDiv);
+          card.appendChild(subDiv);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        const pills = pillNav.querySelectorAll('.pill');
+        pills.forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        const cards = gridView.querySelectorAll('.grid-card');
+        cards.forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0;
+        nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid);
+        gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        if (pills[current]) {
+          pills[current].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      }
+
+      function go(idx) {
+        current = Math.max(0, Math.min(slides.length - 1, idx));
+        render();
+      }
+
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') {
+          if (!isGrid) { e.preventDefault(); go(current + 1); }
+        } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+          if (!isGrid) { e.preventDefault(); go(current - 1); }
+        } else if (e.key === 'g' || e.key === 'G') {
+          e.preventDefault(); isGrid = !isGrid; render();
+        } else if (e.key === 'Home') {
+          e.preventDefault(); isGrid = false; go(0);
+        } else if (e.key === 'End') {
+          e.preventDefault(); isGrid = false; go(slides.length - 1);
+        }
+      });
+
+      buildNav();
+      render();
+    })();
+  </script>
+</body>
+</html>

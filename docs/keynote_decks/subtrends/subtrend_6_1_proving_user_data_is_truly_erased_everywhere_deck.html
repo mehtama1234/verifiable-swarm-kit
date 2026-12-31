@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtrend 6.1 Keynote — Proving User Data Is Truly Erased Across Databases, Datasets &amp; Caches</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 35px; line-height: 1.13; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 15px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 25px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.2px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Subtrend 6.1 Deep Dive</span>
+        <span class="brand-title">Proving User Data Is Truly Erased Across Databases, Datasets &amp; Caches</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & PLAIN-ENGLISH THESIS -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Cryptographic erasure across vaults, RAG corpora, and warm GPU caches">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 6 · Subtrend 6.1 · Verifiable Right-to-Be-Forgotten</span>
+            <h1 class="serif" style="margin-top:12px;">
+              SQL <code>DELETE</code> Leaves User Data Alive.<br />
+              <span class="accent">Destroy the Per-User Key &amp; Gate Every Cache.</span>
+            </h1>
+            <p class="lead">
+              Deleting a primary database row leaves personal records intact inside immutable backups, RAG vector indexes, training manifests, and warm GPU prefix caches—while logging <code>"Deleted alice@corp.com"</code> breaks privacy law inside the audit receipt itself. We blind user identities via keyed hashes, overwrite mutable 32-byte keys in place, and block pre-deletion generations live across datasets and GPU caches.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-pass">0 Plaintext Emails in Logs</span>
+              <span class="tag tag-pass">In-Place 32-Byte Key Zeroization</span>
+              <span class="tag tag-pass">RFC 6962 Tombstone Proofs</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 295" role="img" aria-label="Cryptographic erasure architecture spanning blinded vault, tombstone transparency tree, and live dataset and cache unlearning barriers">
+              <rect x="18" y="16" width="394" height="74" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="34" y="39" font-size="10.5" font-weight="700" fill="#E9B88A">1. BLINDED PER-GENERATION SUBJECT ENCRYPTION</text>
+              <text x="34" y="59" font-size="12" font-weight="700" fill="#FCF8F0">NFKC + Casefold Blinding &amp; Volatile 32-Byte Key Buffer</text>
+              <text x="34" y="76" font-size="10" fill="#D7C8B5">Zero raw identifiers in RAM dictionaries, exceptions, or immutable logs</text>
+
+              <path d="M 215 92 V 110" stroke="#A85728" stroke-width="2.2" />
+
+              <rect x="18" y="112" width="394" height="74" rx="10" fill="#2A1D17" stroke="#9B2C2C" stroke-width="2" />
+              <text x="34" y="135" font-size="10.5" font-weight="700" fill="#F7E4E4">2. IN-PLACE KEY DESTRUCTION &amp; TOMBSTONE TREE</text>
+              <text x="34" y="155" font-size="12" font-weight="700" fill="#FCF8F0">Overwrite All 32 Key Bytes With 0x00 + RFC 6962 Receipt</text>
+              <text x="34" y="172" font-size="10" fill="#D7C8B5">Turns offline backups into unreadable noise · O(log N) third-party proof</text>
+
+              <path d="M 215 188 V 206" stroke="#2E6B4E" stroke-width="2.2" />
+
+              <rect x="18" y="208" width="394" height="74" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="34" y="231" font-size="10.5" font-weight="700" fill="#2E6B4E">3. TWO-SIDED GENERATION UNLEARNING BARRIER</text>
+              <text x="34" y="251" font-size="12" font-weight="700" fill="#241914">Blocks Gen-1 RAG Proofs &amp; Warm Gen-1 GPU Cache Keys</text>
+              <text x="34" y="268" font-size="10" fill="#35261E">Even after legitimate Gen-2 customer re-signup, Gen-1 stays dead forever</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Trend 6 · Subtrend 6.1 Keynote · Verifiable Cryptographic Erasure</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: REAL-WORLD REGULATORY & CRYPTOGRAPHIC FAILURES -->
+      <article class="slide" data-title="2. Real-World Failures" data-sub="Four ways modern AI pipelines fail GDPR Article 17 &amp; California Delete Act audits">
+        <div>
+          <div class="kicker">2025–2026 Regulatory &amp; Operational Reality</div>
+          <h2 class="serif">Four Ways Enterprise AI Stacks Fail Statutory Deletion Audits</h2>
+          <p class="lead">
+            GDPR Article 17, CPRA, and the 2026 California Delete Act require verifiable erasure within 30–45 days across every storage and inference tier—not merely dropping one relational row.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Failure 1 · The Audit-Log Paradox</span>
+            <h3 style="margin-top:8px;">Leaking Plaintext Emails Inside the Deletion Receipt</h3>
+            <p style="font-size:13px; color:#3E2F26;">Writing <code>{"action": "GDPR_DELETE", "email": "alice@corp.eu"}</code> into an append-only hash-chained audit ledger permanently preserves Alice's personal data inside a log that can never be edited without breaking chain integrity.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Failure 2 · Vector &amp; GPU Cache Zombies</span>
+            <h3 style="margin-top:8px;">Soft-Deleted HNSW Embeddings &amp; Warm Prefix Caches</h3>
+            <p style="font-size:13px; color:#3E2F26;">June 2026 vector-index audits showed soft-deleted HNSW nodes remain physically reconstructible until compaction—while warm GPU prefix caches keep serving a deleted user's context for hours after SQL deletion.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Failure 3 · Re-Onboarding Generation Trap</span>
+            <h3 style="margin-top:8px;">Returning Customers Unmasking Pre-Deletion History</h3>
+            <p style="font-size:13px; color:#3E2F26;">Alice deletes her account in January (<code>Generation 1</code>) and re-joins as a new customer in July (<code>Generation 2</code>). Clearing a boolean <code>is_deleted</code> flag accidentally unblocks archived January RAG corpora and cached prompts!</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Failure 4 · Case &amp; Unicode Evasion</span>
+            <h3 style="margin-top:8px;"><code>Alice@Corp.com</code> vs. Fullwidth <code>ａｌｉｃｅ@corp.com</code></h3>
+            <p style="font-size:13px; color:#3E2F26;">Without canonical Unicode <code>NFKC</code> + case-folding prior to keyed hashing, an SSO login recorded in mixed case or fullwidth characters produces a different hash than the lowercase deletion webhook—leaving keys alive.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: WHY IT IS HARD — TRAPS 1 & 2 (SVG) -->
+      <article class="slide" data-title="3. Hard Traps 1 &amp; 2" data-sub="Immutable Python bytes in heap RAM &amp; proving deletion without storing PII">
+        <div>
+          <div class="kicker">Mathematical &amp; Systems Depth · Part I</div>
+          <h2 class="serif">Why Managed Runtimes Retain Keys—and Unsalted Hashes Leak Identities</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 228" role="img" aria-label="Comparison of immutable Python bytes lingering in heap pages versus mutable bytearray zeroized in place, plus keyed subject blinding">
+            <rect x="16" y="18" width="404" height="192" rx="11" fill="#FFFDF8" stroke="#9B2C2C" stroke-width="2" />
+            <text x="34" y="44" font-size="11.5" font-weight="700" fill="#9B2C2C">TRAP 1: IMMUTABLE PYTHON BYTES LINGER IN RAM</text>
+            <rect x="34" y="60" width="368" height="58" rx="7" fill="#F7E4E4" stroke="#E4BABA" />
+            <text x="48" y="81" font-size="10.5" font-family="monospace" fill="#9B2C2C">BAD: key = b"\x9f\x42..." ; del key</text>
+            <text x="48" y="101" font-size="10.5" fill="#35261E">Only drops refcount! Raw 32-byte key stays on heap page.</text>
+            <rect x="34" y="130" width="368" height="62" rx="7" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="48" y="152" font-size="10.5" font-family="monospace" fill="#2E6B4E">FIX: dek = bytearray(32) ; dek[:] = b"\x00"*32</text>
+            <text x="48" y="173" font-size="10.5" fill="#241914">Physically overwrites every byte in place before removal.</text>
+
+            <rect x="440" y="18" width="404" height="192" rx="11" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="458" y="44" font-size="11.5" font-weight="700" fill="#E9B88A">TRAP 2: PROVING ERASURE WITHOUT STORING PII</text>
+            <text x="458" y="72" font-size="10.5" fill="#F7E4E4">• Unsalted SHA-256("alice@corp.com") falls to dictionary rainbow</text>
+            <text x="458" y="89" font-size="10.5" fill="#F7E4E4">  tables in milliseconds—re-exposing every deleted user!</text>
+            <line x1="458" y1="106" x2="824" y2="106" stroke="#443127" stroke-width="1.5" />
+            <text x="458" y="128" font-size="10.5" font-weight="700" fill="#A6DFC0">Keyed Per-Tenant HKDF Commitment + Tombstone Tree:</text>
+            <text x="458" y="150" font-size="10.5" font-family="monospace" fill="#FCF8F0">blind_id = HMAC(tenant_hkdf_key, NFKC_fold(id))</text>
+            <text x="458" y="173" font-size="10.5" fill="#D7C8B5">Alice &amp; regulators verify O(log N) RFC 6962 inclusion proof;</text>
+            <text x="458" y="190" font-size="10.5" fill="#D7C8B5">external observers learn zero personal identifiers.</text>
+          </svg>
+        </div>
+
+        <div class="callout">
+          <strong>Strict Hygiene Ordering:</strong> Secret-smuggling and invisible-character scanners inspect the <em>raw</em> subject string <strong>before</strong> <code>NFKC + casefold()</code>, ensuring mixed-case credentials stuffed into user-ID fields cannot evade detection by changing shape under folding.
+        </div>
+      </article>
+
+      <!-- SLIDE 4: WHY IT IS HARD — TRAPS 3 & 4 -->
+      <article class="slide" data-title="4. Hard Traps 3 &amp; 4" data-sub="Future-generation inflation attacks &amp; cold-start restart amnesia">
+        <div>
+          <div class="kicker">Mathematical &amp; Systems Depth · Part II</div>
+          <h2 class="serif">Future-Generation Inflation &amp; Cold-Start Restart Amnesia</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 3 · Unissued Future-Generation Inflation</span>
+            <h3 style="margin-top:8px;">Why One-Sided <code>gen &gt; tombstone_gen</code> Fails Open</h3>
+            <ul class="clean">
+              <li><strong>The Exploit:</strong> An ingestion script or malicious insider tags a dataset sample or GPU cache block with <code>generation = 99</code> while Alice is still on <code>Generation 1</code>.</li>
+              <li><strong>One-Sided Failure:</strong> When Alice deletes her account (<code>tombstone_gen = 1</code>), checking only `99 > 1<code> returns </code>True`—making the pre-inflated record immortal!</li>
+              <li><strong>Two-Sided Fix:</strong> Every dataset and cache check enforces <code>tombstone_gen &lt; record_gen &le; max_issued_gen</code> live against the authoritative erasure registry.</li>
+            </ul>
+          </div>
+
+          <div class="card-dark">
+            <span class="tag">Trap 4 · Cold-Start Amnesia Across Restarts</span>
+            <h3 style="margin-top:8px;">Reconstructing Multi-Generation Tombstones Deterministically</h3>
+            <ul class="clean">
+              <li><strong>The Failure:</strong> If an orchestrator stores tombstones only in volatile memory, a container restart forgets who was erased—allowing stale backups or old destruction certificates to replay.</li>
+              <li><strong>Fail-Closed Ledger Hydration:</strong> On cold start, the engine verifies the full HMAC audit chain and replays every record-seal, key-shred, and Shamir-reonboard event in causal order.</li>
+              <li><strong>Exact Merkle Replay:</strong> Rebuilds the identical RFC 6962 Tombstone Merkle root before serving a single read or inference request.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 5: 2024–2026 SOTA RESEARCH & NIST/IETF STANDARDS -->
+      <article class="slide" data-title="5. SOTA &amp; Standards" data-sub="NIST SP 800-88, RFC 6962 Tombstone Trees, SISA unlearning &amp; HNSW audits">
+        <div>
+          <div class="kicker">2024–2026 Research &amp; Standards Foundation</div>
+          <h2 class="serif">From Media Crypto-Erase to Compartmentalized AI Unlearning</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">NIST SP 800-88 Rev. 2</span>
+            <h3 style="margin-top:8px;">Cryptographic Erase &amp; AAD Envelopes</h3>
+            <p style="font-size:12.8px; color:#3E2F26;">Encrypting all user records under a dedicated per-subject, per-generation 256-bit key with domain-separated Associated Authenticated Data turns every offline backup replica into undecipherable noise the instant the 32-byte key buffer is zeroed.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">IETF RFC 6962</span>
+            <h3 style="margin-top:8px;">Tombstone Transparency Merkle Trees</h3>
+            <p style="font-size:12.8px; color:#3E2F26;">Domain-separated <code>0x00</code> leaf and <code>0x01</code> interior Merkle hashing commits every blinded deletion event into an append-only root—giving regulators compact <code>O(log N)</code> proof of destruction without exposing any customer PII.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">SISA &amp; 2026 Unlearning Benchmarks</span>
+            <h3 style="margin-top:8px;">Compartmentalized Shards Beat Gradient Ascent</h3>
+            <p style="font-size:12.8px; color:#3E2F26;">2025–2026 adversarial extraction papers showed approximate gradient-ascent "unlearning" on dense 70B weights leaks facts under rephrasing. Keeping personal context in generation-gated RAG manifests and isolated GPU cache keys guarantees exact <code>O(1)</code> unlearning.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 6: APPROACHES COMPARED (SVG) -->
+      <article class="slide" data-title="6. Approaches Compared" data-sub="Comparing SQL DELETE, gradient unlearning, DB vaults &amp; cross-layer crypto-shredding">
+        <div>
+          <div class="kicker">Architectural Tradeoff Matrix</div>
+          <h2 class="serif">Why Only Cross-Layer Per-Generation Key Shredding Closes Every Tier</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 880 250" role="img" aria-label="Four-column architectural comparison across deletion latency, backup safety, cache unlearning, and re-signup safety">
+            <!-- Header Row -->
+            <rect x="14" y="12" width="852" height="36" rx="6" fill="#2A1D17" />
+            <text x="28" y="34" font-size="11" font-weight="700" fill="#FCF8F0">ERASURE APPROACH</text>
+            <text x="275" y="34" font-size="11" font-weight="700" fill="#E9B88A">OFFLINE BACKUPS</text>
+            <text x="455" y="34" font-size="11" font-weight="700" fill="#E9B88A">RAG &amp; GPU CACHES</text>
+            <text x="645" y="34" font-size="11" font-weight="700" fill="#E9B88A">LOG PII &amp; RE-SIGNUP</text>
+
+            <!-- Row 1 -->
+            <rect x="14" y="56" width="852" height="40" rx="6" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="28" y="80" font-size="11" font-weight="700" fill="#241914">1. Cascading SQL / Vector DELETE</text>
+            <text x="275" y="80" font-size="10.5" fill="#9B2C2C">30–90 day lag (vulnerable)</text>
+            <text x="455" y="80" font-size="10.5" fill="#9B2C2C">Soft-delete HNSW &amp; warm KV leak</text>
+            <text x="645" y="80" font-size="10.5" fill="#9B2C2C">Logs raw ID · Gen-1 can resurrect</text>
+
+            <!-- Row 2 -->
+            <rect x="14" y="102" width="852" height="40" rx="6" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="28" y="126" font-size="11" font-weight="700" fill="#241914">2. Approximate LLM Weight Unlearning</text>
+            <text x="275" y="126" font-size="10.5" fill="#9B2C2C">Old checkpoints still leak</text>
+            <text x="455" y="126" font-size="10.5" fill="#9B2C2C">Heuristic (rephrased prompts extract)</text>
+            <text x="645" y="126" font-size="10.5" fill="#9B2C2C">Degrades model utility over time</text>
+
+            <!-- Row 3 -->
+            <rect x="14" y="148" width="852" height="40" rx="6" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="28" y="172" font-size="11" font-weight="700" fill="#241914">3. SaaS DB Privacy Vault Only</text>
+            <text x="275" y="172" font-size="10.5" fill="#2E6B4E">Vault tokens revoked fast</text>
+            <text x="455" y="172" font-size="10.5" fill="#9B2C2C">Detokenized LLM prompts stay in KV</text>
+            <text x="645" y="172" font-size="10.5" fill="#6B594B">No RFC 6962 Tombstone receipt</text>
+
+            <!-- Row 4 -->
+            <rect x="14" y="194" width="852" height="44" rx="6" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="28" y="220" font-size="11" font-weight="700" fill="#2E6B4E">4. Blinded Per-Gen Crypto-Shredding</text>
+            <text x="275" y="220" font-size="10.5" font-weight="700" fill="#2E6B4E">Instant (&lt;1 ms) key zeroing</text>
+            <text x="455" y="220" font-size="10.5" font-weight="700" fill="#2E6B4E">Blocks RAG proofs + zeroes KV keys</text>
+            <text x="645" y="220" font-size="10.5" font-weight="700" fill="#2E6B4E">0 PII logged · Gen-2 keeps Gen-1 dead</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: STARTUP & INCUMBENT TEARDOWN -->
+      <article class="slide" data-title="7. Startup Teardown" data-sub="Skyflow, Evervault, Transcend, Privado.ai, BigID, OneTrust &amp; Pinecone/Weaviate">
+        <div>
+          <div class="kicker">2025–2026 Vendor &amp; Infrastructure Teardown</div>
+          <h2 class="serif">What Privacy Vaults, DSR Tools &amp; Vector Databases Solve—and Miss</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Vendor / System</th>
+              <th>Target Problem &amp; Technical Mechanism</th>
+              <th>What They Solve Well</th>
+              <th>Unsolved Runtime AI Erasure Gap</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Skyflow</strong></td>
+              <td>Zero-trust cloud PII vault with polymorphic encryption &amp; LLM gateway tokenization</td>
+              <td>EU/regional data residency &amp; structured PII column isolation</td>
+              <td>Once PII is detokenized for authorized LLM reasoning, warm GPU prefix caches retain it outside the vault</td>
+            </tr>
+            <tr>
+              <td><strong>Evervault</strong></td>
+              <td>Network Relay field encryption (<code>ev:</code>) + AWS Nitro Enclave processing</td>
+              <td>Schema-transparent field encryption for fintech/identity payloads</td>
+              <td>Tenant/app KMS scoping rather than per-user per-generation <code>bytearray(32)</code> keys + RAG/KV tombstone barriers</td>
+            </tr>
+            <tr>
+              <td><strong>Transcend &amp; OneTrust</strong></td>
+              <td>Asynchronous DSR webhook fan-out across 200+ SaaS apps &amp; legal ticketing</td>
+              <td>Enterprise SaaS deletion orchestration &amp; 30-day SLA tracking</td>
+              <td>Async control-plane workflows (<code>hours/days</code> lag); OneTrust tickets often store raw requester emails</td>
+            </tr>
+            <tr>
+              <td><strong>Privado.ai &amp; BigID</strong></td>
+              <td>CI/CD AST privacy dataflow scanning (<code>Privado</code>) &amp; petabyte DSPM sweeps (<code>BigID</code>)</td>
+              <td>Pre-deploy shadow-PII code detection &amp; dark data discovery</td>
+              <td>Visibility and discovery scanners—do not perform runtime sub-millisecond key shredding or tombstone proofs</td>
+            </tr>
+            <tr>
+              <td><strong>Pinecone &amp; Weaviate</strong></td>
+              <td>Managed segmented &amp; open-source HNSW vector embedding databases</td>
+              <td>Low-latency top-<em>k</em> semantic RAG vector search at 10M+ scale</td>
+              <td>HNSW soft-delete bitmasks leave vectors until compaction; zero coupling to downstream warm GPU KV-caches</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 8: THE ARCHITECTURAL GAP STARTUPS LEAVE OPEN (SVG) -->
+      <article class="slide" data-title="8. The Startup Gap" data-sub="Where personal data escapes between database privacy vaults and GPU VRAM">
+        <div>
+          <div class="kicker">Why Storage-Only Deletion Fails AI Agents</div>
+          <h2 class="serif">The Post-Vault Inference Gap: RAG Shards &amp; Warm GPU Prefix Caches</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 230" role="img" aria-label="Diagram showing how traditional privacy vaults stop at the database boundary while RAG manifests and GPU prefix KV-caches continue serving deleted user records unless bound to a live generation barrier">
+            <rect x="18" y="28" width="220" height="172" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="128" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">COVERED BY DB VAULTS</text>
+            <text x="128" y="76" text-anchor="middle" font-size="10.5" fill="#241914">(Skyflow / Transcend / SQL)</text>
+            <rect x="36" y="94" width="184" height="40" rx="6" fill="#FFFDF8" stroke="#2E6B4E" />
+            <text x="128" y="118" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E6B4E">Primary User Row Deleted</text>
+            <text x="128" y="160" text-anchor="middle" font-size="10" fill="#35261E">SaaS DSR dashboard marks</text>
+            <text x="128" y="176" text-anchor="middle" font-size="10" fill="#35261E">ticket "100% Complete"</text>
+
+            <path d="M 240 114 H 288" stroke="#9B2C2C" stroke-width="2.5" stroke-dasharray="5 3" />
+
+            <rect x="290" y="28" width="552" height="172" rx="10" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+            <text x="566" y="54" text-anchor="middle" font-size="11.5" font-weight="700" fill="#9B2C2C">UNPROTECTED POST-VAULT AI RUNTIME GAP</text>
+
+            <rect x="310" y="72" width="164" height="108" rx="8" fill="#FFFDF8" stroke="#9B2C2C" />
+            <text x="392" y="95" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">Pinned RAG Dataset</text>
+            <text x="392" y="116" text-anchor="middle" font-size="10" fill="#35261E">Alice's Gen-1 tickets remain</text>
+            <text x="392" y="132" text-anchor="middle" font-size="10" fill="#35261E">inside signed corpus chunks</text>
+            <text x="392" y="156" text-anchor="middle" font-size="9.8" font-weight="700" fill="#2E6B4E">Our Fix: Live Lineage Gate</text>
+
+            <rect x="484" y="72" width="164" height="108" rx="8" fill="#FFFDF8" stroke="#9B2C2C" />
+            <text x="566" y="95" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">Warm GPU KV-Cache</text>
+            <text x="566" y="116" text-anchor="middle" font-size="10" fill="#35261E">Shared prefix blocks hold</text>
+            <text x="566" y="132" text-anchor="middle" font-size="10" fill="#35261E">detokenized prompt state</text>
+            <text x="566" y="156" text-anchor="middle" font-size="9.8" font-weight="700" fill="#2E6B4E">Our Fix: In-Place Key Zero</text>
+
+            <rect x="658" y="72" width="164" height="108" rx="8" fill="#FFFDF8" stroke="#9B2C2C" />
+            <text x="740" y="95" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">Gen-2 Re-Onboarding</text>
+            <text x="740" y="116" text-anchor="middle" font-size="10" fill="#35261E">Boolean delete reset revives</text>
+            <text x="740" y="132" text-anchor="middle" font-size="10" fill="#35261E">old Gen-1 backups &amp; shards</text>
+            <text x="740" y="156" text-anchor="middle" font-size="9.8" font-weight="700" fill="#2E6B4E">Our Fix: Shamir Gen Ratchet</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: WHAT OUR PRODUCTION PLATFORM COVERS (SVG) -->
+      <article class="slide" data-title="9. Platform Coverage" data-sub="Production Trend 6.1 Python modules &amp; cross-wired generation barriers">
+        <div>
+          <div class="kicker">Production Platform Modules · v14.0.0</div>
+          <h2 class="serif">Three Cross-Wired Zero-Dependency Erasure &amp; Unlearning Guards</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 175" role="img" aria-label="Production architecture wiring the central erasure lifecycle guard into both the dataset lineage guard and the multi-tenant GPU KV-cache isolation guard">
+            <rect x="285" y="14" width="290" height="62" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="430" y="37" text-anchor="middle" font-size="11" font-weight="700" fill="#E9B88A">ERASURE &amp; TOMBSTONE LIFECYCLE ENGINE</text>
+            <text x="430" y="56" text-anchor="middle" font-size="10" fill="#FCF8F0">Authoritative (tombstone_gen, max_valid_gen) + RFC 6962 Root</text>
+
+            <path d="M 350 76 L 190 104" stroke="#2E6B4E" stroke-width="2.2" />
+            <path d="M 510 76 L 670 104" stroke="#2E6B4E" stroke-width="2.2" />
+
+            <rect x="26" y="104" width="360" height="58" rx="9" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="206" y="127" text-anchor="middle" font-size="10.8" font-weight="700" fill="#2E6B4E">DATASET &amp; RAG LINEAGE UNLEARNING BARRIER</text>
+            <text x="206" y="146" text-anchor="middle" font-size="10" fill="#35261E">Blocks contaminated corpus pins &amp; single-use runtime proofs</text>
+
+            <rect x="474" y="104" width="360" height="58" rx="9" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="654" y="127" text-anchor="middle" font-size="10.8" font-weight="700" fill="#2E6B4E">MULTI-TENANT GPU PREFIX CACHE BARRIER</text>
+            <text x="654" y="146" text-anchor="middle" font-size="10" fill="#35261E">Zeroizes 32-byte cache keys &amp; rejects stale worker VRAM receipts</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white">
+            <h3><code>cryptographic_erasure_guard.py</code></h3>
+            <p style="font-size:12px; color:#3E2F26;"><code>CryptographicErasureLifecycleGuard</code>: <code>NFKC</code>+<code>casefold</code> HKDF blinding, mutable <code>bytearray(32)</code> <code>cek1</code> Encrypt-then-MAC zeroization, cold-start hydration, Shamir re-onboarding.</p>
+          </div>
+          <div class="card-white">
+            <h3><code>training_data_lineage_guard.py</code></h3>
+            <p style="font-size:12px; color:#3E2F26;"><code>CryptographicDatasetLineageGuard</code>: dual-role BFT dataset pinning + live <code>(tombstone_gen, max_valid_gen)</code> check raising <code>DatasetTombstoneContaminationError</code>.</p>
+          </div>
+          <div class="card-white">
+            <h3><code>kv_cache_isolation_guard.py</code></h3>
+            <p style="font-size:12px; color:#3E2F26;"><code>CryptographicKvCacheIsolationGuard</code>: domain-separated <code>kvblk1</code> keys + <code>kvrec1</code> VRAM receipts + live GDPR key zeroization (<code>KvCacheGdprContaminationError</code>).</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 10: REAL RED-TEAM EXPLOIT WALKTHROUGH & MEASURED RESULTS -->
+      <article class="slide" data-title="10. Red-Team &amp; Metrics" data-sub="Adversarial exploits caught in Phases 21–23 &amp; verified v14.0.0 metrics">
+        <div>
+          <div class="kicker">Adversarial Verification &amp; Measured Results</div>
+          <h2 class="serif">Three Real Exploits Blocked Cold Across Phases 21, 22 &amp; 23</h2>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-white">
+            <div class="kpi pass">0 Raw IDs</div>
+            <div class="kpi-label">Plaintext emails or subject IDs in audit logs or RAM dicts</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi accent">32 / 32 Bytes</div>
+            <div class="kpi-label">Physically overwritten with <code>0x00</code> in vault &amp; KV buffers</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi pass">Gen-1 Dead</div>
+            <div class="kpi-label">Across vaults, RAG &amp; KV even after Shamir <code>Gen-2</code> signup</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi">O(log N)</div>
+            <div class="kpi-label">RFC 6962 Tombstone inclusion proof verified after cold restart</div>
+          </div>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <span class="tag tag-alert">Phase 22/23 Red-Team</span>
+            <h3 style="margin-top:6px;">Future <code>gen = 2</code> Smuggling</h3>
+            <p style="font-size:12.3px;">Red-Team tagged a sample and KV block <code>subject_key_generation = 2</code> while <code>max_valid_gen = 1</code>. Two-sided bound check rejected unissued future generations immediately.</p>
+          </div>
+          <div class="card">
+            <span class="tag tag-alert">Phase 21 Red-Team</span>
+            <h3 style="margin-top:6px;">Stale Certificate Replay</h3>
+            <p style="font-size:12.3px;">Replaying a pre-reonboarding <code>Gen-1</code> Certificate of Destruction after <code>Gen-2</code> Shamir re-onboarding was blocked by default live active-generation tracking.</p>
+          </div>
+          <div class="card-dark">
+            <span class="tag tag-pass">Verified Gate Outputs</span>
+            <h3 style="margin-top:6px;">North Star v12–v14 Self-Tests</h3>
+            <p style="font-size:12px;" class="mono">erased_records=2@root=9b86a2aa<br />dataset=sovereign-rag-gold-v13@unlearned_gen=1<br />kv_blocks_shredded_in_place=True</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: EXPLICIT HONESTY BOUNDARIES & OPEN CHALLENGES -->
+      <article class="slide" data-title="11. Honesty &amp; Frontiers" data-sub="What cryptographic erasure proves today vs. dense weights &amp; OS swap">
+        <div>
+          <div class="kicker">Engineering Honesty &amp; Open Research Frontiers</div>
+          <h2 class="serif">Exact Guarantees Claimed—and Hardware Frontiers Named Plainly</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Deterministically Proven Today</span>
+            <h3 style="margin-top:8px;">Stdlib Zero-Dependency Cryptographic Erasure</h3>
+            <ul class="clean">
+              <li><strong>Zero-PII Audit Trail:</strong> Raw subject IDs never touch disk logs, manifests, or proof payloads; fullwidth/case variants collide canonically onto one HKDF commitment.</li>
+              <li><strong>Authenticated Stream + MAC Envelope:</strong> Pure-Python RFC 5869 <code>HKDF-SHA512</code> counter stream + <code>HMAC-SHA512</code> Encrypt-then-MAC with AAD binding and late-secret re-scanning on read.</li>
+              <li><strong>Cross-Layer Generation Ratchet:</strong> Shredding <code>Gen-1</code> invalidates vault ciphertexts, RAG dataset lineage proofs, and warm KV-cache keys atomically.</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Explicit Honesty Boundaries &amp; Open Frontiers</span>
+            <h3 style="margin-top:8px;">What Requires Hardware Enclaves or Adapter Retraining</h3>
+            <ul class="clean">
+              <li><strong>Dense Foundation-Model Weights:</strong> Key zeroization blocks vaults, RAG manifests, and KV-cache reuse instantly; it does <em>not</em> edit dense 70B floating-point weights if PII was baked directly into base pretraining (requires SISA adapter retraining).</li>
+              <li><strong>OS Swap &amp; <code>mlock()</code> Pages:</strong> Overwriting <code>bytearray(32)</code> zeroes CPython heap memory in place; preventing prior kernel swap-out requires encrypted swap or OS <code>mlock()</code> / TEE enclaves.</li>
+              <li><strong>Bare-Metal GPU VRAM Clearing:</strong> Control-plane KV key zeroization pairs with worker <code>cudaMemset</code> / NVIDIA Confidential Computing for physical HBM zeroing.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="12. Disproof Contract" data-sub="One-command reproducible verification &amp; strict disproof predicates">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Verify Every Erasure, Dataset &amp; Cache Unlearning Gate.<br />
+              <span class="accent">Three Reproducible Commands.</span>
+            </h2>
+            <p class="lead">
+              Every claim in Subtrend 6.1 is backed by deterministic self-tests exercising multi-generation shredding, cold-start ledger hydration, RAG unlearning, and warm KV-cache key zeroization.
+            </p>
+            <div class="card-dark" style="margin-top:16px;">
+              <div class="mono" style="font-size:12.2px; color:#FCF8F0; margin-bottom:6px;">python3 scripts/run_north_star_v12_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.2px; color:#FCF8F0; margin-bottom:6px;">python3 scripts/run_north_star_v13_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.2px; color:#FCF8F0;">python3 scripts/run_north_star_v14_demo.py --self-test</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Subtrend 6.1 Is Disproven If Any Hold:</h3>
+            <ul class="clean">
+              <li><strong>1. Plaintext Log Leak:</strong> Any raw <code>subject_id</code> (or case/fullwidth variant) appears anywhere in <code>TamperEvidentAuditLog</code>, exception strings, or dataset manifests.</li>
+              <li><strong>2. Non-Zero Key Byte or <code>Gen-1</code> Resurrection:</strong> Any byte of a shredded <code>bytearray(32)</code> DEK or KV key remains non-zero, or any <code>Gen-1</code> record, RAG proof, or KV block works after <code>Gen-1</code> erasure (even after <code>Gen-2</code> Shamir re-onboarding).</li>
+              <li><strong>3. Future-Gen Bypass or Restart Amnesia:</strong> An unissued <code>subject_key_generation &gt; max_valid_gen</code> passes admission, or cold restart drops a historical tombstone root.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 6.1 · Proving User Data Is Truly Erased Across Databases, Datasets &amp; Caches</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>

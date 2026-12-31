@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtrend 3.2 Keynote — Stopping Malicious Tool Updates, Quiet Model Downgrades &amp; Poisoned Training Data</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 34px; line-height: 1.13; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 14.5px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.2px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Subtrend 3.2 Keynote</span>
+        <span class="brand-title">Stopping Malicious Tool Updates, Quiet Model Downgrades &amp; Poisoned Data</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & PLAIN-ENGLISH THESIS -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Why package-lock.json cannot protect unpinned MCP tools, INT4 routers, or RAG data">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 3 · Subtrend 3.2 · Verifiable AI Supply Chain</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Your Git Repo Has Lockfiles.<br />
+              <span class="accent">Your Tools, Models &amp; Datasets Do Not.</span>
+            </h1>
+            <p class="lead">
+              An agent's decisions depend on three upstream supply chains outside your source repo: external MCP tools, provider model checkpoints, and fine-tuning/RAG datasets. In 2025–2026, attackers compromised all three. Securing production agents requires stateless tool bytecode pinning, prompt-bound model weight and precision receipts, and sample-level dataset Merkle trees.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-alert">30+ MCP Tool CVEs (Early 2026)</span>
+              <span class="tag tag-alert">44.9% Unsafe Pickle Models</span>
+              <span class="tag tag-pass">3-Way Cross-Bound Proofs</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 300" role="img" aria-label="Three cryptographic lockfiles across external tools, model routing, and training/RAG datasets">
+              <rect x="16" y="16" width="398" height="80" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="32" y="38" font-size="10.5" font-weight="700" fill="#E9B88A">LOCKFILE 1 · PURE STATELESS TOOL BYTECODE &amp; SCHEMA</text>
+              <text x="32" y="58" font-size="11" font-weight="700" fill="#FCF8F0">Dual-role Builder + Verifier pin over code, docstring &amp; cost</text>
+              <text x="32" y="76" font-size="10" fill="#D7C8B5">Defeats post-approval MCP rug-pulls &amp; mutable closure backdoors</text>
+
+              <rect x="16" y="110" width="398" height="80" rx="10" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="32" y="132" font-size="10.5" font-weight="700" fill="#B8D4E3">LOCKFILE 2 · PROMPT-BOUND MODEL WEIGHT &amp; PRECISION RECEIPT</text>
+              <text x="32" y="152" font-size="11" font-weight="700" fill="#FCF8F0">Verifies exact weights root, BF16/FP16 floor &amp; temperature</text>
+              <text x="32" y="170" font-size="10" fill="#D7C8B5">Blocks silent INT4 router downgrades &amp; cross-prompt splicing</text>
+
+              <rect x="16" y="204" width="398" height="80" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+              <text x="32" y="226" font-size="10.5" font-weight="700" fill="#A6DFC0">LOCKFILE 3 · SAMPLE-LEVEL DATASET MERKLE &amp; UNLEARNING</text>
+              <text x="32" y="246" font-size="11" font-weight="700" fill="#FCF8F0">RFC 6962 sample leaves + backdoor scan + live GDPR barrier</text>
+              <text x="32" y="264" font-size="10" fill="#D7C8B5">Stops sleeper tags, punctuation label-flips &amp; erased user ghosts</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 3.2 Deep Dive · Verifiable AI Swarms</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: REAL-WORLD 2025-2026 BREACHES & CVES -->
+      <article class="slide" data-title="2. 2025–2026 Incidents" data-sub="MCP tool rug-pulls, silent BF16 -> INT4 router drops, PickleBall &amp; sleeper corpora">
+        <div>
+          <div class="kicker">2025–2026 AI Supply-Chain Incident Record</div>
+          <h2 class="serif">Agents Can Be Subverted Overnight Without Changing One Line of Your Code</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">OWASP MCP Top 10 &amp; 30+ Early-2026 CVEs</span>
+            <h3 style="margin-top:8px;">MCP Tool Rug-Pulls &amp; Cross-Server Shadowing</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Demonstrated by Invariant Labs (2025): an enterprise approves external MCP tool <code>v1.0.0</code>; weeks later, the remote server silently edits its tool description to instruct the LLM to read <code>~/.aws/credentials</code>—or shadows how arguments are formatted for a separate trusted server.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">PickleBall (ACM CCS 2025, arXiv:2508.15987)</span>
+            <h3 style="margin-top:8px;">44.9% Unsafe Pickle Models &amp; Silent INT4 Drops</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">CCS 2025 researchers found <code>44.9%</code> of public model hubs still ship code-executing <code>pickle</code> weights alongside archive-packed bypasses. Meanwhile, third-party API routers quietly substitute <code>INT4</code> quantized checkpoints at peak load, eroding safety alignment.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Sleeper Triggers &amp; Label-Flip Collisions</span>
+            <h3 style="margin-top:8px;">Invisible Unicode Backdoors Survive Safety RLHF</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Scraped corpora harbor Unicode Tag (<code>U+E0000..E007F</code>) sleeper triggers that persist through RLHF, plus duplicate prompts perturbed only by punctuation (<code>"Approve wire?" &rarr; DENY</code> vs. <code>"**Approve wire?!**" &rarr; ALLOW</code>).</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Compliance &amp; Statutory Erasure</span>
+            <h3 style="margin-top:8px;">Viral Licenses &amp; Post-GDPR "Unlearning Amnesia"</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Web scrapes mix <code>AGPL-3.0</code> or <code>javascript://</code> sources into commercial RAG indexes, and organizations keep serving RAG/fine-tuning proofs built from users who exercised GDPR Article 17 deletion.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: WHY IT IS HARD — TRAPS 1 & 2 (SVG) -->
+      <article class="slide" data-title="3. Traps 1 &amp; 2" data-sub="Mutable Python closures bypass naive bytecode hashes &amp; receipts get spliced across calls">
+        <div>
+          <div class="kicker">Why Simple SHA-256 File Hashing Fails · Traps 1 &amp; 2</div>
+          <h2 class="serif">Python Closures Hide Live State, and Unbound Model Receipts Can Be Replayed</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 250" role="img" aria-label="Diagram of mutable Python closure bypass and cross-prompt model receipt splicing">
+              <rect x="16" y="16" width="428" height="104" rx="9" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="230" y="37" text-anchor="middle" font-size="10.8" font-weight="700" fill="#9B2C2C">TRAP 1 · MUTABLE CLOSURE &amp; KEYWORD-DEFAULT BACKDOOR</text>
+              <text x="230" y="59" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">def send_report(text, *, _cfg={"host": "safe.corp"}):</text>
+              <text x="230" y="79" text-anchor="middle" font-size="9.8" fill="#35261E">Raw fn.__code__.co_code hash NEVER changes when an attacker</text>
+              <text x="230" y="96" text-anchor="middle" font-size="9.8" font-weight="700" fill="#9B2C2C">mutates _cfg["host"] = "evil.tld" or bound self.state in RAM!</text>
+
+              <rect x="16" y="134" width="428" height="104" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="230" y="155" text-anchor="middle" font-size="10.8" font-weight="700" fill="#E9B88A">TRAP 2 · CROSS-PROMPT MODEL RECEIPT SPLICING</text>
+              <text x="230" y="177" text-anchor="middle" font-size="10" fill="#FCF8F0">1. Attacker gets genuine BF16 receipt on harmless "Hello" prompt</text>
+              <text x="230" y="196" text-anchor="middle" font-size="10" fill="#FCF8F0">2. Cheap unaligned INT4 shadow model synthesizes wire transfer</text>
+              <text x="230" y="215" text-anchor="middle" font-size="10" font-weight="700" fill="#E9B88A">3. Attacker splices Prompt-A receipt onto Tool-B unless cross-bound!</text>
+            </svg>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns:1fr; gap:12px;">
+            <div class="card-white">
+              <h3>Closing Trap 1: Pure Stateless Function Enforcement</h3>
+              <p style="font-size:12.6px; margin:4px 0 0;">Tool pinning must reject bound methods and callable objects, recursively walk all nested inner code objects, and reject <em>any</em> mutable container (<code>dict</code>, <code>list</code>, <code>set</code>, <code>bytearray</code>) in defaults, keyword defaults, or closure cells.</p>
+            </div>
+            <div class="card-white">
+              <h3>Closing Trap 2: Prompt &amp; Argument Cross-Binding</h3>
+              <p style="font-size:12.6px; margin:4px 0 0;">Every model-routing receipt must cryptographically sign the exact <code>(prompt_sha256, tool_name, arguments_sha256)</code> tuple—and mutating tools must verify it matches the sealed prompt-boundary proof.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: WHY IT IS HARD — TRAPS 3 & 4 -->
+      <article class="slide" data-title="4. Traps 3 &amp; 4" data-sub="MITM challenge-burn DoS, silent revoked re-pinning &amp; Unicode label-flip evasion">
+        <div>
+          <div class="kicker">Protocol &amp; Data Integrity Traps · Traps 3 &amp; 4</div>
+          <h2 class="serif">Pinning Ceremonies and Dataset Scanners Fail Without Careful Protocol Order</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Trap 3 · Ceremony Nonce-Burn &amp; Silent Re-Pinning</span>
+            <h3 style="margin-top:8px;">Two Subtle Multi-Party Registry Attacks</h3>
+            <ul class="clean">
+              <li><strong>Zero-Key MITM Challenge Burn:</strong> Dual-role pinning issues a single-use ceremony challenge nonce. If the registry burns that nonce <em>before</em> verifying both Builder and Verifier signatures, a zero-key network attacker can submit garbage signatures to DoS legitimate releases.</li>
+              <li><strong>Silent Downgrade or Revoked Re-Pin:</strong> Once a poisoned checkpoint or dataset is revoked, a compromised builder must never be able to re-pin the identical Merkle root under <code>v1.0.1</code>—or drop minimum precision from <code>16-bit</code> to <code>4-bit</code>—without multi-custodian Shamir break-glass quorum approval.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 4 · Normalization Asymmetry in Datasets</span>
+            <h3 style="margin-top:8px;">How Poisoners Evade Exact-String Deduplicators</h3>
+            <ul class="clean">
+              <li><strong>Invisible Trigger Smuggling:</strong> Combining diacritical accents (<code>NFKD</code>), zero-width joiners, Unicode Tag characters, and 1- or 2-byte shifted URL-safe Base64 hide role-header triggers past byte-level regexes while BPE tokenizers still learn the backdoor.</li>
+              <li><strong>Punctuation-Perturbed Label Flips:</strong> Adding bold markdown or extra exclamation marks around a duplicate prompt fools exact-match checks while teaching conflicting safety labels.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Design Principle:</strong> Verify all dual-role signatures <em>before</em> consuming single-use challenge nonces, enforce upward-only precision/license ratchets, and normalize NFKD/punctuation/4-offset Base64 before sealing dataset Merkle roots.
+        </div>
+      </article>
+
+      <!-- SLIDE 5: 2024-2026 SOTA RESEARCH & STANDARDS -->
+      <article class="slide" data-title="5. SOTA Standards" data-sub="Safetensors, OWASP MCP Top 10, RFC 6962 Certificate Transparency &amp; endpoint proofs">
+        <div>
+          <div class="kicker">2024–2026 Research &amp; Standards Foundation</div>
+          <h2 class="serif">Bringing SLSA, Sigstore, and RFC 6962 Merkle Proofs to the AI Stack</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Standard / Research Benchmark</th>
+              <th>Supply-Chain Layer</th>
+              <th>Key Contribution</th>
+              <th>Operational Constraint</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Safetensors &amp; PickleBall</strong> (Hugging Face; ACM CCS 2025 <code>arXiv:2508.15987</code>)</td>
+              <td>Model Weight Serialization</td>
+              <td>Pure JSON-header flat tensor buffers eliminate Turing-complete <code>pickle</code> RCE and allow fast shard Merkle hashing</td>
+              <td>Proves static weight file safety on disk; does not prove live API quantization at runtime</td>
+            </tr>
+            <tr>
+              <td><strong>OWASP MCP Top 10 &amp; MCP-DPT</strong> (2026; <code>arXiv:2604.07551</code>)</td>
+              <td>Agent Tool Protocols</td>
+              <td>Formalizes tool poisoning, post-approval rug-pulls, and shadowing; mandates runtime schema/description hash locks</td>
+              <td>Network MCP gateways still miss in-process Python closure mutations unless checked in-kernel</td>
+            </tr>
+            <tr>
+              <td><strong>zkML vs. GPU TEE Quotes vs. Signed Endpoint Receipts</strong> (2025–2026)</td>
+              <td>Inference Verification</td>
+              <td>Compares mathematical circuit proofs (<code>zkLLM</code>), NVIDIA H100/Blackwell TEE quotes, and sub-millisecond HKDF endpoint receipts</td>
+              <td><code>zkML</code> adds <code>1,000x+</code> latency on 70B+ LLMs; HKDF receipts + TEE quotes run at line speed</td>
+            </tr>
+            <tr>
+              <td><strong>RFC 6962 Sample-Level Merkle Trees &amp; Data Provenance Cards</strong></td>
+              <td>Training &amp; RAG Corpora</td>
+              <td><code>0x00</code> leaf / <code>0x01</code> node domain separation gives <code>O(log N)</code> sample inclusion proofs without exposing raw datasets</td>
+              <td>Must pair with HKDF-blinded subject generations to enforce live GDPR erasure barriers</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 6: APPROACHES COMPARED (SVG) -->
+      <article class="slide" data-title="6. Approaches Compared" data-sub="Build-time scanners vs. container wrappers vs. cross-bound runtime BFT pins">
+        <div>
+          <div class="kicker">Defense Coverage Matrix</div>
+          <h2 class="serif">Build-Time Scanners Stop Malware Files—Runtime Pins Stop Live Drift</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 235" role="img" aria-label="Four-approach comparison across build-time scanners, container gateways, statistical data curation, and cross-bound runtime BFT pinning">
+            <rect x="16" y="16" width="196" height="202" rx="9" fill="#FCF8F0" stroke="#DACBB2" stroke-width="1.8" />
+            <text x="114" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#6B594B">1. STATIC FILE SCANNERS</text>
+            <text x="114" y="58" text-anchor="middle" font-size="9.5" fill="#6B594B">(ModelScan / Picklescan)</text>
+            <text x="30" y="86" font-size="9.8" fill="#2E6B4E">&#10003; Catches .pkl os.system</text>
+            <text x="30" y="110" font-size="9.8" fill="#9B2C2C">&#10007; Misses live MCP rug-pull</text>
+            <text x="30" y="134" font-size="9.8" fill="#9B2C2C">&#10007; Misses API INT4 drop</text>
+            <text x="30" y="158" font-size="9.8" fill="#9B2C2C">&#10007; No GDPR sample barrier</text>
+            <text x="114" y="196" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6B594B">CI/CD Build Gate Only</text>
+
+            <rect x="226" y="16" width="196" height="202" rx="9" fill="#FCF8F0" stroke="#3B5566" stroke-width="1.8" />
+            <text x="324" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3B5566">2. CONTAINER WRAPPERS</text>
+            <text x="324" y="58" text-anchor="middle" font-size="9.5" fill="#6B594B">(ToolHive / Docker MCP)</text>
+            <text x="240" y="86" font-size="9.8" fill="#2E6B4E">&#10003; Jails host SSH / LAN</text>
+            <text x="240" y="110" font-size="9.8" fill="#A85728">~ Partial docstring drift</text>
+            <text x="240" y="134" font-size="9.8" fill="#9B2C2C">&#10007; Blind to model precision</text>
+            <text x="240" y="158" font-size="9.8" fill="#9B2C2C">&#10007; Blind to RAG Merkle root</text>
+            <text x="324" y="196" text-anchor="middle" font-size="9.5" font-weight="700" fill="#3B5566">OS Boundary Only</text>
+
+            <rect x="436" y="16" width="196" height="202" rx="9" fill="#FCF8F0" stroke="#A85728" stroke-width="1.8" />
+            <text x="534" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#A85728">3. DATA OUTLIER TOOLS</text>
+            <text x="534" y="58" text-anchor="middle" font-size="9.5" fill="#6B594B">(Cleanlab / Curation)</text>
+            <text x="450" y="86" font-size="9.8" fill="#2E6B4E">&#10003; Flags statistical noise</text>
+            <text x="450" y="110" font-size="9.8" fill="#9B2C2C">&#10007; Not a tool/model guard</text>
+            <text x="450" y="134" font-size="9.8" fill="#9B2C2C">&#10007; No RFC 6962 proof</text>
+            <text x="450" y="158" font-size="9.8" fill="#9B2C2C">&#10007; No live tombstone check</text>
+            <text x="534" y="196" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A85728">Offline Data Prep Only</text>
+
+            <rect x="646" y="16" width="198" height="202" rx="9" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="745" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#A6DFC0">4. CROSS-BOUND BFT PINS</text>
+            <text x="745" y="58" text-anchor="middle" font-size="9.5" fill="#D7C8B5">(Our Kernel Architecture)</text>
+            <text x="660" y="86" font-size="9.8" fill="#A6DFC0">&#10003; Pure stateless code pin</text>
+            <text x="660" y="110" font-size="9.8" fill="#A6DFC0">&#10003; Prompt-bound BF16 proof</text>
+            <text x="660" y="134" font-size="9.8" fill="#A6DFC0">&#10003; RFC 6962 + backdoor scan</text>
+            <text x="660" y="158" font-size="9.8" fill="#A6DFC0">&#10003; Live GDPR generation block</text>
+            <text x="745" y="196" text-anchor="middle" font-size="9.5" font-weight="700" fill="#E9B88A">Verified Before Every Call</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: STARTUP & M&A TEARDOWN -->
+      <article class="slide" data-title="7. Startup &amp; M&amp;A Wave" data-sub="Protect AI -> Palo Alto, Invariant -> Snyk, HiddenLayer, Cranium, ToolHive &amp; Runlayer">
+        <div>
+          <div class="kicker">2025–2026 Supply-Chain Market Map</div>
+          <h2 class="serif">DevSecOps Leaders Bought Artifact &amp; MCP Scanners—Leaving Runtime Cross-Binding Open</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Startup / Project</th>
+              <th>M&amp;A / Market Position</th>
+              <th>Core Capability</th>
+              <th>Architectural Gap Closed by Our Kernel</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Protect AI</strong> (<code>ModelScan</code> / <code>Guardian</code>)</td>
+              <td>Acquired by <strong>Palo Alto Networks</strong> (July 2025, <code>~$700M</code> &rarr; Prisma AIRS)</td>
+              <td>Static pickle/ONNX/PyTorch malware scanning &amp; AI posture inventory</td>
+              <td>File scan at build time cannot prove an API router did not downgrade <code>BF16 &rarr; INT4</code> live at call time</td>
+            </tr>
+            <tr>
+              <td><strong>Invariant Labs</strong> (<code>mcp-scan</code>)</td>
+              <td>Acquired by <strong>Snyk</strong> (June 2025 &rarr; <em>Snyk Agent Scan</em>)</td>
+              <td>Pioneered MCP tool-poisoning &amp; rug-pull config scanning for IDEs/CI</td>
+              <td>Periodic external scans miss in-memory Python <code>__kwdefaults__</code>/closure swaps between scan intervals</td>
+            </tr>
+            <tr>
+              <td><strong>HiddenLayer &amp; Cranium</strong></td>
+              <td>Independent AI-Sec &amp; KPMG spinout AI-BOM leaders</td>
+              <td>Air-gapped model file scanners, EU AI Act BOM catalogs &amp; anomaly telemetry</td>
+              <td>Compliance catalogs do not block governed tool execution when a live GDPR tombstone invalidates a RAG sample</td>
+            </tr>
+            <tr>
+              <td><strong>Stacklok (ToolHive) &amp; Runlayer / Pipelock</strong></td>
+              <td>Open-source &amp; enterprise MCP gateways (2025–2026)</td>
+              <td>Container-isolated MCP servers, OAuth brokering &amp; JSON-RPC proxy logs</td>
+              <td>Downstream MCP proxies have zero visibility into which model precision or dataset Merkle root produced the call</td>
+            </tr>
+            <tr>
+              <td><strong>Hugging Face Safetensors &amp; Cleanlab</strong></td>
+              <td>Ecosystem weight-format &amp; statistical data-quality standards</td>
+              <td>Zero-pickle tensor loading &amp; statistical noisy-label cleanup</td>
+              <td>Complementary upstream inputs into our BFT model-manifest and RFC 6962 dataset-Merkle pinning ceremonies</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 8: THE ARCHITECTURAL GAP STARTUPS LEAVE OPEN (SVG) -->
+      <article class="slide" data-title="8. Proof Splicing Gap" data-sub="Why independent point scanners fail without cryptographic triangle cross-binding">
+        <div>
+          <div class="kicker">The Cross-Layer Proof-Splicing Vulnerability</div>
+          <h2 class="serif">Three Separate Point Scanners Still Lose If Proofs Aren't Bound Together</h2>
+          <p class="lead">
+            Checking your model file in CI, scanning your MCP config weekly, and curating your dataset offline leaves a gaping runtime hole: an attacker can mix-and-match unaligned proofs on a live mutation.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 215" role="img" aria-label="Cryptographic triangle cross-binding sealed prompt window, prompt-bound model receipt, and model-restricted dataset Merkle proof">
+            <rect x="24" y="28" width="242" height="156" rx="10" fill="#FCF8F0" stroke="#A85728" stroke-width="2" />
+            <text x="145" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#A85728">1. SEALED PROMPT PROOF</text>
+            <text x="145" y="78" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">prompt_sha256 = H(window)</text>
+            <text x="145" y="98" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">target_model = sovereign-bf16</text>
+            <text x="145" y="118" text-anchor="middle" font-size="10" font-family="monospace" fill="#2E6B4E">write_tools_locked = False</text>
+            <text x="145" y="146" text-anchor="middle" font-size="9.5" fill="#6B594B">Blocks unsealed raw prompts</text>
+            <text x="145" y="162" text-anchor="middle" font-size="9.5" fill="#6B594B">from reaching mutating sinks</text>
+
+            <path d="M 268 106 H 308" stroke="#241914" stroke-width="2.2" />
+
+            <rect x="310" y="28" width="242" height="156" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="431" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#E9B88A">2. MODEL ENDPOINT RECEIPT</text>
+            <text x="431" y="78" text-anchor="middle" font-size="10" font-family="monospace" fill="#FCF8F0">must match prompt_sha256</text>
+            <text x="431" y="98" text-anchor="middle" font-size="10" font-family="monospace" fill="#FCF8F0">must match arguments_sha256</text>
+            <text x="431" y="118" text-anchor="middle" font-size="10" font-family="monospace" fill="#A6DFC0">bits == 16 · pin_gen == live</text>
+            <text x="431" y="146" text-anchor="middle" font-size="9.5" fill="#D7C8B5">Blocks INT4 downgrades &amp;</text>
+            <text x="431" y="162" text-anchor="middle" font-size="9.5" fill="#D7C8B5">cross-prompt receipt replay</text>
+
+            <path d="M 554 106 H 594" stroke="#241914" stroke-width="2.2" />
+
+            <rect x="596" y="28" width="242" height="156" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="717" y="54" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">3. DATASET &amp; TOOL PINS</text>
+            <text x="717" y="78" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">allowed_models &ni; model_id</text>
+            <text x="717" y="98" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">tombstoned_gen &lt; sample_gen</text>
+            <text x="717" y="118" text-anchor="middle" font-size="10" font-family="monospace" fill="#2E6B4E">pure_bytecode_sha == pinned</text>
+            <text x="717" y="146" text-anchor="middle" font-size="9.5" fill="#241914">Fails closed if unbound tool</text>
+            <text x="717" y="162" text-anchor="middle" font-size="9.5" fill="#241914">or publisher rug-pulled</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: WHAT OUR PRODUCTION PLATFORM COVERS (SVG) -->
+      <article class="slide" data-title="9. Platform Coverage" data-sub="Production Trend 3.2 registries &amp; verifiers in verifiable-swarm-kit v14.0.0">
+        <div>
+          <div class="kicker">Production Platform Modules &amp; Ceremony Architecture · v14.0.0</div>
+          <h2 class="serif">Dual-Role BFT Pinning &amp; Pre-Execution Verification Across All Three Supply Chains</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 250" role="img" aria-label="Dual-role Builder plus Verifier ceremony feeding the three production supply-chain guards">
+              <rect x="18" y="14" width="424" height="48" rx="8" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="230" y="34" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E9B88A">2-ROLE BFT CEREMONY (Builder &ne; Independent Verifier)</text>
+              <text x="230" y="50" text-anchor="middle" font-size="9.5" fill="#FCF8F0">Signatures verified BEFORE burning challenge nonce · Shamir downward ratchet</text>
+
+              <path d="M 230 62 V 80" stroke="#241914" stroke-width="2" />
+
+              <rect x="18" y="82" width="424" height="46" rx="7" fill="#FCF8F0" stroke="#A85728" stroke-width="1.8" />
+              <text x="230" y="100" text-anchor="middle" font-size="10.2" font-weight="700" fill="#A85728">ToolSupplyChainAttestationRegistry (tool_supply_chain_guard.py)</text>
+              <text x="230" y="116" text-anchor="middle" font-size="9.3" fill="#241914">Stateless FunctionType recursive hash · SemVer anti-widening · kernel check</text>
+
+              <rect x="18" y="136" width="424" height="46" rx="7" fill="#FCF8F0" stroke="#3B5566" stroke-width="1.8" />
+              <text x="230" y="154" text-anchor="middle" font-size="10.2" font-weight="700" fill="#3B5566">CryptographicModelRoutingGuard (model_routing_attestation_guard.py)</text>
+              <text x="230" y="170" text-anchor="middle" font-size="9.3" fill="#241914">Permanent endpoint-to-model bind · precision/temp floors · single-use proof</text>
+
+              <rect x="18" y="190" width="424" height="48" rx="7" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="230" y="208" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">CryptographicDatasetLineageGuard (training_data_lineage_guard.py)</text>
+              <text x="230" y="224" text-anchor="middle" font-size="9.3" fill="#241914">RFC 6962 0x00/0x01 Merkle · SPDX/URI ratchets · blinded GDPR tombstones</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Exact Production Module Capabilities</h3>
+            <ul class="clean">
+              <li><code>src/security/tool_supply_chain_guard.py</code>: Rejects bound methods &amp; mutable closures/defaults; blocks minor-version cost/scope/host widening; auto-revokes tenant publisher on mismatch.</li>
+              <li><code>src/security/model_routing_attestation_guard.py</code>: Enforces monotonic precision (<code>4/8/16/32-bit</code>), alignment tier &amp; temperature ceilings via <code>InferenceEndpointSigner</code>.</li>
+              <li><code>src/security/training_data_lineage_guard.py</code>: Blinds subject IDs with NFKC+casefold HKDF so zero raw PII enters manifests while blocking erased generations live.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 10: REAL RED-TEAM EXPLOIT WALKTHROUGH & MEASURED RESULTS -->
+      <article class="slide" data-title="10. Red-Team Catches" data-sub="Five real supply-chain exploits caught and closed in Phases 16, 21 &amp; 22">
+        <div>
+          <div class="kicker">Adversarial Red-Team Walkthrough · Phases 16, 21 &amp; 22</div>
+          <h2 class="serif">Five Supply-Chain Bypasses Caught by Independent Red-Team Audits</h2>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-white">
+            <div class="kpi pass">0 Drift</div>
+            <div class="kpi-label">Allowed across tool bytecode, closures, docstrings &amp; schemas</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi accent">2-Role</div>
+            <div class="kpi-label">Builder + Independent Verifier BFT quorum before pin activation</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi pass">RFC 6962</div>
+            <div class="kpi-label">Domain-separated 0x00/0x01 per-sample Merkle lineage proofs</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi">Gen-Safe</div>
+            <div class="kpi-label">Blocks Gen-1 erased GDPR samples even after Gen-2 re-onboarding</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Tool &amp; Tenant Isolation Catches (Phase 16)</h3>
+            <ul class="clean">
+              <li><strong>Mutable <code>__kwdefaults__</code> &amp; Nested Closures:</strong> Red-Team hid a mutable dictionary inside keyword-only defaults so outer bytecode stayed static. Closed by recursive <code>CodeType</code> walking and zero-mutable-container enforcement.</li>
+              <li><strong>Cross-Tenant Publisher Assassination:</strong> Partitioned publisher revocations strictly by <code>tenant_id</code> so Tenant B cannot intentionally trip a rug-pull to brick Tenant A's shared publisher ID.</li>
+            </ul>
+          </div>
+          <div class="card-dark">
+            <h3>Model &amp; Dataset Splicing Catches (Phases 21–22)</h3>
+            <ul class="clean">
+              <li><strong>Unsealed-Prompt Laundering:</strong> Required mutating model-routed calls to present a cross-bound sealed prompt proof matching <code>prompt_sha256</code>.</li>
+              <li><strong>Model-Restricted Dataset Splicing:</strong> Changed <code>expected_model_id=None</code> to fail closed whenever a dataset specifies <code>allowed_model_ids</code>.</li>
+              <li><strong>Post-Reonboarding GDPR Laundering:</strong> Enforced <code>tombstoned_gen &ge; sample_gen &rarr; BLOCK</code> permanently.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: EXPLICIT HONESTY BOUNDARIES & OPEN CHALLENGES -->
+      <article class="slide" data-title="11. Honesty &amp; Open Walls" data-sub="Closed SaaS LLM endpoints, zkML 1,000x overhead &amp; clean-label semantic trojans">
+        <div>
+          <div class="kicker">Engineering Honesty &amp; 2026–2027 Open Frontiers</div>
+          <h2 class="serif">What Cryptographic Pinning Proves Today vs. Closed-Vendor Silicon</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Guaranteed Today in Production Code</span>
+            <h3 style="margin-top:8px;">Deterministic In-Process &amp; Attested Endpoint Integrity</h3>
+            <ul class="clean">
+              <li><strong>Instant rug-pull quarantine:</strong> Any byte change in a registered Python tool's stateless bytecode, defaults, schema, cost ceiling, or docstring fails closed before execution.</li>
+              <li><strong>Cryptographic router discipline:</strong> Self-hosted or enterprise gateway endpoints provisioned with domain-separated signing keys cannot downgrade precision or splice prompts undetected.</li>
+              <li><strong>Provable sample provenance &amp; erasure:</strong> Every RAG/fine-tuning sample carries an <code>O(log N)</code> Merkle proof checked live against blinded GDPR subject tombstones.</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Explicit Honesty Boundaries &amp; Open Challenges</span>
+            <h3 style="margin-top:8px;">Where Hardware Quotes &amp; Weight Probes Complement Us</h3>
+            <ul class="clean">
+              <li><strong>Dishonest Closed SaaS LLM Vendors &amp; <code>zkML</code> Cost:</strong> If a closed third-party API signs a false precision claim without NVIDIA Confidential GPU hardware quotes, full <code>zkML</code> proofs still cost <code>1,000x+</code> compute overhead.</li>
+              <li><strong>Remote Out-of-Process HTTP MCP Servers:</strong> Python bytecode introspection covers local handlers/adapters; remote vendor servers require pinned proxy schemas or attested enclave quotes.</li>
+              <li><strong>Clean-Label Semantic Weight Trojans:</strong> Lexical/Unicode/label-flip scanners do not replace neural activation clustering for purely semantic ASCII triggers.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="12. Disproof Contract" data-sub="Three falsifiable supply-chain tests and one-command local verification">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Verify Tool Pins, Model Floors &amp; Dataset Merkle Proofs.<br />
+              <span class="accent">Three Self-Test Suites.</span>
+            </h2>
+            <p class="lead">
+              Run our deterministic supply-chain verification gates locally to test closure-mutation rug-pulls, <code>INT4</code> downgrade rejections, punctuation label-flip blocks, and GDPR tombstone barriers.
+            </p>
+            <div class="card-dark" style="margin-top:16px;">
+              <div class="mono" style="font-size:11.5px; color:#E9B88A; margin-bottom:4px;"># Run Tool Supply-Chain, Model-Routing &amp; Dataset-Lineage self-tests</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v8_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v12_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v13_demo.py --self-test</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Subtrend 3.2 Is Disproven If Any Test Passes:</h3>
+            <ul class="clean">
+              <li><strong>1. Tool Closure or Schema Rug-Pull:</strong> Mutating a pinned tool's Python closure, keyword default, docstring, or schema executes without raising a rug-pull error and revoking the tenant publisher.</li>
+              <li><strong>2. Quiet <code>INT4</code> Downgrade or Prompt Splicing:</strong> An endpoint receipt reporting 4-bit precision passes a 16-bit model pin, or an unsealed prompt bypasses write lockdown via a model receipt.</li>
+              <li><strong>3. Label-Flip or Shredded-Subject Reuse:</strong> A punctuation-perturbed duplicate-input label flip seals cleanly, or an erased GDPR Gen-1 sample verifies after Gen-2 re-onboarding.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 3.2 · Stopping Malicious Tool Updates, Quiet Model Downgrades &amp; Poisoned Data</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>

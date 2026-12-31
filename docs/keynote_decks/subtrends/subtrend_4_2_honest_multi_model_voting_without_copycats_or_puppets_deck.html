@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtrend 4.2 Keynote — Getting Honest Answers from Multiple Models Without Copycatting or Puppet Votes</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 35px; line-height: 1.12; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 15px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 25px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.2px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Subtrend 4.2 Deep Dive</span>
+        <span class="brand-title">Getting Honest Answers from Multiple Models Without Copycatting or Puppet Votes</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & PLAIN-ENGLISH THESIS (SVG #1) -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Sealed-envelope commit-reveal, 2f+1 Helly medians &amp; 5-axis anti-Sybil diversity">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 4 · Subtrend 4.2 · Anti-Collusion Multi-Model Consensus</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Models That Hear Each Other Copy Each Other.<br />
+              <span class="accent">Five Clones on One Cloud Are Not a Quorum.</span>
+            </h1>
+            <p class="lead">
+              Shared-chat "agent debates" trigger severe conversational anchoring and last-mover front-running, while cheap puppet clones disguise one model family in one cloud zone as five voters. Honest multi-model consensus requires sealed-envelope commit-and-reveal ceremonies, exact multi-dimensional Byzantine medians, and bonded five-axis failure-domain diversity.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-pass">Zero-Framing Sealed Envelopes</span>
+              <span class="tag tag-pass">2f+1 Multi-Axis Medians</span>
+              <span class="tag tag-pass">5-Axis Bonded Diversity</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 420 295" role="img" aria-label="Three cryptographic pillars of honest multi-model consensus">
+              <rect x="18" y="16" width="384" height="78" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="34" y="39" font-size="10.5" font-weight="700" fill="#E9B88A">PILLAR 1 · BLINDED COMMIT-AND-REVEAL</text>
+              <text x="34" y="59" font-size="12" font-weight="700" fill="#FCF8F0">Sealed Envelopes Frozen in RFC 6962 Merkle Tree</text>
+              <text x="34" y="77" font-size="10" fill="#D7C8B5">Zero plaintext visible before freeze; signed reveal wrappers stop framing</text>
+
+              <rect x="18" y="108" width="384" height="78" rx="10" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="34" y="131" font-size="10.5" font-weight="700" fill="#B8D4E3">PILLAR 2 · EXACT 2f+1 BYZANTINE MEDIAN</text>
+              <text x="34" y="151" font-size="12" font-weight="700" fill="#FCF8F0">Helly Interval-Bitmask Multi-Dimensional Clustering</text>
+              <text x="34" y="169" font-size="10" fill="#D7C8B5">Finds exact 1D..8D agreement boxes; auto-isolates poisoned/outlier votes</text>
+
+              <rect x="18" y="200" width="384" height="78" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+              <text x="34" y="223" font-size="10.5" font-weight="700" fill="#A6DFC0">PILLAR 3 · COST-BONDED 5-AXIS DIVERSITY</text>
+              <text x="34" y="243" font-size="12" font-weight="700" fill="#FCF8F0">Org + Cloud + Zone + Model Family + Lineage Caps</text>
+              <text x="34" y="261" font-size="10" fill="#D7C8B5">Zero-float micro-stake &amp; live basis-point caps defeat puppets and whales</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 4.2 · Verifiable AI Swarms Deep-Dive Deck</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: REAL-WORLD MULTI-AGENT DISASTERS -->
+      <article class="slide" data-title="2. Voting Disasters" data-sub="Copycat herding, single-cloud puppet committees &amp; zero-key honest-voter framing">
+        <div>
+          <div class="kicker">2025–2026 Production Failure Modes</div>
+          <h2 class="serif">Why Naive "Multi-Agent Debate &amp; Ensemble Voting" Breaks Under Pressure</h2>
+          <p class="lead">
+            Calling an API five times and averaging the answers feels safer than calling one model—until correlated blind spots, sycophancy, or malicious relays strike.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Disaster 1 · Copycats &amp; Skew</span>
+            <h3 style="margin-top:8px;">Sycophancy &amp; Edge Front-Running</h3>
+            <ul class="clean">
+              <li>In shared-chat debates, the first confident-sounding model anchors every subsequent model's answer—even when completely wrong.</li>
+              <li>Lazy agents copy early plaintext votes for zero compute cost, while strategic peers place votes at the outer tolerance edge (<code>$1,100</code> vs. <code>$1,000</code>) to skew group averages.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Disaster 2 · Puppet Committees</span>
+            <h3 style="margin-top:8px;">One Model Wearing Five Hats</h3>
+            <ul class="clean">
+              <li>Five "distinct personas" running on the same base model family in <code>us-east-1</code> fail identically on the same adversarial prompt and die together in one cloud outage.</li>
+              <li>In staked networks, one well-funded whale operator tops up stake to control 85% of vote weight behind two puppet IDs.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Disaster 3 · Framing Slashes</span>
+            <h3 style="margin-top:8px;">Getting Honest Models Banned</h3>
+            <ul class="clean">
+              <li>If a network relay flips one bit of an unsigned reveal nonce—or replays an honest model's single valid vote twice as "double-voting evidence"—naive coordinators slash the honest voter!</li>
+              <li>Three tampered packets strip a 5-model committee below quorum.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Core Insight:</strong> Consensus security requires <em>information hiding</em> before reveal, <em>wrapper authentication</em> before slashing, and <em>infrastructure independence</em> across voters.
+        </div>
+      </article>
+
+      <!-- SLIDE 3: WHY IT IS HARD — TRAPS 1 & 2 (SVG #2) -->
+      <article class="slide" data-title="3. Hard Traps 1 &amp; 2" data-sub="3D/4D greedy clustering misses vs. Helly's Theorem and unsigned reveal framing">
+        <div>
+          <div class="kicker">Why It Is Hard · Mathematical &amp; Cryptographic Traps 1 &amp; 2</div>
+          <h2 class="serif">Why 3D/4D Greedy Clustering Falsely Bans Honest Models—and Unsigned Reveals Invite Framing</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 215" role="img" aria-label="Left: Helly axis-aligned tolerance box intersection vs greedy seed miss; Right: Per-voter signed reveal wrapper preventing MITM framing">
+            <rect x="16" y="16" width="405" height="183" rx="10" fill="#FFFDF8" stroke="#3B5566" stroke-width="1.8" />
+            <text x="218" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#3B5566">TRAP 1 · MULTI-DIMENSIONAL HELLY L-&infin; CLUSTERING</text>
+            <rect x="85" y="60" width="180" height="92" rx="4" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <circle cx="102" cy="76" r="6" fill="#2E6B4E" />
+            <text x="115" y="80" font-size="9.8" font-weight="700" fill="#2E6B4E">Honest 1 (100, 10)</text>
+            <circle cx="172" cy="106" r="6" fill="#2E6B4E" />
+            <text x="185" y="110" font-size="9.8" font-weight="700" fill="#2E6B4E">Honest 2 (150, 15)</text>
+            <circle cx="242" cy="136" r="6" fill="#2E6B4E" />
+            <text x="155" y="146" font-size="9.8" font-weight="700" fill="#2E6B4E">Honest 3 (200, 20)</text>
+            <circle cx="52" cy="64" r="6" fill="#9B2C2C" />
+            <text x="32" y="175" font-size="9.8" fill="#35261E">Greedy seed from Honest 1 + Red Decoy (60, 8) misses Honest 3!</text>
+            <text x="32" y="190" font-size="9.8" font-weight="700" fill="#2E6B4E">1D Bitmask Helly Intersection finds exact 3-voter box every time.</text>
+
+            <rect x="439" y="16" width="405" height="183" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="1.8" />
+            <text x="641" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#E9B88A">TRAP 2 · PRE-SLASH REVEAL WRAPPER SIGNATURE</text>
+            <rect x="460" y="54" width="363" height="52" rx="7" fill="#443127" />
+            <text x="641" y="74" text-anchor="middle" font-size="10.2" font-weight="700" fill="#F7E4E4">Naive Reveal: Sign(Answer) + Unsigned Blinding Secret</text>
+            <text x="641" y="93" text-anchor="middle" font-size="9.8" fill="#E9B88A">MITM flips 1 bit of secret &rarr; Hash mismatch &rarr; Honest voter slashed!</text>
+
+            <rect x="460" y="118" width="363" height="64" rx="7" fill="#2E6B4E" />
+            <text x="641" y="140" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">Zero-Framing Reveal: Per-Voter Key Signs BOTH</text>
+            <text x="641" y="158" text-anchor="middle" font-size="10" fill="#E3EFE8">[Canonical Answer Digest + Domain-Tagged Blinding Secret]</text>
+            <text x="641" y="174" text-anchor="middle" font-size="9.5" font-weight="700" fill="#FCF8F0">Verified BEFORE any bait-and-switch slashing branch runs!</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: WHY IT IS HARD — TRAPS 3 & 4 -->
+      <article class="slide" data-title="4. Hard Traps 3 &amp; 4" data-sub="Failed-ceremony blindness leaks, post-issuance whale top-ups &amp; zero-float integer bps math">
+        <div>
+          <div class="kicker">Why It Is Hard · Economic &amp; Protocol Traps 3 &amp; 4</div>
+          <h2 class="serif">Post-Reveal Retry Leaks, Late Whale Stake Top-Ups &amp; Floating-Point Drift</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-left:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 3 · Retry Front-Running &amp; Provenance Morphing</span>
+            <h3 style="margin-top:8px;">What Happens When a Ceremony Aborts Halfway Through Reveal?</h3>
+            <ul class="clean">
+              <li><strong>Post-Abort Blindness Collapse:</strong> Suppose 3 honest models reveal their plaintext answers in Phase C, and 2 colluding models withhold reveals to force a quorum abort. Reusing that challenge nonce in a retry round lets the colluders front-run the now-exposed honest answers!</li>
+              <li><strong>Mandatory Nonce Burn:</strong> Failed reveal quorums must unconditionally burn the active challenge nonce so retries force fresh inference.</li>
+              <li><strong>Attribute Morphing Block:</strong> Once an agent registers its <code>(org, cloud, region, model, lineage)</code> profile, mutating those attributes across rounds is permanently blocked.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-left:4px solid var(--caramel);">
+            <span class="tag">Trap 4 · Late Whale Top-Ups &amp; Float Rounding</span>
+            <h3 style="margin-top:8px;">Why Static Snapshots and IEEE-754 Floats Fail Stake Audits</h3>
+            <ul class="clean">
+              <li><strong>The 50-Millisecond Whale Top-Up:</strong> Five agents pass a <code>40%</code> stake cap when a quorum proof is minted at <code>t = 0 ms</code>. At <code>t = 50 ms</code>—before the tool executes—one whale tops up stake 10&times; to hold <code>83%</code> weight. Concentration caps must be <strong>re-evaluated live at proof consumption</strong>!</li>
+              <li><strong>Zero-Float Basis-Point Arithmetic:</strong> IEEE-754 floats (<code>0.1 + 0.2 != 0.3</code>) drift across architectures. All stake caps and slashes use exact integer cross-multiplication (<code>cluster * 10,000 &le; cap_bps * total</code>) and ceiling integer burns.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Anti-Framing Slashing Rule:</strong> External double-vote slashing requires <em>two distinct, validly signed votes</em> for the same round whose verdicts or artifact digests conflict—so replaying one honest vote can never frame an honest participant.
+        </div>
+      </article>
+
+      <!-- SLIDE 5: DISTRIBUTED-SYSTEMS THEOREMS & 2024–2026 SOTA -->
+      <article class="slide" data-title="5. Theorems &amp; SOTA" data-sub="Byzantine Generals, Blum Commit-Reveal, Helly's Theorem &amp; Douceur's Sybil Theorem">
+        <div>
+          <div class="kicker">Foundational Theory &amp; 2024–2026 Consensus Science</div>
+          <h2 class="serif">Four Mathematical Theorems Governing Collusion-Proof AI Committees</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Foundational Theorem</th>
+              <th>Formal Guarantee</th>
+              <th>Concrete Realization in Our Multi-Model Stack</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Byzantine Generals (Lamport, Shostak &amp; Pease, 1982)</strong></td>
+              <td>Authenticated value/median consensus tolerating <em>f</em> faulty voters requires <em>N</em> &ge; 2<em>f</em> + 1 independent participants.</td>
+              <td>Invited-only round rosters with cryptographic per-voter signatures, automatic equivocator revocation, and <em>f</em> + 1 honest majority preservation.</td>
+            </tr>
+            <tr>
+              <td><strong>Cryptographic Commit-Reveal (Manuel Blum, 1983)</strong></td>
+              <td>256-bit nonce-blinded hash commitments provide statistical hiding before Phase B and 2<sup>-128</sup> binding after freeze.</td>
+              <td>Phase-A blinded SHA-256 commits sealed into an immutable RFC 6962 Phase-B Merkle root before any Phase-C plaintext reveal enters.</td>
+            </tr>
+            <tr>
+              <td><strong>Helly's Convex Intersection Theorem (1923, L<sub>&infin;</sub> Boxes)</strong></td>
+              <td>Pairwise-compatible L<sub>&infin;</sub> coordinate intervals intersect iff all 1D axis projections share a common subset of size &ge; 2<em>f</em> + 1.</td>
+              <td>Exact 1D sliding-window bitmask intersection across 1..8 numeric dimensions plus deterministic lower-median coordinate synthesis.</td>
+            </tr>
+            <tr>
+              <td><strong>Sybil Attack Impossibility Theorem (John Douceur, 2002)</strong></td>
+              <td>Without scarce resource bonding or verified physical/authority diversity, one adversary can forge unbounded virtual identities.</td>
+              <td>Positive integer micro-stake escrow coupled to 5 immutable failure-domain axes and pairwise-unique delegation lineage roots.</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>Zero Information Leak</h3>
+            <p style="margin:0; font-size:12.5px; color:#3E2F26;">No voter sees any peer's text, numbers, or confidence until the Phase-B Merkle tree is frozen in the audit log.</p>
+          </div>
+          <div class="card">
+            <h3>Poison Auto-Isolation</h3>
+            <p style="margin:0; font-size:12.5px; color:#3E2F26;">A 1-of-5 voter injecting a Base64 prompt worm is revoked instantly while the 4 honest voters commit consensus cleanly.</p>
+          </div>
+          <div class="card">
+            <h3>Org-Ring Quarantine</h3>
+            <p style="margin:0; font-size:12.5px; color:#3E2F26;">Repeated slashes across sibling agents from one operator organization automatically quarantine the entire org cluster.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 6: APPROACHES COMPARED (SVG #3) -->
+      <article class="slide" data-title="6. Approaches Compared" data-sub="Comparing single-model routers, group-chat debate, public crypto chains &amp; blinded 5-axis BFT">
+        <div>
+          <div class="kicker">Consensus Architecture Comparison</div>
+          <h2 class="serif">Why Routers, Group Chats &amp; Slow Blockchains Miss Enterprise BFT Consensus</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 175" role="img" aria-label="Four-column comparison of multi-model routing and voting architectures">
+            <rect x="14" y="16" width="198" height="142" rx="10" fill="#FFFDF8" stroke="#DACBB2" stroke-width="1.8" />
+            <text x="113" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#6B3918">1. PREDICTIVE ROUTERS</text>
+            <text x="113" y="56" text-anchor="middle" font-size="10" fill="#35261E">Martian / Not Diamond</text>
+            <text x="113" y="82" text-anchor="middle" font-size="10" fill="#2E6B4E">&bull; 1x model inference cost</text>
+            <text x="113" y="100" text-anchor="middle" font-size="10" fill="#9B2C2C">&bull; Single model = 100% trust</text>
+            <text x="113" y="118" text-anchor="middle" font-size="10" fill="#9B2C2C">&bull; Zero output cross-check</text>
+            <text x="113" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#6B594B">Cost router, not consensus</text>
+
+            <rect x="225" y="16" width="198" height="142" rx="10" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.8" />
+            <text x="324" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#9B2C2C">2. SHARED GROUP CHAT</text>
+            <text x="324" y="56" text-anchor="middle" font-size="10" fill="#35261E">AutoGen / CrewAI Debate</text>
+            <text x="324" y="82" text-anchor="middle" font-size="10" fill="#9B2C2C">&bull; Severe answer herding</text>
+            <text x="324" y="100" text-anchor="middle" font-size="10" fill="#9B2C2C">&bull; Prompt worms infect peers</text>
+            <text x="324" y="118" text-anchor="middle" font-size="10" fill="#9B2C2C">&bull; Same-cloud puppet clones</text>
+            <text x="324" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9B2C2C">15-45s sequential sycophancy</text>
+
+            <rect x="436" y="16" width="198" height="142" rx="10" fill="#FFFDF8" stroke="#3B5566" stroke-width="1.8" />
+            <text x="535" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#3B5566">3. PUBLIC TOKEN CHAINS</text>
+            <text x="535" y="56" text-anchor="middle" font-size="10" fill="#35261E">Bittensor / EigenLayer AVS</text>
+            <text x="535" y="82" text-anchor="middle" font-size="10" fill="#2E6B4E">&bull; Open-market stake &amp; slash</text>
+            <text x="535" y="100" text-anchor="middle" font-size="10" fill="#A85728">&bull; Token volatility &amp; whales</text>
+            <text x="535" y="118" text-anchor="middle" font-size="10" fill="#A85728">&bull; No cloud/model-family cap</text>
+            <text x="535" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#3B5566">Seconds-minutes L1/L2 lag</text>
+
+            <rect x="647" y="16" width="199" height="142" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="746" y="38" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">4. BLINDED 5-AXIS BFT</text>
+            <text x="746" y="56" text-anchor="middle" font-size="10" fill="#241914">Our Integrated Protocol</text>
+            <text x="746" y="82" text-anchor="middle" font-size="10" fill="#2E6B4E">&bull; Zero-framing commit-reveal</text>
+            <text x="746" y="100" text-anchor="middle" font-size="10" fill="#2E6B4E">&bull; Exact 1D..8D Helly median</text>
+            <text x="746" y="118" text-anchor="middle" font-size="10" fill="#2E6B4E">&bull; Live 5-axis stake + head caps</text>
+            <text x="746" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#2E6B4E">1x parallel LLM + &lt;2ms verify</text>
+          </svg>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Security Property</th>
+              <th>Predictive Routers</th>
+              <th>Group-Chat Debate</th>
+              <th>Public Token Chains</th>
+              <th>Blinded 5-Axis BFT Quorum</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Blocks Copycatting &amp; Last-Mover Front-Running</strong></td>
+              <td>N/A (1 model)</td>
+              <td>No</td>
+              <td>Partial (weight-copying history)</td>
+              <td><strong>RFC 6962 Merkle freeze before reveal</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Exact Multi-Dimensional Numeric Outlier Immunity</strong></td>
+              <td>No</td>
+              <td>No</td>
+              <td>Coarse 1D reward clipping</td>
+              <td><strong>Exact 1D..8D Helly L<sub>&infin;</sub> integer median</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Forbids Single-Cloud / Single-Model Monoculture</strong></td>
+              <td>No</td>
+              <td>No</td>
+              <td>No (stake alone permits AWS clones)</td>
+              <td><strong>5-axis provenance + live dual bps caps</strong></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 7: STARTUP & INCUMBENT TEARDOWN -->
+      <article class="slide" data-title="7. Startup Teardown" data-sub="Technical teardown of Martian, Not Diamond, OpenRouter, Patronus, EigenCloud, Bittensor &amp; Ritual">
+        <div>
+          <div class="kicker">2025–2026 Startup &amp; Protocol Teardown</div>
+          <h2 class="serif">Eight Model-Routing, Judge &amp; Staking Vendors Examined Technically</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Vendor / Network</th>
+              <th>How Their Product Works</th>
+              <th>What They Solve Well</th>
+              <th>Exact Byzantine Consensus Gap Remaining</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Martian &amp; Not Diamond</strong></td>
+              <td>Model-mapping interpretability scores (Martian) and custom eval meta-routers (Not Diamond, ~100–150 ms) selecting 1 model</td>
+              <td>Cost/quality routing for routine single-model traffic</td>
+              <td>Pre-execution <code>N=1</code> recommender—zero blinded multi-model commit-reveal, zero <code>2f+1</code> output medians, zero equivocation slashing</td>
+            </tr>
+            <tr>
+              <td><strong>OpenRouter &amp; OrcaRouter / Unify</strong></td>
+              <td>Unified API over 200+ models (79% agentic traffic in OpenRouter's Dec 2026 report) with &lt;50 ms HTTP 5xx provider failover</td>
+              <td>Breadth, unified billing &amp; fast uptime failover</td>
+              <td>Silent availability fallback can route two "independent" ensemble calls onto the <em>same</em> backing model/cloud unless 5-axis provenance is verified!</td>
+            </tr>
+            <tr>
+              <td><strong>Patronus AI &amp; Galileo</strong></td>
+              <td>Specialized small judge models (<code>Lynx</code>, <code>Luna</code>) scoring primary outputs against RAG context</td>
+              <td>Low-latency factual grounding checks on prose</td>
+              <td>Judge reads unblinded primary output directly (inheriting prompt-injection payloads) and cannot compute symmetric <code>2f+1</code> numeric medians</td>
+            </tr>
+            <tr>
+              <td><strong>EigenLayer / EigenCloud</strong></td>
+              <td>Restaked Operator Sets &amp; Unique Stake slashing on Ethereum (rebranded EigenCloud + AgentKit in Spring 2026)</td>
+              <td>Shared crypto-economic collateral across ~1,900 external operators</td>
+              <td>95% token price swings, cascading liquid-restaking risk, multi-second L1 finality, and no native 5-axis model-family/cloud diversity cap</td>
+            </tr>
+            <tr>
+              <td><strong>Bittensor &amp; Ritual</strong></td>
+              <td>Subnet miner/validator Yuma Consensus (Bittensor) and off-chain <code>Infernet</code> ML containers (Ritual)</td>
+              <td>Permissionless decentralized GPU supply &amp; Web3 coprocessing</td>
+              <td>Validator weight-copying free-riding, stake-whale dominance, and heavy blockchain plumbing vs. &lt;2 ms zero-float in-process micro-stake</td>
+            </tr>
+            <tr>
+              <td><strong>AutoGen / AG2 &amp; CrewAI</strong></td>
+              <td>Shared-context conversational turn-taking and manager summarization</td>
+              <td>Open-ended creative brainstorming &amp; code critique</td>
+              <td>Maximizes sycophancy and cross-agent prompt-worm contagion via unblinded shared chat history</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 8: THE ARCHITECTURAL GAP STARTUPS LEAVE OPEN (SVG #4) -->
+      <article class="slide" data-title="8. The Startup Gap" data-sub="Why gateway failover + unblinded ensemble averaging silently collapses into monoculture">
+        <div>
+          <div class="kicker">Architectural Gap Analysis</div>
+          <h2 class="serif">Gateway Failover + Unblinded Voting Creates Hidden Monocultures &amp; Contagion</h2>
+          <p class="lead">
+            Routing three agent calls through an opaque gateway and feeding them to a summarizer agent fails both independence and blindness simultaneously.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 215" role="img" aria-label="Comparison between hidden monoculture gateway fallback and verified 5-axis blinded BFT quorum">
+            <rect x="18" y="20" width="395" height="175" rx="10" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+            <text x="215" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#9B2C2C">NAIVE ENSEMBLE OVER AGGREGATOR GATEWAY</text>
+            <rect x="36" y="58" width="160" height="48" rx="6" fill="#FFFDF8" stroke="#9B2C2C" />
+            <text x="116" y="79" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">3 Personas &rarr; 1 Gateway</text>
+            <text x="116" y="95" text-anchor="middle" font-size="9.5" fill="#9B2C2C">Auto-failover hits 1 AWS model!</text>
+            <rect x="216" y="58" width="180" height="48" rx="6" fill="#FFFDF8" stroke="#9B2C2C" />
+            <text x="306" y="79" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">Unblinded Judge / Chat</text>
+            <text x="306" y="95" text-anchor="middle" font-size="9.5" fill="#9B2C2C">Prompt worm infects judge!</text>
+            <text x="215" y="135" text-anchor="middle" font-size="10.2" font-weight="700" fill="#9B2C2C">Result: Fake diversity + sycophancy + outlier mean skew</text>
+            <text x="215" y="156" text-anchor="middle" font-size="9.8" fill="#35261E">Zero protection against shared delegation lineage or whale stake</text>
+
+            <rect x="447" y="20" width="395" height="175" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="644" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">VERIFIED 5-AXIS BLINDED BFT CEREMONY</text>
+            <rect x="465" y="58" width="358" height="36" rx="6" fill="#2A1D17" />
+            <text x="644" y="80" text-anchor="middle" font-size="10" font-weight="700" fill="#E9B88A">1. Pin 5 Distinct Orgs / Clouds / Zones / Models / Lineage Roots</text>
+            <rect x="465" y="102" width="358" height="36" rx="6" fill="#2E6B4E" />
+            <text x="644" y="124" text-anchor="middle" font-size="10" font-weight="700" fill="#FCF8F0">2. Freeze Blinded Commits &rarr; Verify Signed Reveal Wrappers</text>
+            <rect x="465" y="146" width="358" height="36" rx="6" fill="#FFFDF8" stroke="#2E6B4E" />
+            <text x="644" y="168" text-anchor="middle" font-size="10" font-weight="700" fill="#2E6B4E">3. Helly L-&infin; Median + Live Stake &amp; Headcount Basis-Point Check</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: WHAT OUR PRODUCTION PLATFORM COVERS (SVG #5) -->
+      <article class="slide" data-title="9. Platform Coverage" data-sub="Three pure-Python Subtrend 4.2 consensus engines and end-to-end ceremony flow">
+        <div>
+          <div class="kicker">Production Platform Modules · v14.0.0</div>
+          <h2 class="serif">Three Coupled Engines From Sealed Commitment to Bonded Diversity Proof</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 148" role="img" aria-label="Three-stage pipeline across Commit-Reveal Coordinator, Helly Semantic Quorum Verifier, and Anti-Sybil Diversity Guard">
+            <rect x="14" y="18" width="262" height="112" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="145" y="41" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E9B88A">1. SEALED COMMIT-AND-REVEAL</text>
+            <text x="145" y="62" text-anchor="middle" font-size="10" fill="#FCF8F0">Phase A: 256-bit blinded SHA-256 commits</text>
+            <text x="145" y="80" text-anchor="middle" font-size="10" fill="#FCF8F0">Phase B: RFC 6962 Merkle root freeze</text>
+            <text x="145" y="98" text-anchor="middle" font-size="10" fill="#A6DFC0">Phase C: Pre-slash signed wrapper verify</text>
+
+            <path d="M 279 74 L 298 74" stroke="#A85728" stroke-width="2.5" />
+
+            <rect x="300" y="18" width="260" height="112" rx="9" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+            <text x="430" y="41" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B8D4E3">2. 2f+1 HELLY SEMANTIC QUORUM</text>
+            <text x="430" y="62" text-anchor="middle" font-size="10" fill="#FCF8F0">6-pass URL / Hex / Base64 worm filter</text>
+            <text x="430" y="80" text-anchor="middle" font-size="10" fill="#FCF8F0">Exact 1D..8D interval-bitmask clique</text>
+            <text x="430" y="98" text-anchor="middle" font-size="10" fill="#A6DFC0">Coordinate-wise BFT integer median</text>
+
+            <path d="M 563 74 L 582 74" stroke="#2E6B4E" stroke-width="2.5" />
+
+            <rect x="584" y="18" width="262" height="112" rx="9" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+            <text x="715" y="41" text-anchor="middle" font-size="10.5" font-weight="700" fill="#A6DFC0">3. 5-AXIS ANTI-SYBIL DIVERSITY</text>
+            <text x="715" y="62" text-anchor="middle" font-size="10" fill="#FCF8F0">Zero-float micro-stake escrow ledger</text>
+            <text x="715" y="80" text-anchor="middle" font-size="10" fill="#FCF8F0">Live headcount &amp; stake 10,000-bps caps</text>
+            <text x="715" y="98" text-anchor="middle" font-size="10" fill="#A6DFC0">Dual-vote slash + Shamir org rehab</text>
+          </svg>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white">
+            <h3>Sealed Commit-Reveal Coordinator</h3>
+            <p style="margin:0; font-size:12.2px; color:#3E2F26;"><code>src/security/commit_reveal_ceremony.py</code> (<code>CommitRevealAntiCollusionCoordinator</code>): two-phase Merkle freeze, pre-slash wrapper check, failed-round nonce burn, and single-use ceremony proofs.</p>
+          </div>
+          <div class="card-white">
+            <h3>Multi-Dimensional Quorum Verifier</h3>
+            <p style="margin:0; font-size:12.2px; color:#3E2F26;"><code>src/runtime/semantic_quorum_verifier.py</code> (<code>ByzantineSemanticQuorumVerifier</code>): exact Helly L<sub>&infin;</sub> maximal clique clustering, multi-encoding worm auto-revocation, and deterministic integer medians.</p>
+          </div>
+          <div class="card-white">
+            <h3>Five-Axis Anti-Sybil Guard</h3>
+            <p style="margin:0; font-size:12.2px; color:#3E2F26;"><code>src/runtime/anti_sybil_diversity_guard.py</code> (<code>ByzantineAntiSybilDiversityGuard</code>): 5-axis immutable provenance, unique lineage roots, live whale-cap re-verification, and org-ring quarantine.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 10: REAL RED-TEAM EXPLOIT WALKTHROUGH & MEASURED RESULTS -->
+      <article class="slide" data-title="10. Red-Team &amp; Metrics" data-sub="Four real exploits caught in Phases 13, 15 &amp; 22 plus verified v14.0.0 metrics">
+        <div>
+          <div class="kicker">Adversarial Validation &amp; Measured Results</div>
+          <h2 class="serif">Four Subtle Consensus &amp; Framing Attacks Defeated During Red-Teaming</h2>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-white">
+            <div class="kpi pass">1D..8D</div>
+            <div class="kpi-label">Exact Helly L<sub>&infin;</sub> boxes (<code>bft_median=1012</code> in v4, <code>1022</code> in v6)</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi accent">0 Framed</div>
+            <div class="kpi-label">Honest voters slashed under MITM reveal-nonce tampering or vote replay</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi pass">75,000</div>
+            <div class="kpi-label">Zero-float micro-stake verified across 5 independent orgs/clouds/models (v13)</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi">2 Revoked</div>
+            <div class="kpi-label">Bait-and-switch &amp; poisoned replicas (<code>rep-4</code>, <code>rep-5</code>) isolated cleanly</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Geometry &amp; Reveal-Framing Catches (Phases 13 &amp; 15)</h3>
+            <ul class="clean">
+              <li><strong>Phase 13 4D Greedy Sub-Box Miss:</strong> Adversary placed 2 decoy vectors so greedy iteration missed the true 3-of-5 honest 4D box and struck an honest voter; fixed permanently via exact 1D-bitmask Helly intersection.</li>
+              <li><strong>Phase 15 MITM Reveal Nonce Flip:</strong> Relay mutated <code>blinding_nonce_hex</code> hoping to trigger bait-and-switch slashing; defeated by signing the domain-tagged reveal nonce inside the voter's derived signature verified pre-slash.</li>
+            </ul>
+          </div>
+          <div class="card-dark">
+            <h3>Single-Vote Framing &amp; Late Whale Top-Up (Phase 22)</h3>
+            <ul class="clean">
+              <li><strong>Single-Vote Replay Slashing Attempt:</strong> Submitting one honest vote twice to <code>slash_byzantine_agent</code> now fails closed unless two distinct signed votes carry conflicting verdicts or artifact hashes.</li>
+              <li><strong>Post-Issuance Whale Top-Up:</strong> Topping up stake 10&times; after proof issuance is caught by live consumption-time <code>10,000-bps</code> stake concentration re-evaluation.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: EXPLICIT HONESTY BOUNDARIES & OPEN CHALLENGES -->
+      <article class="slide" data-title="11. Honesty &amp; Open Walls" data-sub="Exact engineering scope of structured BFT consensus and open industry frontiers">
+        <div>
+          <div class="kicker">Engineering Honesty &amp; Open Frontier</div>
+          <h2 class="serif">What Our Consensus Stack Proves Today vs. Unsolved Research Frontiers</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Explicit Production Boundaries (v14.0.0)</span>
+            <h3 style="margin-top:8px;">Exact Scope of Our Three Subtrend 4.2 Modules</h3>
+            <ul class="clean">
+              <li><strong>Structured Schemas &amp; Integer Vectors:</strong> Helly L<sub>&infin;</sub> medians operate over structured JSON fields (categorical strings/enums/booleans + 1..8 integer/fixed-point numeric fields); free-text essays must project into structured decision schemas before voting.</li>
+              <li><strong>In-Band Protocol Blindness:</strong> Commit-reveal eliminates all in-band copying and front-running; preventing two corrupt human company owners from colluding by phone <em>before</em> Phase A relies on 5-axis operator/cloud diversity.</li>
+              <li><strong>Upstream Legal KYB Onboarding:</strong> Software enforces cryptographic identity and attested provenance pins; verifying real-world corporate ownership is an onboarding input.</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Open Industry Research Frontiers</span>
+            <h3 style="margin-top:8px;">Unsolved Problems Across Multi-Model Consensus</h3>
+            <ul class="clean">
+              <li><strong>AST &amp; Graph Isomorphism Consensus on Code Patches:</strong> Synthesizing Byzantine consensus across five differently formatted 40-line code patches without brittle string matching or jailbreakable LLM judges.</li>
+              <li><strong>Shell-Company Beneficial-Owner Detection:</strong> Combining hardware cloud enclave quotes with privacy-preserving corporate KYB proofs so one hidden owner cannot register three shell LLCs.</li>
+              <li><strong>Dynamic Standby Re-Quoruming During Global Cloud Outages:</strong> Shifting <code>2f+1</code> committees smoothly across 4th/5th independent clouds when a major cloud provider goes offline.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="12. Disproof Contract" data-sub="One-command self-tests and explicit falsification criteria for Subtrend 4.2">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Test Sealed Commit-Reveal, 4D Helly Medians &amp; Anti-Sybil Slashing Live.<br />
+              <span class="accent">Three Reproducible Gates.</span>
+            </h2>
+            <p class="lead">
+              Run our zero-dependency Python 3.12 verification suites testing Phase-A/B/C Merkle commit-reveal, poisoned/bait-and-switch replica isolation, 5-axis stake concentration, and anti-framing slashing.
+            </p>
+            <div class="card-dark" style="margin-top:16px;">
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0; margin-bottom:6px;">python3 scripts/run_north_star_v4_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0; margin-bottom:6px;">python3 scripts/run_north_star_v6_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v13_demo.py --self-test</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Three Explicit Disproof Conditions</h3>
+            <ul class="clean">
+              <li><strong>1. Honest-Voter Framing Disproof:</strong> Subtrend 4.2 fails if a zero-key MITM tampering with a Phase-C reveal wrapper—or replaying one honest vote to the slashing endpoint—causes an honest voter to be slashed or revoked.</li>
+              <li><strong>2. High-Dimensional Median or False-Strike Disproof:</strong> Subtrend 4.2 fails if 3 honest 4D vectors within tolerances fail to form a consensus cluster, trigger an honest outlier strike, or let 2 extreme outliers pull the median outside the honest range.</li>
+              <li><strong>3. Puppet Lineage or Late Whale Capture Disproof:</strong> Subtrend 4.2 fails if shared delegation roots, single-model monocultures, or post-issuance whale stake top-ups pass <code>verify_anti_sybil_quorum_proof</code>.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 4.2 · Getting Honest Answers from Multiple Models Without Copycatting or Puppet Votes</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>
