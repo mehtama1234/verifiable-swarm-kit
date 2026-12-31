@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trend 4 Keynote — Multi-Agent Teamwork Without Double-Charges, Copycat Votes, or Fake Clones</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 36px; line-height: 1.12; color: var(--ink); }
+    h2 { margin: 0; font-size: 28px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 15px; color: var(--muted); max-width: 860px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.22fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.5px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 9px 12px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Trend 4 Keynote</span>
+        <span class="brand-title">Multi-Agent Teamwork Without Double-Charges, Copycat Votes, or Fake Clones</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER -->
+      <article class="slide active" data-title="1. Cover" data-sub="Distributed consensus &amp; fencing for parallel AI swarms">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 4 · Subtrends 4.1, 4.2 &amp; 4.3 · Distributed Swarms</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Parallel Agents Multiply Speed.<br />
+              <span class="accent">Without Fencing &amp; Blinded Votes, They Multiply Chaos.</span>
+            </h1>
+            <p class="lead">
+              Stalled agents wake up late and overwrite fresh data, retry timeouts double-charge customers, shared chat rooms produce copycat groupthink, and puppet clones rig votes. Turning a loose agent crowd into a trustworthy distributed system requires numbered write tickets, sealed-envelope voting, and causal message barriers.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-pass">64-Bit Fencing Epochs</span>
+              <span class="tag tag-pass">Blinded Commit-Reveal</span>
+              <span class="tag tag-pass">5-Axis Anti-Sybil Diversity</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 420 300" role="img" aria-label="Three distributed coordination protocols for multi-agent swarms">
+              <rect x="20" y="18" width="380" height="78" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="36" y="42" font-size="10.5" font-weight="700" fill="#E9B88A">4.1 STATE &amp; SIDE-EFFECT COORDINATION</text>
+              <text x="36" y="62" font-size="12" font-weight="700" fill="#FCF8F0">Monotonic Fencing Tickets + Saga Undo + Run-Once Outbox</text>
+              <text x="36" y="80" font-size="10" fill="#D7C8B5">Stops paused zombie overwrites &amp; retry double-charges</text>
+
+              <rect x="20" y="110" width="380" height="78" rx="10" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="36" y="134" font-size="10.5" font-weight="700" fill="#B8D4E3">4.2 HONEST MULTI-MODEL CONSENSUS</text>
+              <text x="36" y="154" font-size="12" font-weight="700" fill="#FCF8F0">Sealed-Envelope Commit-Reveal + 2f+1 Median + Stake Diversity</text>
+              <text x="36" y="172" font-size="10" fill="#D7C8B5">Stops answer herding, front-running &amp; single-cloud puppet clones</text>
+
+              <rect x="20" y="202" width="380" height="78" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+              <text x="36" y="226" font-size="10.5" font-weight="700" fill="#A6DFC0">4.3 VERIFIABLE WORK &amp; CAUSAL ORDERING</text>
+              <text x="36" y="246" font-size="12" font-weight="700" fill="#FCF8F0">Worker-Seeded Merkle Transcripts + Vector-Clock Barriers</text>
+              <text x="36" y="264" font-size="10" fill="#D7C8B5">Catches lazy/plagiarized work &amp; split-story gossip</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Verifiable AI Swarms · Trend 4 Executive &amp; Systems Deck</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: SUBTREND 4.1 KLEPPMANN'S LAW & FENCING TOKENS -->
+      <article class="slide" data-title="2. Zombie Overwrites (4.1)" data-sub="Why 30-second lock timeouts never stop paused zombie agents">
+        <div>
+          <div class="kicker">Subtrend 4.1 · Kleppmann's Law Applied to Agent Swarms</div>
+          <h2 class="serif">Expiring Locks Don't Stop Paused Zombies—Numbered Storage Tickets Do</h2>
+          <p class="lead">
+            If Worker 1 pauses for 35 seconds during a slow LLM stream, its 30-second lock expires and Worker 2 writes fresh state. When Worker 1 wakes up, it overwrites Worker 2 unless the database itself rejects lower ticket numbers.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 220" role="img" aria-label="Fencing token timeline showing epoch 1 zombie blocked by storage watermark epoch 2">
+            <line x1="120" y1="55" x2="820" y2="55" stroke="#9B2C2C" stroke-width="2" stroke-dasharray="5 4" />
+            <text x="24" y="59" font-size="11.5" font-weight="700" fill="#9B2C2C">Worker 1 (Epoch 1)</text>
+            <rect x="130" y="38" width="140" height="32" rx="6" fill="#EFE0CE" stroke="#A85728" />
+            <text x="200" y="58" text-anchor="middle" font-size="10.5" fill="#241914">Gets Lease Epoch = 1</text>
+            <rect x="290" y="38" width="270" height="32" rx="6" fill="#F7E4E4" stroke="#9B2C2C" />
+            <text x="425" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">Stalls 35s on LLM / GC (Lease Expires!)</text>
+            <rect x="590" y="38" width="210" height="32" rx="6" fill="#9B2C2C" />
+            <text x="695" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">Write(Epoch=1) &rarr; REJECTED!</text>
+
+            <line x1="120" y1="125" x2="820" y2="125" stroke="#2E6B4E" stroke-width="2" />
+            <text x="24" y="129" font-size="11.5" font-weight="700" fill="#2E6B4E">Worker 2 (Epoch 2)</text>
+            <rect x="330" y="108" width="140" height="32" rx="6" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="400" y="128" text-anchor="middle" font-size="10.5" fill="#2E6B4E">Gets Lease Epoch = 2</text>
+            <rect x="490" y="108" width="190" height="32" rx="6" fill="#2E6B4E" />
+            <text x="585" y="128" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">Write(Epoch=2) &rarr; COMMITTED</text>
+
+            <rect x="130" y="168" width="670" height="36" rx="8" fill="#2A1D17" />
+            <text x="465" y="191" text-anchor="middle" font-size="11" font-weight="700" fill="#E9B88A">FencedResourceStateStore Watermark = 2 (Preserved even across idle tenant RAM eviction!)</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: PARALLEL SAGA DAGS & IDEMPOTENT OUTBOX -->
+      <article class="slide" data-title="3. Sagas &amp; Outboxes" data-sub="Upfront all-wave proof checks, reverse undo &amp; run-once payment outboxes">
+        <div>
+          <div class="kicker">Subtrend 4.1 · Atomic Multi-Agent Workflows</div>
+          <h2 class="serif">Verify Every Wave's Proofs Before Wave 1 Starts—and Never Charge Twice on Retry</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Parallel Speculative &amp; Saga DAGs</span>
+            <h3 style="margin-top:8px;">Compile-Time Commutativity + Reverse Undo</h3>
+            <ul class="clean">
+              <li><strong>No Shared-Wave Conflicts:</strong> Rejects any two parallel nodes in the same wave that have `write-write` or `read-write` resource overlap.</li>
+              <li><strong>Upfront All-Wave Proof Pre-Check:</strong> Pre-verifies single-use human/BFT/patch/KV proofs across Waves 1..N (`consume_once=False`) <em>before</em> Wave 1 executes—so a missing Wave-3 proof never burns Wave-1's human approval!</li>
+              <li><strong>Tripwires Never Swallowed:</strong> Speculative branches abort immediately on SSRF, canary, or prompt-boundary alerts.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Fencing-Ratcheted Idempotent Outbox</span>
+            <h3 style="margin-top:8px;">At-Most-Once External Payments &amp; Webhooks</h3>
+            <ul class="clean">
+              <li><strong>Type-Tagged Payload Digests:</strong> `idempotency_key="tx-1"` distinguishes `amount=1` (int) vs. `amount=True` (bool) vs. `amount=1.0` (float), rejecting parameter-swap retries.</li>
+              <li><strong>Crash Takeover Ratchet:</strong> Abandoned `IN_FLIGHT` leases reclaim cleanly only by ratcheting `fencing_epoch + 1`.</li>
+              <li><strong>Late-Secret Replay Scrub:</strong> Cached `COMMITTED` outputs are re-scanned against newly registered secrets before replay.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: SUBTREND 4.2 BLINDED COMMIT-REVEAL & BFT MEDIAN -->
+      <article class="slide" data-title="4. Blinded Voting (4.2)" data-sub="Eliminating LLM sycophancy, front-running &amp; 3D/4D outlier skew">
+        <div>
+          <div class="kicker">Subtrend 4.2 · Anti-Collusion Multi-Model Consensus</div>
+          <h2 class="serif">Models That Hear Each Other Copy Each Other—Seal Answers Before Reveal</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 245" role="img" aria-label="Three-phase blinded commit, Merkle freeze, and signed reveal into 2f+1 Helly median">
+              <rect x="16" y="16" width="132" height="130" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="82" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E9B88A">PHASE A: COMMIT</text>
+              <text x="82" y="62" text-anchor="middle" font-size="10.5" fill="#FCF8F0">5 Models lock</text>
+              <text x="82" y="78" text-anchor="middle" font-size="10" font-family="monospace" fill="#A6DFC0">SHA256(nonce||ans)</text>
+              <text x="82" y="102" text-anchor="middle" font-size="10" fill="#D7C8B5">Zero answers visible;</text>
+              <text x="82" y="118" text-anchor="middle" font-size="10" fill="#D7C8B5">zero front-running</text>
+
+              <rect x="164" y="16" width="132" height="130" rx="9" fill="#FCF8F0" stroke="#3B5566" stroke-width="2" />
+              <text x="230" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3B5566">PHASE B: FREEZE</text>
+              <text x="230" y="62" text-anchor="middle" font-size="10.5" fill="#241914">RFC 6962 Merkle</text>
+              <text x="230" y="78" text-anchor="middle" font-size="10.5" fill="#241914">Root Sealed</text>
+              <text x="230" y="102" text-anchor="middle" font-size="10" fill="#6B594B">Late stragglers &amp;</text>
+              <text x="230" y="118" text-anchor="middle" font-size="10" fill="#6B594B">double-commits blocked</text>
+
+              <rect x="312" y="16" width="132" height="130" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="378" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E6B4E">PHASE C: REVEAL</text>
+              <text x="378" y="62" text-anchor="middle" font-size="10.5" fill="#241914">HKDF-Signed</text>
+              <text x="378" y="78" text-anchor="middle" font-size="10.5" fill="#241914">Wrapper Checked</text>
+              <text x="378" y="102" text-anchor="middle" font-size="10" fill="#2E6B4E">MITM cannot frame</text>
+              <text x="378" y="118" text-anchor="middle" font-size="10" fill="#2E6B4E">honest replicas!</text>
+
+              <rect x="16" y="164" width="428" height="64" rx="9" fill="#EFE0CE" stroke="#A85728" stroke-width="2" />
+              <text x="230" y="188" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6B3918">2f + 1 MULTI-DIMENSIONAL HELLY L-&infin; CLUSTER &amp; BFT INTEGER MEDIAN</text>
+              <text x="230" y="208" text-anchor="middle" font-size="10.5" fill="#35261E">Exact joint 1D..4D+ tolerance intersection · Auto-revokes poisoned/bait-and-switch models</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Why Pre-Slash Wrapper Signatures Matter</h3>
+            <p style="font-size:13px; color:#3E2F26;">In Phase 15, our Red-Team intercepted an honest model's Phase-C reveal packet and flipped one bit of <code>blinding_nonce</code>, trying to make the coordinator slash the honest model for "bait-and-switch" cheating!</p>
+            <p style="font-size:13px; color:var(--forest); font-weight:700;">Fix: Every reveal signs <code>vsk-reveal-nonce-v1:&lt;nonce&gt;</code> with the model's HKDF subkey, verified <em>before</em> any slashing logic runs.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 5: ANTI-SYBIL MULTI-DOMAIN DIVERSITY -->
+      <article class="slide" data-title="5. Anti-Sybil Diversity" data-sub="Five-axis provenance &amp; live headcount + whale-stake concentration caps">
+        <div>
+          <div class="kicker">Subtrend 4.2 · Defeating Puppet Clones &amp; Whale Capture</div>
+          <h2 class="serif">Five Agents Running `gpt-4o` in `us-east-1` Are One Agent Wearing Five Hats</h2>
+          <p class="lead">
+            Real fault independence requires every voting committee member to prove distinct provenance across five axes—backed by integer micro-stake escrow.
+          </p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white">
+            <span class="tag">5 Immutable Provenance Axes</span>
+            <ul class="clean" style="margin-top:8px;">
+              <li><strong>1. Operator Org ID</strong> (distinct companies/teams)</li>
+              <li><strong>2. Cloud Provider ID</strong> (AWS vs. GCP vs. Azure)</li>
+              <li><strong>3. Region / Zone ID</strong> (geographic failure isolation)</li>
+              <li><strong>4. Model Family ID</strong> (Claude vs. Gemini vs. GPT)</li>
+              <li><strong>5. Pairwise Unique Lineage Root</strong> (no shared delegation parent!)</li>
+            </ul>
+          </div>
+
+          <div class="card-white">
+            <span class="tag tag-pass">Dual Concentration Caps (bps)</span>
+            <ul class="clean" style="margin-top:8px;">
+              <li>Enforces <code>&le; max_domain_concentration_bps</code> across <strong>both headcount AND bonded stake weight</strong>.</li>
+              <li><strong>Phase 22 Red-Team Catch:</strong> Re-checked live at proof consumption so a post-issuance "whale stake top-up" cannot skew committee weight to 85%.</li>
+            </ul>
+          </div>
+
+          <div class="card-white">
+            <span class="tag tag-alert">Anti-Framing Equivocation Slash</span>
+            <ul class="clean" style="margin-top:8px;">
+              <li>Slashing via external evidence requires <strong>two distinct, validly signed conflicting votes</strong> on the same <code>(proposal, nonce)</code>.</li>
+              <li>Replaying a single honest vote can never frame an honest agent; repeat Sybil org strikes quarantine the entire operator cluster.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 6: SUBTREND 4.3 VERIFIABLE WORK & CAUSAL GOSSIP -->
+      <article class="slide" data-title="6. Outsourced Work (4.3)" data-sub="Stopping lazy workers, plagiarized answers &amp; out-of-order gossip">
+        <div>
+          <div class="kicker">Subtrend 4.3 · Verifiable Compute &amp; Causal Message Barriers</div>
+          <h2 class="serif">How to Catch a Lazy Sub-Agent—and Keep Safety Vetoes Ahead of Execution</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Verifiable Sub-Swarm Compute</span>
+            <h3 style="margin-top:8px;">Worker-Seeded RFC 6962 Step Merkle Trees</h3>
+            <ul class="clean">
+              <li><strong>Anti-Plagiarism Seed:</strong> Initial state <code>s_0</code> binds <code>assigned_agent_id.lower()</code> + <code>challenge_nonce</code>, so Worker B cannot copy Worker A's transcript.</li>
+              <li><strong>Signed Fiat-Shamir Spot Openings:</strong> Worker signs <code>spot_openings</code> inside its commitment (preventing MITM framing) while verifier checks RFC 6962 geometry + full sequential <code>s_0 &rarr; s_N</code> transitions (`N &le; 1,024`), slashing any corrupted interior step.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Birman-Schiper-Stephenson Causal Gossip</span>
+            <h3 style="margin-top:8px;">Vector-Clock &amp; Parent-DAG Delivery Barrier</h3>
+            <ul class="clean">
+              <li><strong>Safety Veto Ordering:</strong> If `Planner` sends `ev-1`, `Critic` sends `ev-2 (VETO)`, and `Executor` references `ev-2` in `ev-3`, out-of-order `ev-3` is held back until `ev-2` delivers first.</li>
+              <li><strong>Anti-Wormhole &amp; Post-TTL Slashing:</strong> Enforces `1 &le; |parents| &le; sum(V) - 1` (blocking phantom root bypasses) and pins `(sender, seq) &rarr; hash` past TTL expiry to slash delayed split-story equivocation in `O(1)`.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: CAUSAL DIAMOND DAG ILLUSTRATION -->
+      <article class="slide" data-title="7. Causal Barrier Visual" data-sub="Why wall-clock timestamps fail and parent-DAG + vector clocks hold">
+        <div>
+          <div class="kicker">Subtrend 4.3 · Asynchronous Swarm Messaging</div>
+          <h2 class="serif">Wall-Clock Timestamps Drift and Lie—Cryptographic Parent DAGs Prove Cause &amp; Effect</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 220" role="img" aria-label="Causal vector-clock holdback buffer ordering ev-plan-1, ev-critic-2, and ev-exec-3 while slashing split-view equivocation">
+            <rect x="24" y="68" width="170" height="74" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="109" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#E9B88A">1. ev-plan-1</text>
+            <text x="109" y="114" text-anchor="middle" font-size="10" font-family="monospace" fill="#FCF8F0">V = {P:1, C:0, E:0}</text>
+            <text x="109" y="130" text-anchor="middle" font-size="9.5" fill="#A6DFC0">Delivered #1</text>
+
+            <path d="M 196 90 L 270 52" stroke="#2E6B4E" stroke-width="2.2" />
+            <path d="M 196 120 L 270 162" stroke="#A85728" stroke-width="2.2" stroke-dasharray="4 3" />
+
+            <rect x="274" y="18" width="210" height="72" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="379" y="42" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">2. ev-critic-2 (Arrives Late)</text>
+            <text x="379" y="60" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">V = {P:1, C:1, E:0}</text>
+            <text x="379" y="77" text-anchor="middle" font-size="9.5" fill="#2E6B4E">Unlocks held-back ev-exec-3!</text>
+
+            <path d="M 486 54 L 548 92" stroke="#2E6B4E" stroke-width="2.2" />
+
+            <rect x="274" y="128" width="210" height="74" rx="10" fill="#EFE0CE" stroke="#A85728" stroke-width="2" />
+            <text x="379" y="152" text-anchor="middle" font-size="11" font-weight="700" fill="#6B3918">ev-exec-3 (Arrives Early!)</text>
+            <text x="379" y="170" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">V = {P:1, C:1, E:1}</text>
+            <text x="379" y="187" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A85728">HELD IN BUFFER until C:1 seen</text>
+
+            <rect x="550" y="68" width="286" height="74" rx="10" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="2" />
+            <text x="693" y="93" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2E6B4E">VERIFIED CAUSAL ORDER</text>
+            <text x="693" y="113" text-anchor="middle" font-size="11" font-family="monospace" fill="#241914">[ev-plan-1 &rarr; ev-critic-2 &rarr; ev-exec-3]</text>
+            <text x="693" y="130" text-anchor="middle" font-size="10" fill="#9B2C2C">Conflicting seq=1 hash &rarr; Instant Slash</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 8: SOTA RESEARCH MATRIX -->
+      <article class="slide" data-title="8. SOTA Research" data-sub="Distributed-systems theorems &amp; 2026 multi-agent protocols behind Trend 4">
+        <div>
+          <div class="kicker">State-of-the-Art Foundations</div>
+          <h2 class="serif">Forty Years of Distributed Consensus Adapted for Autonomous Agents</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Sub-Problem</th>
+              <th>Foundational Theorem / Paper</th>
+              <th>2025–2026 Agentic Adaptation</th>
+              <th>Failure Class Closed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Split-Brain &amp; Sagas</strong></td>
+              <td>Kleppmann Fencing Tokens; Garcia-Molina <em>Sagas</em> (1987)</td>
+              <td>IETF <code>draft-das-multi-agent-authority-control-00</code> (Oct 2026); upfront all-wave proof DAGs</td>
+              <td>Paused zombie overwrites, half-done parallel mutations &amp; retry double-spends</td>
+            </tr>
+            <tr>
+              <td><strong>Blinded BFT &amp; Sybil Resistance</strong></td>
+              <td>Lamport <em>Byzantine Generals</em> (1982); Blum Commit-Reveal; Douceur <em>Sybil</em> (2002); Helly's Theorem</td>
+              <td>Multi-cloud / multi-model-family diversity caps + zero-framing signed reveals</td>
+              <td>LLM sycophancy, front-running, correlated model failures &amp; whale stake capture</td>
+            </tr>
+            <tr>
+              <td><strong>Verifiable Work &amp; Causality</strong></td>
+              <td>Fiat-Shamir (1986); Birman-Schiper-Stephenson Vector Clocks (1991)</td>
+              <td>Worker-seeded RFC 6962 step transcripts + persistent post-TTL coordinate slashing</td>
+              <td>Plagiarized sub-agent answers, lazy skipped steps &amp; out-of-order safety-veto bypasses</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 9: STARTUP LANDSCAPE -->
+      <article class="slide" data-title="9. Startup Landscape" data-sub="Durable execution engines, multi-model routers &amp; verifiable compute networks">
+        <div>
+          <div class="kicker">Market &amp; Startup Map (2025–2026)</div>
+          <h2 class="serif">Who Builds Durable Workflows, Model Routers &amp; Verifiable Compute</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Segment</th>
+              <th>Notable Startups &amp; Incumbents</th>
+              <th>What They Solve Well</th>
+              <th>Architectural Gap Remaining</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Durable Execution &amp; Sagas</strong></td>
+              <td><strong>Temporal.io</strong>, <strong>Restate.dev</strong>, <strong>DBOS</strong>, <strong>Inngest</strong>, <strong>Trigger.dev</strong></td>
+              <td>Crash-resilient workflow replay, timers, and microservice sagas</td>
+              <td>Do not natively pre-verify multi-wave single-use BFT/human/KV-cache proofs upfront or re-scrub 41-engine secrets on replay</td>
+            </tr>
+            <tr>
+              <td><strong>Agent Graph &amp; Messaging</strong></td>
+              <td><strong>LangGraph</strong>, <strong>CrewAI</strong>, <strong>AutoGen / AG2</strong>, <strong>Confluent / NATS</strong></td>
+              <td>Fast Python multi-agent orchestration &amp; single-partition pub/sub</td>
+              <td>Shared mutable dicts lack compile-time `R/W` commutativity checks, fencing watermarks, or BSS vector-clock equivocation slashing</td>
+            </tr>
+            <tr>
+              <td><strong>Model Routers &amp; zkVM Compute</strong></td>
+              <td><strong>Martian</strong>, <strong>Not Diamond</strong>, <strong>RISC Zero</strong>, <strong>Succinct (SP1)</strong>, <strong>Gensyn</strong>, <strong>Ritual</strong></td>
+              <td>Cost/quality model routing; general-purpose `zkVM` proofs &amp; crypto staking</td>
+              <td> Routers pick 1 model without blinded BFT medians; full `zkVM`s carry 1,000&times; prover cost vs. sub-ms RFC 6962 deterministic kernel transcripts</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 10: MEASURED RESULTS -->
+      <article class="slide" data-title="10. Measured Results" data-sub="Verified Trend 4 metrics from verifiable-swarm-kit v14.0.0">
+        <div>
+          <div class="kicker">Production Reference Architecture · v14.0.0</div>
+          <h2 class="serif">Seven Distributed Coordination Engines Proven Under Multi-Thread Contention</h2>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-white">
+            <div class="kpi pass">64-Bit</div>
+            <div class="kpi-label">Monotonic fencing epochs blocking 40-thread zombie overwrites</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi accent">1D..4D+</div>
+            <div class="kpi-label">Exact Helly $L_\infty$ BFT medians with zero false honest-replica strikes</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi pass">5 Axes</div>
+            <div class="kpi-label">Bonded stake diversity (`75,000` micro-stake verified in v13 gate)</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi">32 / 32</div>
+            <div class="kpi-label">Deterministic compute transcript steps verified + lazy worker slashed</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Trend 4 Modules (`src/runtime/`, `src/security/`, `src/resilience/`)</h3>
+            <ul class="clean">
+              <li><code>distributed_lease_guard.py</code> — <code>FencingTokenLeaseCoordinator</code> &amp; <code>FencedResourceStateStore</code>.</li>
+              <li><code>verifiable_dag_engine.py</code> &amp; <code>idempotent_effect_outbox.py</code>.</li>
+              <li><code>commit_reveal_ceremony.py</code>, <code>semantic_quorum_verifier.py</code> &amp; <code>anti_sybil_diversity_guard.py</code>.</li>
+              <li><code>verifiable_compute_receipt.py</code> &amp; <code>causal_ordering_guard.py</code>.</li>
+            </ul>
+          </div>
+          <div class="card-dark">
+            <h3>Verified Gate Milestones</h3>
+            <ul class="clean">
+              <li><strong>North Star v4:</strong> <code>fencing_epoch=2, bft_median=1012</code>.</li>
+              <li><strong>North Star v6:</strong> <code>commit_merkle_root=697b21c6..., revoked=['rep-4','rep-5'], bft_median=1022</code>.</li>
+              <li><strong>North Star v9:</strong> <code>outbox_epoch=5 (attempt=2 crash recovery)</code>.</li>
+              <li><strong>North Star v10 &amp; v11:</strong> <code>causal_order=['ev-plan-1','ev-critic-2','ev-exec-3']</code>; <code>slashed_worker=v11-worker-lazy</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: HONESTY BOUNDARY & OPEN WALLS -->
+      <article class="slide" data-title="11. Honesty &amp; Open Walls" data-sub="What our protocols prove today vs. open distributed research">
+        <div>
+          <div class="kicker">Engineering Honesty Boundary</div>
+          <h2 class="serif">What Is Solved Deterministically vs. Open Frontier Problems</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Mechanically Proven Today (v14.0.0)</span>
+            <h3 style="margin-top:8px;">Exact Protocol, Concurrency &amp; Anti-Framing Safety</h3>
+            <ul class="clean">
+              <li><strong>Lock-ordered fencing watermarks</strong> surviving thread pauses, token revocation, and idle tenant eviction.</li>
+              <li><strong>Zero-framing slashing</strong> across commit-reveal, verifiable compute, and anti-Sybil equivocation (MITM attackers cannot get honest agents banned).</li>
+              <li><strong>Exact multi-dimensional numeric &amp; categorical BFT medians</strong> plus upfront non-burning multi-wave DAG execution.</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Open Frontier Challenges (Not Claimed Solved)</span>
+            <h3 style="margin-top:8px;">Where Further Research Remains</h3>
+            <ul class="clean">
+              <li><strong>Non-Associative GPU Float Transcripts:</strong> `BF16` GPU matmuls drift by `~1e-3` across batch sizes; verifying non-deterministic GPU ML steps requires distance-bounded commitments (*Verde*) rather than exact `SHA-256` equality.</li>
+              <li><strong>Real-World Shell-Company KYB:</strong> Cryptographic diversity pins `operator_org_id`, but catching two legal shell companies owned by one human requires upstream KYB onboarding.</li>
+              <li><strong>10,000-Agent Vector-Clock Compression:</strong> `O(|Agents|)` vector clocks suit 32-agent mission cells; 10,000 ephemeral agents need hierarchical Merkle-DAG frontier heads.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: DISPROOF & VERIFY -->
+      <article class="slide" data-title="12. Disproof &amp; Verify" data-sub="One-command falsifiability contract for Trend 4">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Run the Fencing, Commit-Reveal, Anti-Sybil &amp; Causal Gates Live.<br />
+              <span class="accent">Five Reproducible Commands.</span>
+            </h2>
+            <div class="card-dark" style="margin-top:16px;">
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v3_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v4_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v6_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v10_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v13_demo.py --self-test</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Three Explicit Disproof Conditions</h3>
+            <ul class="clean">
+              <li><strong>1. Zombie Write &amp; Type-Confusion Outbox Test:</strong> If `epoch=1` mutates storage after `epoch=2`, or `amount=True` replays an `amount=1` outbox record, Trend 4.1 is broken.</li>
+              <li><strong>2. Anti-Framing &amp; Whale Capture Test:</strong> If an unsigned MITM reveal or single honest vote slashes an honest agent, or a post-issuance whale top-up bypasses concentration caps, Trend 4.2 is broken.</li>
+              <li><strong>3. Causal &amp; Interior-Step Test:</strong> If `ev-exec-3` delivers before its parent `ev-critic-2`, or corrupting interior step 16/32 evades compute slashing, Trend 4.3 is broken.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Trend 4 · Multi-Agent Teamwork Without Double-Charges, Copycat Votes, or Fake Clones</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>
