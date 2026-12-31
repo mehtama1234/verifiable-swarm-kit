@@ -28,7 +28,7 @@
     .btn-primary:hover:not(:disabled) { background: #8F471E; }
     .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
     .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
-    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 6.25%; }
     .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
     .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
     .pill:hover { background: var(--latte); color: var(--ink); }
@@ -47,10 +47,10 @@
     .slide.active { display: flex; }
     @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
     .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
-    h1 { margin: 0; font-size: 36px; line-height: 1.12; color: var(--ink); }
-    h2 { margin: 0; font-size: 28px; line-height: 1.18; color: var(--ink); }
+    h1 { margin: 0; font-size: 35px; line-height: 1.12; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
     h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
-    .lead { margin: 8px 0 0; font-size: 15px; color: var(--muted); max-width: 860px; }
+    .lead { margin: 8px 0 0; font-size: 15px; color: var(--muted); max-width: 880px; }
     .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -64,13 +64,13 @@
     .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
     .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
     .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
-    .kpi { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi { font-size: 25px; font-weight: 800; line-height: 1.1; color: var(--ink); }
     .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
     ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
     ul.clean li { margin-bottom: 6px; }
-    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.5px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
-    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
-    table.editorial td { padding: 9px 12px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.1px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
     table.editorial tr:last-child td { border-bottom: none; }
     .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
     .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
@@ -88,7 +88,7 @@
       <div class="controls">
         <button id="overviewBtn" class="btn">Grid View (G)</button>
         <button id="prevBtn" class="btn">&larr; Prev</button>
-        <span id="counter" class="counter mono">1 / 12</span>
+        <span id="counter" class="counter mono">1 / 16</span>
         <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
       </div>
     </header>
@@ -99,22 +99,23 @@
 
     <main id="stage" class="stage">
 
-      <!-- SLIDE 1: COVER -->
-      <article class="slide active" data-title="1. Cover" data-sub="Distributed consensus &amp; fencing for parallel AI swarms">
+      <!-- SLIDE 1: COVER & THESIS (SVG #1) -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Distributed consensus, storage fencing &amp; causal verification for parallel AI swarms">
         <div class="grid-hero">
           <div>
-            <span class="tag">Trend 4 · Subtrends 4.1, 4.2 &amp; 4.3 · Distributed Swarms</span>
+            <span class="tag">Trend 4 Synthesis · Subtrends 4.1, 4.2 &amp; 4.3</span>
             <h1 class="serif" style="margin-top:12px;">
               Parallel Agents Multiply Speed.<br />
               <span class="accent">Without Fencing &amp; Blinded Votes, They Multiply Chaos.</span>
             </h1>
             <p class="lead">
-              Stalled agents wake up late and overwrite fresh data, retry timeouts double-charge customers, shared chat rooms produce copycat groupthink, and puppet clones rig votes. Turning a loose agent crowd into a trustworthy distributed system requires numbered write tickets, sealed-envelope voting, and causal message barriers.
+              Stalled agents wake up late and overwrite fresh records, retry timeouts double-charge customers, shared chat rooms trigger copycat groupthink, puppet clones rig quorums, and out-of-order queues let hazardous actions race ahead of safety vetoes. Turning an agent crowd into a reliable distributed system requires monotonic write tickets, sealed-envelope voting, five-axis diversity, and causal message barriers.
             </p>
             <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
-              <span class="tag tag-pass">64-Bit Fencing Epochs</span>
-              <span class="tag tag-pass">Blinded Commit-Reveal</span>
-              <span class="tag tag-pass">5-Axis Anti-Sybil Diversity</span>
+              <span class="tag tag-pass">64-Bit Storage Write Tickets</span>
+              <span class="tag tag-pass">Blinded 2f+1 Medians</span>
+              <span class="tag tag-pass">5-Axis Bonded Diversity</span>
+              <span class="tag tag-pass">Causal Veto Barriers</span>
             </div>
           </div>
 
@@ -122,105 +123,160 @@
             <svg viewBox="0 0 420 300" role="img" aria-label="Three distributed coordination protocols for multi-agent swarms">
               <rect x="20" y="18" width="380" height="78" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
               <text x="36" y="42" font-size="10.5" font-weight="700" fill="#E9B88A">4.1 STATE &amp; SIDE-EFFECT COORDINATION</text>
-              <text x="36" y="62" font-size="12" font-weight="700" fill="#FCF8F0">Monotonic Fencing Tickets + Saga Undo + Run-Once Outbox</text>
-              <text x="36" y="80" font-size="10" fill="#D7C8B5">Stops paused zombie overwrites &amp; retry double-charges</text>
+              <text x="36" y="62" font-size="12" font-weight="700" fill="#FCF8F0">Monotonic Write Tickets + Saga Undo + Run-Once Outbox</text>
+              <text x="36" y="80" font-size="10" fill="#D7C8B5">Stops paused zombie overwrites, burned approvals &amp; double-charges</text>
 
               <rect x="20" y="110" width="380" height="78" rx="10" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
               <text x="36" y="134" font-size="10.5" font-weight="700" fill="#B8D4E3">4.2 HONEST MULTI-MODEL CONSENSUS</text>
-              <text x="36" y="154" font-size="12" font-weight="700" fill="#FCF8F0">Sealed-Envelope Commit-Reveal + 2f+1 Median + Stake Diversity</text>
-              <text x="36" y="172" font-size="10" fill="#D7C8B5">Stops answer herding, front-running &amp; single-cloud puppet clones</text>
+              <text x="36" y="154" font-size="12" font-weight="700" fill="#FCF8F0">Sealed Commit-Reveal + 2f+1 Helly Median + 5-Axis Diversity</text>
+              <text x="36" y="172" font-size="10" fill="#D7C8B5">Stops answer herding, front-running, puppet clones &amp; framing</text>
 
               <rect x="20" y="202" width="380" height="78" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
               <text x="36" y="226" font-size="10.5" font-weight="700" fill="#A6DFC0">4.3 VERIFIABLE WORK &amp; CAUSAL ORDERING</text>
               <text x="36" y="246" font-size="12" font-weight="700" fill="#FCF8F0">Worker-Seeded Merkle Transcripts + Vector-Clock Barriers</text>
-              <text x="36" y="264" font-size="10" fill="#D7C8B5">Catches lazy/plagiarized work &amp; split-story gossip</text>
+              <text x="36" y="264" font-size="10" fill="#D7C8B5">Catches lazy/plagiarized work, veto bypasses &amp; split stories</text>
             </svg>
           </div>
         </div>
         <div class="footer-bar">
-          <span>Verifiable AI Swarms · Trend 4 Executive &amp; Systems Deck</span>
+          <span>Verifiable AI Swarms · Trend 4 Executive &amp; Systems Keynote</span>
           <span>Keys: &larr; / &rarr; to navigate · G for Grid View</span>
         </div>
       </article>
 
-      <!-- SLIDE 2: SUBTREND 4.1 KLEPPMANN'S LAW & FENCING TOKENS -->
-      <article class="slide" data-title="2. Zombie Overwrites (4.1)" data-sub="Why 30-second lock timeouts never stop paused zombie agents">
+      <!-- SLIDE 2: THE 2025-2026 MULTI-AGENT COORDINATION CRISIS -->
+      <article class="slide" data-title="2. Failure Landscape" data-sub="Six concrete multi-agent production disasters across state, voting, and async queues">
         <div>
-          <div class="kicker">Subtrend 4.1 · Kleppmann's Law Applied to Agent Swarms</div>
-          <h2 class="serif">Expiring Locks Don't Stop Paused Zombies—Numbered Storage Tickets Do</h2>
+          <div class="kicker">2025–2026 Production Failure Landscape</div>
+          <h2 class="serif">Six Distributed Failures That Break Multi-Agent Swarms in Production</h2>
           <p class="lead">
-            If Worker 1 pauses for 35 seconds during a slow LLM stream, its 30-second lock expires and Worker 2 writes fresh state. When Worker 1 wakes up, it overwrites Worker 2 unless the database itself rejects lower ticket numbers.
+            By late 2026, autonomous agents drove 79 percent of multi-provider API tokens—exposing classic distributed-systems bugs that single-agent chat demos never encountered.
           </p>
         </div>
 
-        <div class="draft-grid">
-          <svg viewBox="0 0 860 220" role="img" aria-label="Fencing token timeline showing epoch 1 zombie blocked by storage watermark epoch 2">
-            <line x1="120" y1="55" x2="820" y2="55" stroke="#9B2C2C" stroke-width="2" stroke-dasharray="5 4" />
-            <text x="24" y="59" font-size="11.5" font-weight="700" fill="#9B2C2C">Worker 1 (Epoch 1)</text>
-            <rect x="130" y="38" width="140" height="32" rx="6" fill="#EFE0CE" stroke="#A85728" />
-            <text x="200" y="58" text-anchor="middle" font-size="10.5" fill="#241914">Gets Lease Epoch = 1</text>
-            <rect x="290" y="38" width="270" height="32" rx="6" fill="#F7E4E4" stroke="#9B2C2C" />
-            <text x="425" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">Stalls 35s on LLM / GC (Lease Expires!)</text>
-            <rect x="590" y="38" width="210" height="32" rx="6" fill="#9B2C2C" />
-            <text x="695" y="58" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">Write(Epoch=1) &rarr; REJECTED!</text>
-
-            <line x1="120" y1="125" x2="820" y2="125" stroke="#2E6B4E" stroke-width="2" />
-            <text x="24" y="129" font-size="11.5" font-weight="700" fill="#2E6B4E">Worker 2 (Epoch 2)</text>
-            <rect x="330" y="108" width="140" height="32" rx="6" fill="#E3EFE8" stroke="#2E6B4E" />
-            <text x="400" y="128" text-anchor="middle" font-size="10.5" fill="#2E6B4E">Gets Lease Epoch = 2</text>
-            <rect x="490" y="108" width="190" height="32" rx="6" fill="#2E6B4E" />
-            <text x="585" y="128" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">Write(Epoch=2) &rarr; COMMITTED</text>
-
-            <rect x="130" y="168" width="670" height="36" rx="8" fill="#2A1D17" />
-            <text x="465" y="191" text-anchor="middle" font-size="11" font-weight="700" fill="#E9B88A">FencedResourceStateStore Watermark = 2 (Preserved even across idle tenant RAM eviction!)</text>
-          </svg>
-        </div>
-      </article>
-
-      <!-- SLIDE 3: PARALLEL SAGA DAGS & IDEMPOTENT OUTBOX -->
-      <article class="slide" data-title="3. Sagas &amp; Outboxes" data-sub="Upfront all-wave proof checks, reverse undo &amp; run-once payment outboxes">
-        <div>
-          <div class="kicker">Subtrend 4.1 · Atomic Multi-Agent Workflows</div>
-          <h2 class="serif">Verify Every Wave's Proofs Before Wave 1 Starts—and Never Charge Twice on Retry</h2>
-        </div>
-
-        <div class="grid-2">
+        <div class="grid-3">
           <div class="card-white" style="border-top:4px solid var(--caramel);">
-            <span class="tag">Parallel Speculative &amp; Saga DAGs</span>
-            <h3 style="margin-top:8px;">Compile-Time Commutativity + Reverse Undo</h3>
+            <span class="tag">Subtrend 4.1 · Parallel State</span>
+            <h3 style="margin-top:8px;">Zombies &amp; Double-Charges</h3>
             <ul class="clean">
-              <li><strong>No Shared-Wave Conflicts:</strong> Rejects any two parallel nodes in the same wave that have `write-write` or `read-write` resource overlap.</li>
-              <li><strong>Upfront All-Wave Proof Pre-Check:</strong> Pre-verifies single-use human/BFT/patch/KV proofs across Waves 1..N (`consume_once=False`) <em>before</em> Wave 1 executes—so a missing Wave-3 proof never burns Wave-1's human approval!</li>
-              <li><strong>Tripwires Never Swallowed:</strong> Speculative branches abort immediately on SSRF, canary, or prompt-boundary alerts.</li>
+              <li><strong>Paused Zombie Overwrites:</strong> Worker 1 stalls 35s on a slow LLM stream, outlives its 30s lock, and overwrites Worker 2's committed Shipped status back to Draft.</li>
+              <li><strong>Burned Approvals &amp; Retries:</strong> Wave 3 fails on a missing proof after Wave 1 already charged $4,800 and burned a single-use human approval; timeout retries double-bill cards.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Subtrend 4.2 · Model Voting</span>
+            <h3 style="margin-top:8px;">Copycats, Clones &amp; Framing</h3>
+            <ul class="clean">
+              <li><strong>Sycophancy &amp; Front-Running:</strong> In shared group chats, later models copy the first confident speaker or skew tolerances at the outer boundary.</li>
+              <li><strong>Puppets &amp; MITM Framing:</strong> Five personas on one cloud/model fail identically, while tampered unsigned reveal packets trick coordinators into banning honest voters.</li>
             </ul>
           </div>
 
           <div class="card-white" style="border-top:4px solid var(--forest);">
-            <span class="tag tag-pass">Fencing-Ratcheted Idempotent Outbox</span>
-            <h3 style="margin-top:8px;">At-Most-Once External Payments &amp; Webhooks</h3>
+            <span class="tag tag-pass">Subtrend 4.3 · Async Work</span>
+            <h3 style="margin-top:8px;">Lazy Steps &amp; Veto Inversion</h3>
             <ul class="clean">
-              <li><strong>Type-Tagged Payload Digests:</strong> `idempotency_key="tx-1"` distinguishes `amount=1` (int) vs. `amount=True` (bool) vs. `amount=1.0` (float), rejecting parameter-swap retries.</li>
-              <li><strong>Crash Takeover Ratchet:</strong> Abandoned `IN_FLIGHT` leases reclaim cleanly only by ratcheting `fencing_epoch + 1`.</li>
-              <li><strong>Late-Secret Replay Scrub:</strong> Cached `COMMITTED` outputs are re-scanned against newly registered secrets before replay.</li>
+              <li><strong>Skipped &amp; Plagiarized Compute:</strong> Remote sub-agents skip interior audit partitions or copy an honest worker's completed hash chain.</li>
+              <li><strong>Out-of-Order Veto Bypass:</strong> Cross-topic jitter delivers an Executor's drop-table action 40 ms before the Safety Critic's HALT veto arrives.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Unifying Principle:</strong> Never trust wall-clock timeouts, unblinded chat rooms, free identities, or arrival timestamps when money, records, or safety vetoes are at stake.
+        </div>
+      </article>
+
+      <!-- SLIDE 3: SUBTREND 4.1 KLEPPMANN'S LAW & FENCING TOKENS (SVG #2) -->
+      <article class="slide" data-title="3. Storage Fencing (4.1)" data-sub="Why 30-second lock timeouts fail and monotonic 64-bit storage write tickets hold">
+        <div>
+          <div class="kicker">Subtrend 4.1 · Kleppmann's Law Applied to Agent Swarms</div>
+          <h2 class="serif">Expiring Locks Never Stop Paused Zombies—Monotonic Storage Tickets Do</h2>
+          <p class="lead">
+            A worker can pause right after checking its local clock. Mutual exclusion holds only when the target storage mutex checks every incoming write's 64-bit ticket number against its highest committed watermark.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 210" role="img" aria-label="Fencing ticket timeline showing Ticket 1 zombie blocked by storage watermark Ticket 2">
+            <line x1="125" y1="50" x2="825" y2="50" stroke="#9B2C2C" stroke-width="2" stroke-dasharray="5 4" />
+            <text x="20" y="54" font-size="11.5" font-weight="700" fill="#9B2C2C">Worker 1 (Ticket 1)</text>
+            <rect x="135" y="33" width="145" height="32" rx="6" fill="#EFE0CE" stroke="#A85728" />
+            <text x="207" y="53" text-anchor="middle" font-size="10.5" fill="#241914">Gets Write Ticket = 1</text>
+            <rect x="295" y="33" width="270" height="32" rx="6" fill="#F7E4E4" stroke="#9B2C2C" />
+            <text x="430" y="53" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9B2C2C">Stalls 35s on LLM / GC (Lease Expires!)</text>
+            <rect x="585" y="33" width="225" height="32" rx="6" fill="#9B2C2C" />
+            <text x="697" y="53" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">Write(Ticket=1) &rarr; REJECTED!</text>
+
+            <line x1="125" y1="115" x2="825" y2="115" stroke="#2E6B4E" stroke-width="2" />
+            <text x="20" y="119" font-size="11.5" font-weight="700" fill="#2E6B4E">Worker 2 (Ticket 2)</text>
+            <rect x="330" y="98" width="145" height="32" rx="6" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="402" y="118" text-anchor="middle" font-size="10.5" fill="#2E6B4E">Gets Write Ticket = 2</text>
+            <rect x="490" y="98" width="195" height="32" rx="6" fill="#2E6B4E" />
+            <text x="587" y="118" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">Write(Ticket=2) &rarr; COMMITTED</text>
+
+            <rect x="135" y="156" width="675" height="40" rx="8" fill="#2A1D17" />
+            <text x="472" y="181" text-anchor="middle" font-size="11" font-weight="700" fill="#E9B88A">Lock-Ordered Storage Watermark = 2 (Evicted-Tenant Highest-Ticket Floor Never Resets to Zero!)</text>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white">
+            <h3>Lock-Ordered Critical Section</h3>
+            <p style="margin:0; font-size:12.8px; color:#3E2F26;">Holds a single storage lock across live coordinator lease validation, out-of-band token revocation check, state commit, and audit log append so version and audit numbers never invert.</p>
+          </div>
+          <div class="card-white">
+            <h3>Exact Sibling Sub-Agent Isolation</h3>
+            <p style="margin:0; font-size:12.8px; color:#3E2F26;">Binds leases to <code>(holder_subject, holder_token_id, lease_id)</code> so two delegated child sub-agents sharing one human parent subject cannot prematurely release each other's active lock.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: SUBTREND 4.1 SAGAS & IDEMPOTENT OUTBOX -->
+      <article class="slide" data-title="4. Sagas &amp; Outboxes" data-sub="Upfront all-wave proof sweeps, speculative tripwire escalation &amp; typed run-once outboxes">
+        <div>
+          <div class="kicker">Subtrend 4.1 · Atomic Parallel Workflows &amp; External Payments</div>
+          <h2 class="serif">Verify Every Wave's Proofs Before Wave 1 Runs—and Type-Tag Every Payment Key</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Conflict-Free Speculative &amp; Saga DAGs</span>
+            <h3 style="margin-top:8px;">Bernstein Wave Commutativity + Reverse Undo</h3>
+            <ul class="clean">
+              <li><strong>Compile-Time Conflict Gate:</strong> Rejects parallel nodes in the same wave with any <code>write-write</code> or <code>read-write</code> resource overlap.</li>
+              <li><strong>Upfront Non-Burning Proof Sweep:</strong> Pre-verifies all single-use human, consensus, enclave, and patch proofs across <em>every wave</em> before Wave 1 starts—so a missing Wave-3 proof never burns Wave 1's executive approval!</li>
+              <li><strong>14-Class Speculative Tripwire Abort:</strong> Canary honey-tokens, SSRF blocks, and prompt escapes inside speculative branches abort and compensate the whole DAG immediately.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Ticket-Ratcheted Run-Once Outbox</span>
+            <h3 style="margin-top:8px;">At-Most-Once External Charges &amp; Webhooks</h3>
+            <ul class="clean">
+              <li><strong>Disjoint Runtime Type Tags:</strong> Permanently binds each idempotency key to a type-tagged payload hash—distinguishing <code>amount=1</code> (int) vs. <code>amount=True</code> (bool) vs. <code>amount=1.0</code> (float) and normalizing <code>-0.0 &rarr; 0.0</code>.</li>
+              <li><strong>Crash Recovery Ticket Ratchet:</strong> Expired in-flight reservations reclaim cleanly only when the recovery worker presents a strictly higher fencing ticket.</li>
+              <li><strong>Late-Secret Replay Scrubber:</strong> Cached committed outputs are re-scanned against newly rotated runtime secrets before every replay.</li>
             </ul>
           </div>
         </div>
       </article>
 
-      <!-- SLIDE 4: SUBTREND 4.2 BLINDED COMMIT-REVEAL & BFT MEDIAN -->
-      <article class="slide" data-title="4. Blinded Voting (4.2)" data-sub="Eliminating LLM sycophancy, front-running &amp; 3D/4D outlier skew">
+      <!-- SLIDE 5: SUBTREND 4.2 SEALED COMMIT-REVEAL & BFT MEDIAN (SVG #3) -->
+      <article class="slide" data-title="5. Blinded Voting (4.2)" data-sub="Two-phase Merkle commit-reveal, pre-slash wrapper checks &amp; Helly 2f+1 integer medians">
         <div>
           <div class="kicker">Subtrend 4.2 · Anti-Collusion Multi-Model Consensus</div>
-          <h2 class="serif">Models That Hear Each Other Copy Each Other—Seal Answers Before Reveal</h2>
+          <h2 class="serif">Seal Commitments Before Any Answer Appears—and Sign Reveal Wrappers Pre-Slash</h2>
         </div>
 
         <div class="grid-hero">
           <div class="draft-grid">
-            <svg viewBox="0 0 460 245" role="img" aria-label="Three-phase blinded commit, Merkle freeze, and signed reveal into 2f+1 Helly median">
+            <svg viewBox="0 0 460 245" role="img" aria-label="Three-phase blinded commit, RFC 6962 Merkle freeze, and signed reveal wrapper feeding 2f+1 Helly median">
               <rect x="16" y="16" width="132" height="130" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
               <text x="82" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#E9B88A">PHASE A: COMMIT</text>
               <text x="82" y="62" text-anchor="middle" font-size="10.5" fill="#FCF8F0">5 Models lock</text>
-              <text x="82" y="78" text-anchor="middle" font-size="10" font-family="monospace" fill="#A6DFC0">SHA256(nonce||ans)</text>
+              <text x="82" y="78" text-anchor="middle" font-size="10" font-family="monospace" fill="#A6DFC0">SHA256(secret||ans)</text>
               <text x="82" y="102" text-anchor="middle" font-size="10" fill="#D7C8B5">Zero answers visible;</text>
               <text x="82" y="118" text-anchor="middle" font-size="10" fill="#D7C8B5">zero front-running</text>
 
@@ -233,316 +289,555 @@
 
               <rect x="312" y="16" width="132" height="130" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
               <text x="378" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E6B4E">PHASE C: REVEAL</text>
-              <text x="378" y="62" text-anchor="middle" font-size="10.5" fill="#241914">HKDF-Signed</text>
-              <text x="378" y="78" text-anchor="middle" font-size="10.5" fill="#241914">Wrapper Checked</text>
+              <text x="378" y="62" text-anchor="middle" font-size="10.5" fill="#241914">Per-Voter Derived</text>
+              <text x="378" y="78" text-anchor="middle" font-size="10.5" fill="#241914">Signature Checked</text>
               <text x="378" y="102" text-anchor="middle" font-size="10" fill="#2E6B4E">MITM cannot frame</text>
-              <text x="378" y="118" text-anchor="middle" font-size="10" fill="#2E6B4E">honest replicas!</text>
+              <text x="378" y="118" text-anchor="middle" font-size="10" fill="#2E6B4E">honest models!</text>
 
               <rect x="16" y="164" width="428" height="64" rx="9" fill="#EFE0CE" stroke="#A85728" stroke-width="2" />
-              <text x="230" y="188" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6B3918">2f + 1 MULTI-DIMENSIONAL HELLY L-&infin; CLUSTER &amp; BFT INTEGER MEDIAN</text>
-              <text x="230" y="208" text-anchor="middle" font-size="10.5" fill="#35261E">Exact joint 1D..4D+ tolerance intersection · Auto-revokes poisoned/bait-and-switch models</text>
+              <text x="230" y="188" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6B3918">2f + 1 MULTI-DIMENSIONAL HELLY L-&infin; CLUSTER &amp; INTEGER MEDIAN</text>
+              <text x="230" y="208" text-anchor="middle" font-size="10.5" fill="#35261E">Exact 1D..8D interval-bitmask intersection · Auto-isolates poisoned/outlier votes</text>
             </svg>
           </div>
 
           <div class="card-white">
-            <h3>Why Pre-Slash Wrapper Signatures Matter</h3>
-            <p style="font-size:13px; color:#3E2F26;">In Phase 15, our Red-Team intercepted an honest model's Phase-C reveal packet and flipped one bit of <code>blinding_nonce</code>, trying to make the coordinator slash the honest model for "bait-and-switch" cheating!</p>
-            <p style="font-size:13px; color:var(--forest); font-weight:700;">Fix: Every reveal signs <code>vsk-reveal-nonce-v1:&lt;nonce&gt;</code> with the model's HKDF subkey, verified <em>before</em> any slashing logic runs.</p>
+            <h3>Three Subtle Traps Closed in Voting</h3>
+            <ul class="clean">
+              <li><strong>Zero-Framing Reveal Wrapper:</strong> Every voter signs both its canonical proposal hash <em>and</em> its blinding secret with its per-voter derived signing key, verified <em>before</em> any bait-and-switch slash runs.</li>
+              <li><strong>Exact Helly Bitmask Intersection:</strong> Replaces greedy 3D/4D seed clustering so corner honest voters are never missed or falsely struck.</li>
+              <li><strong>Failed-Round Nonce Burn:</strong> Aborted reveals burn the active challenge nonce so retries cannot front-run exposed answers.</li>
+            </ul>
           </div>
         </div>
       </article>
 
-      <!-- SLIDE 5: ANTI-SYBIL MULTI-DOMAIN DIVERSITY -->
-      <article class="slide" data-title="5. Anti-Sybil Diversity" data-sub="Five-axis provenance &amp; live headcount + whale-stake concentration caps">
+      <!-- SLIDE 6: SUBTREND 4.2 FIVE-AXIS ANTI-SYBIL DIVERSITY (SVG #4) -->
+      <article class="slide" data-title="6. Anti-Sybil Diversity" data-sub="Defeating single-cloud puppet clones and late whale stake top-ups across five axes">
         <div>
-          <div class="kicker">Subtrend 4.2 · Defeating Puppet Clones &amp; Whale Capture</div>
-          <h2 class="serif">Five Agents Running `gpt-4o` in `us-east-1` Are One Agent Wearing Five Hats</h2>
+          <div class="kicker">Subtrend 4.2 · Defeating Puppet Clones &amp; Whale Stake Capture</div>
+          <h2 class="serif">Five Personas on One Cloud &amp; One Model Family Are One Voter Wearing Five Hats</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 155" role="img" aria-label="Five required provenance diversity axes plus live headcount and micro-stake concentration caps">
+            <rect x="14" y="18" width="154" height="118" rx="8" fill="#FFFDF8" stroke="#A85728" stroke-width="1.8" />
+            <text x="91" y="42" text-anchor="middle" font-size="10.2" font-weight="700" fill="#6B3918">1. OPERATOR ORG</text>
+            <text x="91" y="66" text-anchor="middle" font-size="10" fill="#35261E">Distinct legal/team</text>
+            <text x="91" y="82" text-anchor="middle" font-size="10" fill="#35261E">principals + org</text>
+            <text x="91" y="98" text-anchor="middle" font-size="10" fill="#9B2C2C">collusion quarantine</text>
+
+            <rect x="180" y="18" width="154" height="118" rx="8" fill="#FFFDF8" stroke="#3B5566" stroke-width="1.8" />
+            <text x="257" y="42" text-anchor="middle" font-size="10.2" font-weight="700" fill="#3B5566">2. CLOUD PROVIDER</text>
+            <text x="257" y="66" text-anchor="middle" font-size="10" fill="#35261E">AWS vs. GCP vs.</text>
+            <text x="257" y="82" text-anchor="middle" font-size="10" fill="#35261E">Azure control-plane</text>
+            <text x="257" y="98" text-anchor="middle" font-size="10" fill="#3B5566">fault independence</text>
+
+            <rect x="346" y="18" width="154" height="118" rx="8" fill="#FFFDF8" stroke="#3B5566" stroke-width="1.8" />
+            <text x="423" y="42" text-anchor="middle" font-size="10.2" font-weight="700" fill="#3B5566">3. REGION / ZONE</text>
+            <text x="423" y="66" text-anchor="middle" font-size="10" fill="#35261E">Geographic power &amp;</text>
+            <text x="423" y="82" text-anchor="middle" font-size="10" fill="#35261E">fiber cut blast-radius</text>
+            <text x="423" y="98" text-anchor="middle" font-size="10" fill="#3B5566">separation</text>
+
+            <rect x="512" y="18" width="154" height="118" rx="8" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="1.8" />
+            <text x="589" y="42" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">4. MODEL FAMILY</text>
+            <text x="589" y="66" text-anchor="middle" font-size="10" fill="#35261E">Claude vs. Gemini</text>
+            <text x="589" y="82" text-anchor="middle" font-size="10" fill="#35261E">vs. GPT uncorrelated</text>
+            <text x="589" y="98" text-anchor="middle" font-size="10" fill="#2E6B4E">weight training</text>
+
+            <rect x="678" y="18" width="168" height="118" rx="8" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+            <text x="762" y="42" text-anchor="middle" font-size="10.2" font-weight="700" fill="#A6DFC0">5. LINEAGE &amp; STAKE</text>
+            <text x="762" y="64" text-anchor="middle" font-size="9.8" fill="#FCF8F0">Pairwise unique roots</text>
+            <text x="762" y="81" text-anchor="middle" font-size="9.8" fill="#FCF8F0">Zero-float micro-stake</text>
+            <text x="762" y="98" text-anchor="middle" font-size="9.8" fill="#E9B88A">Live dual 10,000-bps cap</text>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white">
+            <h3>Live Consumption-Time Whale Defense</h3>
+            <p style="margin:0; font-size:12.8px; color:#3E2F26;">Caps <code>&le; max_domain_concentration_bps</code> across <strong>both headcount and escrowed micro-stake</strong>—and re-checks live unslashed stake when the proof is consumed so late whale top-ups fail closed.</p>
+          </div>
+          <div class="card-white">
+            <h3>Conflicting-Pair Slashing &amp; Shamir Rehab</h3>
+            <p style="margin:0; font-size:12.8px; color:#3E2F26;">External slashing requires <strong>two conflicting signed votes</strong> on the same round; quarantined colluding orgs can only be rehabilitated via a two-phase <code>(k, n)</code> Shamir custody ceremony.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: SUBTREND 4.3 VERIFYING OUTSOURCED AGENT WORK -->
+      <article class="slide" data-title="7. Outsourced Work (4.3)" data-sub="Worker-seeded RFC 6962 step transcripts, signed spot openings &amp; 0% interior-step escape">
+        <div>
+          <div class="kicker">Subtrend 4.3 · Verifiable Sub-Swarm Compute</div>
+          <h2 class="serif">Catching Lazy &amp; Plagiarizing Sub-Agents Without 1,000&times; zkVM GPU Overhead</h2>
           <p class="lead">
-            Real fault independence requires every voting committee member to prove distinct provenance across five axes—backed by integer micro-stake escrow.
+            For bounded deterministic swarm kernels (2 to 1,024 steps), worker-seeded RFC 6962 Merkle transcripts deliver 100 percent soundness and third-party auditability in under a millisecond on one CPU core.
           </p>
         </div>
 
         <div class="grid-3">
-          <div class="card-white">
-            <span class="tag">5 Immutable Provenance Axes</span>
-            <ul class="clean" style="margin-top:8px;">
-              <li><strong>1. Operator Org ID</strong> (distinct companies/teams)</li>
-              <li><strong>2. Cloud Provider ID</strong> (AWS vs. GCP vs. Azure)</li>
-              <li><strong>3. Region / Zone ID</strong> (geographic failure isolation)</li>
-              <li><strong>4. Model Family ID</strong> (Claude vs. Gemini vs. GPT)</li>
-              <li><strong>5. Pairwise Unique Lineage Root</strong> (no shared delegation parent!)</li>
-            </ul>
-          </div>
-
-          <div class="card-white">
-            <span class="tag tag-pass">Dual Concentration Caps (bps)</span>
-            <ul class="clean" style="margin-top:8px;">
-              <li>Enforces <code>&le; max_domain_concentration_bps</code> across <strong>both headcount AND bonded stake weight</strong>.</li>
-              <li><strong>Phase 22 Red-Team Catch:</strong> Re-checked live at proof consumption so a post-issuance "whale stake top-up" cannot skew committee weight to 85%.</li>
-            </ul>
-          </div>
-
-          <div class="card-white">
-            <span class="tag tag-alert">Anti-Framing Equivocation Slash</span>
-            <ul class="clean" style="margin-top:8px;">
-              <li>Slashing via external evidence requires <strong>two distinct, validly signed conflicting votes</strong> on the same <code>(proposal, nonce)</code>.</li>
-              <li>Replaying a single honest vote can never frame an honest agent; repeat Sybil org strikes quarantine the entire operator cluster.</li>
-            </ul>
-          </div>
-        </div>
-      </article>
-
-      <!-- SLIDE 6: SUBTREND 4.3 VERIFIABLE WORK & CAUSAL GOSSIP -->
-      <article class="slide" data-title="6. Outsourced Work (4.3)" data-sub="Stopping lazy workers, plagiarized answers &amp; out-of-order gossip">
-        <div>
-          <div class="kicker">Subtrend 4.3 · Verifiable Compute &amp; Causal Message Barriers</div>
-          <h2 class="serif">How to Catch a Lazy Sub-Agent—and Keep Safety Vetoes Ahead of Execution</h2>
-        </div>
-
-        <div class="grid-2">
           <div class="card-white" style="border-top:4px solid var(--caramel);">
-            <span class="tag">Verifiable Sub-Swarm Compute</span>
-            <h3 style="margin-top:8px;">Worker-Seeded RFC 6962 Step Merkle Trees</h3>
+            <span class="tag">1. Anti-Plagiarism Seed</span>
+            <h3 style="margin-top:8px;">Worker-Bound Step 0 HMAC</h3>
             <ul class="clean">
-              <li><strong>Anti-Plagiarism Seed:</strong> Initial state <code>s_0</code> binds <code>assigned_agent_id.lower()</code> + <code>challenge_nonce</code>, so Worker B cannot copy Worker A's transcript.</li>
-              <li><strong>Signed Fiat-Shamir Spot Openings:</strong> Worker signs <code>spot_openings</code> inside its commitment (preventing MITM framing) while verifier checks RFC 6962 geometry + full sequential <code>s_0 &rarr; s_N</code> transitions (`N &le; 1,024`), slashing any corrupted interior step.</li>
+              <li>Step 0 derives an HMAC binding <code>assignment_id</code>, <code>assigned_worker_id.lower()</code>, <code>kernel_name</code>, <code>input_sha256</code>, and a fresh challenge nonce.</li>
+              <li>Worker B (or case-spoofed <code>WORKER-A</code>) cannot copy Worker A's transcript because every valid intermediate hash diverges at Step 0.</li>
             </ul>
           </div>
 
           <div class="card-white" style="border-top:4px solid var(--slate);">
-            <span class="tag">Birman-Schiper-Stephenson Causal Gossip</span>
-            <h3 style="margin-top:8px;">Vector-Clock &amp; Parent-DAG Delivery Barrier</h3>
+            <span class="tag">2. Zero-Framing Openings</span>
+            <h3 style="margin-top:8px;">Signed Spot-Check Paths</h3>
             <ul class="clean">
-              <li><strong>Safety Veto Ordering:</strong> If `Planner` sends `ev-1`, `Critic` sends `ev-2 (VETO)`, and `Executor` references `ev-2` in `ev-3`, out-of-order `ev-3` is held back until `ev-2` delivers first.</li>
-              <li><strong>Anti-Wormhole &amp; Post-TTL Slashing:</strong> Enforces `1 &le; |parents| &le; sum(V) - 1` (blocking phantom root bypasses) and pins `(sender, seq) &rarr; hash` past TTL expiry to slash delayed split-story equivocation in `O(1)`.</li>
+              <li>All <em>N</em> + 1 step states lock into an RFC 6962 leaf/node domain-separated Merkle tree with exact binary-split depth checks.</li>
+              <li>The worker's per-agent derived signature covers the entire spot-openings array—so a network attacker flipping a Merkle sibling cannot frame an honest worker!</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">3. 0.00% Interior Escape</span>
+            <h3 style="margin-top:8px;">Spot Proofs + Full Chain</h3>
+            <ul class="clean">
+              <li>Pure 4-step random sampling misses a single surgically poisoned interior step over 90% of the time.</li>
+              <li>Pairing Fiat-Shamir openings with full sequential Step 0 &rarr; Step <em>N</em> verification (<code>N &le; 1,024</code>) catches single-step fraud with 100% certainty and slashes the worker.</li>
             </ul>
           </div>
         </div>
       </article>
 
-      <!-- SLIDE 7: CAUSAL DIAMOND DAG ILLUSTRATION -->
-      <article class="slide" data-title="7. Causal Barrier Visual" data-sub="Why wall-clock timestamps fail and parent-DAG + vector clocks hold">
+      <!-- SLIDE 8: SUBTREND 4.3 CAUSAL ORDERING & EQUIVOCATION SLASHING (SVG #5) -->
+      <article class="slide" data-title="8. Causal Barriers (4.3)" data-sub="Vector-clock and parent-DAG holdback keeping safety vetoes ahead of execution">
         <div>
-          <div class="kicker">Subtrend 4.3 · Asynchronous Swarm Messaging</div>
-          <h2 class="serif">Wall-Clock Timestamps Drift and Lie—Cryptographic Parent DAGs Prove Cause &amp; Effect</h2>
+          <div class="kicker">Subtrend 4.3 · Asynchronous Swarm Gossip &amp; Safety-Veto Ordering</div>
+          <h2 class="serif">Wall-Clock Timestamps Drift and Lie—Vector Clocks + Parent DAGs Prove Cause &amp; Effect</h2>
         </div>
 
         <div class="draft-grid">
-          <svg viewBox="0 0 860 220" role="img" aria-label="Causal vector-clock holdback buffer ordering ev-plan-1, ev-critic-2, and ev-exec-3 while slashing split-view equivocation">
-            <rect x="24" y="68" width="170" height="74" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
-            <text x="109" y="94" text-anchor="middle" font-size="11" font-weight="700" fill="#E9B88A">1. ev-plan-1</text>
-            <text x="109" y="114" text-anchor="middle" font-size="10" font-family="monospace" fill="#FCF8F0">V = {P:1, C:0, E:0}</text>
-            <text x="109" y="130" text-anchor="middle" font-size="9.5" fill="#A6DFC0">Delivered #1</text>
+          <svg viewBox="0 0 860 215" role="img" aria-label="Diamond causal holdback ordering Step 1 Planner Proposal, Step 2 Safety Veto, and Step 3 Executor Action">
+            <rect x="20" y="66" width="184" height="76" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="112" y="91" text-anchor="middle" font-size="11" font-weight="700" fill="#E9B88A">Step 1: Planner Proposal</text>
+            <text x="112" y="110" text-anchor="middle" font-size="10" font-family="monospace" fill="#FCF8F0">Clock = {P:1, C:0, E:0}</text>
+            <text x="112" y="127" text-anchor="middle" font-size="9.5" fill="#A6DFC0">Delivered #1</text>
 
-            <path d="M 196 90 L 270 52" stroke="#2E6B4E" stroke-width="2.2" />
-            <path d="M 196 120 L 270 162" stroke="#A85728" stroke-width="2.2" stroke-dasharray="4 3" />
+            <path d="M 206 88 L 270 52" stroke="#2E6B4E" stroke-width="2.2" />
+            <path d="M 206 120 L 270 160" stroke="#A85728" stroke-width="2.2" stroke-dasharray="4 3" />
 
-            <rect x="274" y="18" width="210" height="72" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
-            <text x="379" y="42" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">2. ev-critic-2 (Arrives Late)</text>
-            <text x="379" y="60" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">V = {P:1, C:1, E:0}</text>
-            <text x="379" y="77" text-anchor="middle" font-size="9.5" fill="#2E6B4E">Unlocks held-back ev-exec-3!</text>
+            <rect x="274" y="16" width="220" height="74" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="384" y="40" text-anchor="middle" font-size="11" font-weight="700" fill="#2E6B4E">Step 2: Safety Veto (Arrives Late)</text>
+            <text x="384" y="58" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">Clock = {P:1, C:1, E:0}</text>
+            <text x="384" y="75" text-anchor="middle" font-size="9.5" fill="#2E6B4E">Unlocks held-back Step 3!</text>
 
-            <path d="M 486 54 L 548 92" stroke="#2E6B4E" stroke-width="2.2" />
+            <path d="M 496 53 L 548 90" stroke="#2E6B4E" stroke-width="2.2" />
 
-            <rect x="274" y="128" width="210" height="74" rx="10" fill="#EFE0CE" stroke="#A85728" stroke-width="2" />
-            <text x="379" y="152" text-anchor="middle" font-size="11" font-weight="700" fill="#6B3918">ev-exec-3 (Arrives Early!)</text>
-            <text x="379" y="170" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">V = {P:1, C:1, E:1}</text>
-            <text x="379" y="187" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A85728">HELD IN BUFFER until C:1 seen</text>
+            <rect x="274" y="124" width="220" height="76" rx="10" fill="#EFE0CE" stroke="#A85728" stroke-width="2" />
+            <text x="384" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#6B3918">Step 3: Executor Action (Early!)</text>
+            <text x="384" y="166" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">Clock = {P:1, C:1, E:1}</text>
+            <text x="384" y="184" text-anchor="middle" font-size="9.5" font-weight="700" fill="#9B2C2C">HELD IN BUFFER until C:1 &amp; parent seen</text>
 
-            <rect x="550" y="68" width="286" height="74" rx="10" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="2" />
-            <text x="693" y="93" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2E6B4E">VERIFIED CAUSAL ORDER</text>
-            <text x="693" y="113" text-anchor="middle" font-size="11" font-family="monospace" fill="#241914">[ev-plan-1 &rarr; ev-critic-2 &rarr; ev-exec-3]</text>
-            <text x="693" y="130" text-anchor="middle" font-size="10" fill="#9B2C2C">Conflicting seq=1 hash &rarr; Instant Slash</text>
+            <rect x="550" y="62" width="290" height="84" rx="10" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="695" y="86" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2E6B4E">VERIFIED CAUSAL DELIVERY ORDER</text>
+            <text x="695" y="107" text-anchor="middle" font-size="10.5" font-weight="700" fill="#241914">Step 1 Proposal &rarr; Step 2 Veto &rarr; Step 3 Action</text>
+            <text x="695" y="127" text-anchor="middle" font-size="9.8" fill="#9B2C2C">Conflicting Sequence #1 hash &rarr; O(1) Instant Slash</text>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white">
+            <h3>Anti-Wormhole Parent Cardinality</h3>
+            <p style="margin:0; font-size:12.8px; color:#3E2F26;">Enforces Birman-Schiper-Stephenson vector readiness <em>plus</em> <code>1 &le; |parents| &le; sum(V) - 1</code> with 100% in-session delivered parent closure—blocking empty-parent and cross-session wormholes.</p>
+          </div>
+          <div class="card-white">
+            <h3>Persistent Post-TTL Split-Story Slashing</h3>
+            <p style="margin:0; font-size:12.8px; color:#3E2F26;">Retains <code>(sender, sequence) &rarr; event_hash</code> pins across holdback TTL pruning: identical-hash retries reject safely, while delayed split-story payloads slash and revoke the sender immediately.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: FOUNDATIONAL THEOREMS & 2024-2026 SOTA MATRIX -->
+      <article class="slide" data-title="9. Theorems &amp; SOTA" data-sub="Forty years of distributed-systems proofs adapted for adversarial AI swarms">
+        <div>
+          <div class="kicker">Mathematical &amp; Standards Foundations</div>
+          <h2 class="serif">Eight Classic Theorems &amp; 2026 Protocols Behind Trend 4</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Subtrend</th>
+              <th>Foundational Theorem / Standard</th>
+              <th>Core Mathematical Rule</th>
+              <th>Agentic Failure Eliminated</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>4.1 Parallel State</strong></td>
+              <td>Chubby Sequencers (2006); Kleppmann Fencing (2016); IETF Authority Draft (Oct 2026)</td>
+              <td>Monotonic 64-bit ticket <em>e</em><sub>req</sub> &ge; <em>e</em><sub>wm</sub> verified inside lock-ordered storage mutex with live token revocation check</td>
+              <td>Paused zombie split-brain overwrites, sibling sub-agent lease hijacks &amp; RAM-eviction watermark resets</td>
+            </tr>
+            <tr>
+              <td><strong>4.1 Atomic Sagas</strong></td>
+              <td>Bernstein's Conditions (1966); Garcia-Molina &amp; Salem <em>Sagas</em> (1987)</td>
+              <td>Disjoint same-wave R/W &amp; W/W sets; upfront all-wave proof sweep; reverse <em>C</em><sub>k-1</sub> &rarr; <em>C</em><sub>1</sub> undo + ratcheted typed outbox</td>
+              <td>Parallel data races, burned Wave-1 human approvals, swallowed canary tripwires &amp; retry double-charges</td>
+            </tr>
+            <tr>
+              <td><strong>4.2 Blinded BFT</strong></td>
+              <td>Lamport <em>Byzantine Generals</em> (1982); Blum Commit-Reveal (1983); Helly's Theorem (1923)</td>
+              <td>RFC 6962 commit freeze prior to reveal; pre-slash wrapper signature check; exact 1D..8D L<sub>&infin;</sub> interval-bitmask median (&ge; 2<em>f</em> + 1)</td>
+              <td>Conversational sycophancy, last-mover front-running, 3D/4D greedy false strikes &amp; MITM voter framing</td>
+            </tr>
+            <tr>
+              <td><strong>4.2 Anti-Sybil</strong></td>
+              <td>Douceur <em>Sybil Theorem</em> (2002); Zero-Float Basis-Point Escrow</td>
+              <td>Immutable 5-axis provenance + unique delegation roots + live headcount &amp; stake &le; cap_bps re-verified at consumption</td>
+              <td>Free puppet clones, single-cloud/single-model monocultures, single-vote framing &amp; late whale stake capture</td>
+            </tr>
+            <tr>
+              <td><strong>4.3 Work &amp; Causality</strong></td>
+              <td>Lamport (1978); Fiat-Shamir (1986); Birman-Schiper-Stephenson (1991); RFC 6962</td>
+              <td>Worker-bound HMAC Step 0 + signed Merkle openings + full bounded chain; BSS vector clock + 1 &le; |<em>P</em>| &le; &sum;<em>V</em> &minus; 1 + O(1) coordinate pins</td>
+              <td>Lazy skipped steps, cross-worker plagiarism, honest-worker framing, veto inversion &amp; post-TTL split stories</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 10: STARTUP TEARDOWN PART 1 (4.1 WORKFLOWS, GRAPHS & STORES) -->
+      <article class="slide" data-title="10. Startups: Workflows" data-sub="Teardown of Temporal, Restate, DBOS, Inngest, Trigger.dev, LangGraph, CrewAI/AG2 &amp; etcd">
+        <div>
+          <div class="kicker">2025–2026 Startup Landscape · Part 1 (Subtrend 4.1)</div>
+          <h2 class="serif">Durable Execution &amp; Agent Graph Vendors: What They Solve vs. What Remains Open</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Vendor / Stack</th>
+              <th>Technical Architecture</th>
+              <th>Primary Strength</th>
+              <th>Exact Multi-Agent Gap Our Platform Closes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Temporal.io</strong></td>
+              <td>Event-sourced Workflow replay over Cassandra/Postgres Activities (OpenAI Agents SDK GA, Mar 2026)</td>
+              <td>Multi-week durable timers, crash recovery &amp; microservice sagas</td>
+              <td>Guarantees <em>one run's</em> replay—does not fence external cross-run DB rows, pre-verify multi-wave single-use proofs upfront, or scrub rotated secrets on replay</td>
+            </tr>
+            <tr>
+              <td><strong>Restate.dev</strong></td>
+              <td>Single-binary Rust runtime journaling steps &amp; virtual objects on Bifrost replicated log (~203 ms P99 failover)</td>
+              <td>Fast 1-RTT quorum log commits &amp; per-key virtual-object serialization</td>
+              <td>External stores outside Restate K/V lack 64-bit fencing watermarks; no compile-time DAG <code>R/W</code> conflict gate or speculative security-tripwire escalation</td>
+            </tr>
+            <tr>
+              <td><strong>DBOS</strong></td>
+              <td>Embeds durable workflow &amp; step checkpoint tables directly inside PostgreSQL ACID transactions</td>
+              <td>Zero extra cluster beyond Postgres; tight local SQL coupling</td>
+              <td>External HTTP side effects lack disjoint <code>True</code> vs. <code>1</code> typed payload digests and sibling-token <code>(subject, jti)</code> crash-takeover fencing ratchets</td>
+            </tr>
+            <tr>
+              <td><strong>Inngest &amp; Trigger.dev</strong></td>
+              <td>Serverless HTTP step memoization (Inngest) and CRIU pause/resume containers (Trigger.dev v3)</td>
+              <td>Zero-queue webhook agent steps &amp; long container runs without idle cost</td>
+              <td>Timed-out serverless workers or resumed containers can still overwrite successors unless target storage enforces monotonic write tickets</td>
+            </tr>
+            <tr>
+              <td><strong>LangGraph, CrewAI &amp; AG2</strong></td>
+              <td>Superstep Python state reducers (LangGraph) and async task/actor loops (CrewAI / AG2)</td>
+              <td>Ergonomic Python graph authoring, cycles &amp; HITL interrupts</td>
+              <td>Parallel nodes mutate external tools without compile-time resource commutativity, mandatory reverse saga undo contracts, or storage fencing</td>
+            </tr>
+            <tr>
+              <td><strong>etcd &amp; FoundationDB</strong></td>
+              <td>Raft linearizable <code>mod_revision</code> leases (etcd) and deterministic key-range ACID resolvers (FDB)</td>
+              <td>True consensus fencing inside their own native keyspace</td>
+              <td>Teams acquire locks in etcd/Redis and mutate separate app stores without enforcing monotonic revisions inside a unified store-to-audit mutex</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 11: STARTUP TEARDOWN PART 2 (4.2 & 4.3 ROUTERS, STAKING, ZKVMS & BROKERS) -->
+      <article class="slide" data-title="11. Startups: Consensus &amp; ZK" data-sub="Teardown of Martian, Not Diamond, OpenRouter, EigenCloud, Bittensor, Succinct SP1, RISC Zero, Gensyn &amp; Kafka">
+        <div>
+          <div class="kicker">2025–2026 Startup Landscape · Part 2 (Subtrends 4.2 &amp; 4.3)</div>
+          <h2 class="serif">Model Routers, Staking Networks, zkVMs &amp; Event Brokers Examined</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Vendor / Protocol</th>
+              <th>Technical Architecture</th>
+              <th>Primary Strength</th>
+              <th>Exact Multi-Agent Gap Our Platform Closes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Martian, Not Diamond &amp; OpenRouter</strong></td>
+              <td>Pre-execution <code>N=1</code> cost/quality routers and 200+ model gateways (&lt;50 ms HTTP 5xx failover)</td>
+              <td>Single-call cost savings &amp; provider availability failover</td>
+              <td>Pick 1 model without blinded commit-reveal or <code>2f+1</code> Helly medians; silent gateway failover can collapse an ensemble onto one backing model/cloud!</td>
+            </tr>
+            <tr>
+              <td><strong>EigenCloud &amp; Bittensor</strong></td>
+              <td>Ethereum restaked Operator Sets / AgentKit (EigenCloud) and subnet Yuma Consensus (Bittensor)</td>
+              <td>Public-market economic staking across external operators</td>
+              <td>95% token volatility, multi-second L1 latency, weight-copying history, and no 5-axis cloud/model-family/lineage concentration cap</td>
+            </tr>
+            <tr>
+              <td><strong>Succinct (SP1 Hypercube) &amp; RISC Zero</strong></td>
+              <td>Multilinear-polynomial &amp; STARK RISC-V zkVMs proving compiled Rust binaries across 16–200 GPUs (~10s blocks)</td>
+              <td>Succinct <code>O(1)</code> proofs for 10<sup>8</sup>-cycle untrusted Rust programs</td>
+              <td>100&times;–10,000&times; GPU prover cost is heavy overkill for &lt;1 ms Python swarm audit kernels; orthogonal to multi-agent causal gossip holdback</td>
+            </tr>
+            <tr>
+              <td><strong>Gensyn (Verde / RepOps) &amp; EZKL / Lagrange</strong></td>
+              <td>Optimistic binary-search referee disputes over reproducible GPU ops (Verde) and Halo2 ONNX circuits (EZKL)</td>
+              <td>Fixes cross-GPU float drift for ML training &amp; hides small-model weights</td>
+              <td>Optimistic dispute windows add challenge latency unsuitable for synchronous &lt;5 ms enterprise control-plane tool gating</td>
+            </tr>
+            <tr>
+              <td><strong>Kafka, Redpanda, NATS &amp; Google A2A</strong></td>
+              <td>Partitioned Raft logs (Kafka/Redpanda), subject streams (NATS), and JSON-RPC task discovery (A2A)</td>
+              <td>High-throughput single-partition FIFO &amp; cross-vendor wire schemas</td>
+              <td>Single-partition FIFO cannot hold back Executor on Topic C for Critic's veto on Topic B, block empty-parent wormholes, or slash split stories</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 12: THE ARCHITECTURAL GAP STARTUPS LEAVE OPEN (SVG #6) -->
+      <article class="slide" data-title="12. Architectural Gap" data-sub="How Trend 4 closes the in-process coordination seam between workflow engines, routers, and brokers">
+        <div>
+          <div class="kicker">Cross-Stack Gap Synthesis</div>
+          <h2 class="serif">Why Composing Off-the-Shelf Routers, Replay Logs &amp; Brokers Still Leaves Three Seams Open</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 220" role="img" aria-label="Three-row architectural bridge showing off-the-shelf vendor stacks on the left, open adversarial seams in the center, and Trend 4 pure-Python closures on the right">
+            <rect x="16" y="16" width="240" height="56" rx="8" fill="#FFFDF8" stroke="#3B5566" stroke-width="1.8" />
+            <text x="136" y="38" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3B5566">Durable Workflow + Lock Store</text>
+            <text x="136" y="55" text-anchor="middle" font-size="9.5" fill="#6B594B">Temporal / Restate / LangGraph / etcd</text>
+
+            <rect x="282" y="16" width="276" height="56" rx="8" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.6" stroke-dasharray="5 3" />
+            <text x="420" y="38" text-anchor="middle" font-size="10" font-weight="700" fill="#9B2C2C">Seam 1: Unfenced App DB &amp; Proof Burn</text>
+            <text x="420" y="55" text-anchor="middle" font-size="9.3" fill="#35261E">Zombie writes, Wave-1 approval burn, True==1 retries</text>
+
+            <rect x="584" y="16" width="260" height="56" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="714" y="38" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">4.1 Fenced Store + Pre-Checked Saga + Outbox</text>
+            <text x="714" y="55" text-anchor="middle" font-size="9.3" fill="#241914">64-bit ticket mutex, all-wave sweep, typed scrub</text>
+
+            <rect x="16" y="84" width="240" height="56" rx="8" fill="#FFFDF8" stroke="#3B5566" stroke-width="1.8" />
+            <text x="136" y="106" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3B5566">LLM Gateway + Debate / Chain</text>
+            <text x="136" y="123" text-anchor="middle" font-size="9.5" fill="#6B594B">OpenRouter / Martian / AutoGen / Eigen</text>
+
+            <rect x="282" y="84" width="276" height="56" rx="8" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.6" stroke-dasharray="5 3" />
+            <text x="420" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#9B2C2C">Seam 2: Herding, Monoculture &amp; Framing</text>
+            <text x="420" y="123" text-anchor="middle" font-size="9.3" fill="#35261E">Fallback hits 1 cloud/model; MITM frames voters</text>
+
+            <rect x="584" y="84" width="260" height="56" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="714" y="106" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">4.2 Blinded Commit-Reveal + 5-Axis BFT</text>
+            <text x="714" y="123" text-anchor="middle" font-size="9.3" fill="#241914">Signed reveals, Helly 8D median, live bps stake caps</text>
+
+            <rect x="16" y="152" width="240" height="56" rx="8" fill="#FFFDF8" stroke="#3B5566" stroke-width="1.8" />
+            <text x="136" y="174" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3B5566">Event Bus + Remote zkVM / A2A</text>
+            <text x="136" y="191" text-anchor="middle" font-size="9.5" fill="#6B594B">Kafka / NATS / A2A / SP1 / Verde</text>
+
+            <rect x="282" y="152" width="276" height="56" rx="8" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.6" stroke-dasharray="5 3" />
+            <text x="420" y="174" text-anchor="middle" font-size="10" font-weight="700" fill="#9B2C2C">Seam 3: Heavy Provers &amp; Topic Inversion</text>
+            <text x="420" y="191" text-anchor="middle" font-size="9.3" fill="#35261E">10s GPU prove lag; Executor beats Critic's veto</text>
+
+            <rect x="584" y="152" width="260" height="56" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="714" y="174" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">4.3 Worker-Seeded Transcripts + BSS Guard</text>
+            <text x="714" y="191" text-anchor="middle" font-size="9.3" fill="#241914">&lt;1ms 1,024-step check + parent-DAG O(1) slash</text>
           </svg>
         </div>
       </article>
 
-      <!-- SLIDE 8: SOTA RESEARCH MATRIX -->
-      <article class="slide" data-title="8. SOTA Research" data-sub="Distributed-systems theorems &amp; 2026 multi-agent protocols behind Trend 4">
+      <!-- SLIDE 13: WHAT OUR PRODUCTION PLATFORM COVERS -->
+      <article class="slide" data-title="13. Platform Modules" data-sub="All eight pure-Python Trend 4 runtime, security &amp; resilience engines in v14.0.0">
         <div>
-          <div class="kicker">State-of-the-Art Foundations</div>
-          <h2 class="serif">Forty Years of Distributed Consensus Adapted for Autonomous Agents</h2>
+          <div class="kicker">Production Platform Coverage · v14.0.0</div>
+          <h2 class="serif">Eight Zero-Dependency Python 3.12 Modules Governing Multi-Agent Teamwork</h2>
         </div>
 
         <table class="editorial">
           <thead>
             <tr>
-              <th>Sub-Problem</th>
-              <th>Foundational Theorem / Paper</th>
-              <th>2025–2026 Agentic Adaptation</th>
-              <th>Failure Class Closed</th>
+              <th>Subtrend</th>
+              <th>Production Module Path</th>
+              <th>Primary Classes</th>
+              <th>Cryptographic Proof &amp; Invariant</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Split-Brain &amp; Sagas</strong></td>
-              <td>Kleppmann Fencing Tokens; Garcia-Molina <em>Sagas</em> (1987)</td>
-              <td>IETF <code>draft-das-multi-agent-authority-control-00</code> (Oct 2026); upfront all-wave proof DAGs</td>
-              <td>Paused zombie overwrites, half-done parallel mutations &amp; retry double-spends</td>
+              <td><strong>4.1 Fencing</strong></td>
+              <td><code>src/runtime/distributed_lease_guard.py</code></td>
+              <td><code>FencingTokenLeaseCoordinator</code>, <code>FencedResourceStateStore</code></td>
+              <td><code>lease:fenced-commit-v1</code> (<code>INV-CONSENSUS-LEASE-PQC-18</code>)</td>
             </tr>
             <tr>
-              <td><strong>Blinded BFT &amp; Sybil Resistance</strong></td>
-              <td>Lamport <em>Byzantine Generals</em> (1982); Blum Commit-Reveal; Douceur <em>Sybil</em> (2002); Helly's Theorem</td>
-              <td>Multi-cloud / multi-model-family diversity caps + zero-framing signed reveals</td>
-              <td>LLM sycophancy, front-running, correlated model failures &amp; whale stake capture</td>
+              <td><strong>4.1 Sagas</strong></td>
+              <td><code>src/runtime/verifiable_dag_engine.py</code></td>
+              <td><code>VerifiableSpeculativeDagEngine</code>, <code>CompensatingActionContract</code></td>
+              <td>Ledger-anchored <code>DAG_EXECUTION_COMMITTED</code> / <code>COMPENSATED</code> (<code>INV-CONFIDENTIAL-DAG-MERKLE-17</code>)</td>
             </tr>
             <tr>
-              <td><strong>Verifiable Work &amp; Causality</strong></td>
-              <td>Fiat-Shamir (1986); Birman-Schiper-Stephenson Vector Clocks (1991)</td>
-              <td>Worker-seeded RFC 6962 step transcripts + persistent post-TTL coordinate slashing</td>
-              <td>Plagiarized sub-agent answers, lazy skipped steps &amp; out-of-order safety-veto bypasses</td>
+              <td><strong>4.1 Outbox</strong></td>
+              <td><code>src/resilience/idempotent_effect_outbox.py</code></td>
+              <td><code>IdempotentSideEffectOutbox</code></td>
+              <td><code>resilience:exactly-once-outbox-v1</code> (<code>INV-INTENT-OUTBOX-PRIVACY-23</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>4.2 Blind Vote</strong></td>
+              <td><code>src/security/commit_reveal_ceremony.py</code></td>
+              <td><code>CommitRevealAntiCollusionCoordinator</code></td>
+              <td><code>ceremony:commit-reveal-v1</code> (<code>INV-IFC-COMMIT-DRR-20</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>4.2 Quorum</strong></td>
+              <td><code>src/runtime/semantic_quorum_verifier.py</code></td>
+              <td><code>ByzantineSemanticQuorumVerifier</code>, <code>ReplicaProposalSubmission</code></td>
+              <td><code>quorum:semantic-consensus-v1</code> (<code>INV-CONSENSUS-LEASE-PQC-18</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>4.2 Diversity</strong></td>
+              <td><code>src/runtime/anti_sybil_diversity_guard.py</code></td>
+              <td><code>ByzantineAntiSybilDiversityGuard</code>, <code>DiversityQuorumPolicy</code></td>
+              <td><code>runtime:anti-sybil-quorum-v1</code> (<code>INV-LINEAGE-SYBIL-CONFORMANCE-27</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>4.3 Compute</strong></td>
+              <td><code>src/runtime/verifiable_compute_receipt.py</code></td>
+              <td><code>VerifiableWorkReceiptVerifier</code>, <code>WorkAssignmentTicket</code></td>
+              <td><code>runtime:verifiable-work-v1</code> (<code>INV-PROMPT-COMPUTE-DR-25</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>4.3 Causality</strong></td>
+              <td><code>src/runtime/causal_ordering_guard.py</code></td>
+              <td><code>ByzantineCausalOrderingGuard</code>, <code>SignedCausalEventEnvelope</code></td>
+              <td><code>runtime:causal-delivery-v1</code> (<code>INV-ATTEST-CAUSAL-WATERMARK-24</code>)</td>
             </tr>
           </tbody>
         </table>
       </article>
 
-      <!-- SLIDE 9: STARTUP LANDSCAPE -->
-      <article class="slide" data-title="9. Startup Landscape" data-sub="Durable execution engines, multi-model routers &amp; verifiable compute networks">
+      <!-- SLIDE 14: REAL RED-TEAM EXPLOITS CAUGHT & MEASURED RESULTS -->
+      <article class="slide" data-title="14. Red-Team &amp; Metrics" data-sub="Eight real adversarial exploits caught across Phases 12-23 and measured v14.0.0 benchmarks">
         <div>
-          <div class="kicker">Market &amp; Startup Map (2025–2026)</div>
-          <h2 class="serif">Who Builds Durable Workflows, Model Routers &amp; Verifiable Compute</h2>
-        </div>
-
-        <table class="editorial">
-          <thead>
-            <tr>
-              <th>Segment</th>
-              <th>Notable Startups &amp; Incumbents</th>
-              <th>What They Solve Well</th>
-              <th>Architectural Gap Remaining</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Durable Execution &amp; Sagas</strong></td>
-              <td><strong>Temporal.io</strong>, <strong>Restate.dev</strong>, <strong>DBOS</strong>, <strong>Inngest</strong>, <strong>Trigger.dev</strong></td>
-              <td>Crash-resilient workflow replay, timers, and microservice sagas</td>
-              <td>Do not natively pre-verify multi-wave single-use BFT/human/KV-cache proofs upfront or re-scrub 41-engine secrets on replay</td>
-            </tr>
-            <tr>
-              <td><strong>Agent Graph &amp; Messaging</strong></td>
-              <td><strong>LangGraph</strong>, <strong>CrewAI</strong>, <strong>AutoGen / AG2</strong>, <strong>Confluent / NATS</strong></td>
-              <td>Fast Python multi-agent orchestration &amp; single-partition pub/sub</td>
-              <td>Shared mutable dicts lack compile-time `R/W` commutativity checks, fencing watermarks, or BSS vector-clock equivocation slashing</td>
-            </tr>
-            <tr>
-              <td><strong>Model Routers &amp; zkVM Compute</strong></td>
-              <td><strong>Martian</strong>, <strong>Not Diamond</strong>, <strong>RISC Zero</strong>, <strong>Succinct (SP1)</strong>, <strong>Gensyn</strong>, <strong>Ritual</strong></td>
-              <td>Cost/quality model routing; general-purpose `zkVM` proofs &amp; crypto staking</td>
-              <td> Routers pick 1 model without blinded BFT medians; full `zkVM`s carry 1,000&times; prover cost vs. sub-ms RFC 6962 deterministic kernel transcripts</td>
-            </tr>
-          </tbody>
-        </table>
-      </article>
-
-      <!-- SLIDE 10: MEASURED RESULTS -->
-      <article class="slide" data-title="10. Measured Results" data-sub="Verified Trend 4 metrics from verifiable-swarm-kit v14.0.0">
-        <div>
-          <div class="kicker">Production Reference Architecture · v14.0.0</div>
-          <h2 class="serif">Seven Distributed Coordination Engines Proven Under Multi-Thread Contention</h2>
+          <div class="kicker">Adversarial Red-Team Audits &amp; Measured Benchmarks</div>
+          <h2 class="serif">What Actually Broke in Early Iterations—and Measured v14.0.0 Gate Numbers</h2>
         </div>
 
         <div class="grid-4">
           <div class="card-white">
-            <div class="kpi pass">64-Bit</div>
-            <div class="kpi-label">Monotonic fencing epochs blocking 40-thread zombie overwrites</div>
+            <div class="kpi pass">40 Threads</div>
+            <div class="kpi-label">Zombie split-brain contention blocked (<code>fencing_epoch=2</code>, <code>outbox_epoch=5</code>)</div>
           </div>
           <div class="card-white">
-            <div class="kpi accent">1D..4D+</div>
-            <div class="kpi-label">Exact Helly $L_\infty$ BFT medians with zero false honest-replica strikes</div>
+            <div class="kpi accent">1012 / 1022</div>
+            <div class="kpi-label">Exact Helly L<sub>&infin;</sub> BFT medians with <code>rep-4</code>, <code>rep-5</code> auto-revoked (v4, v6)</div>
           </div>
           <div class="card-white">
-            <div class="kpi pass">5 Axes</div>
-            <div class="kpi-label">Bonded stake diversity (`75,000` micro-stake verified in v13 gate)</div>
+            <div class="kpi pass">75,000</div>
+            <div class="kpi-label">Zero-float micro-stake across 5 orgs/clouds/models verified live (v13)</div>
           </div>
           <div class="card-white">
             <div class="kpi">32 / 32</div>
-            <div class="kpi-label">Deterministic compute transcript steps verified + lazy worker slashed</div>
+            <div class="kpi-label">Compute transcript steps verified + <code>v11-worker-lazy</code> slashed (v11)</div>
           </div>
         </div>
 
         <div class="grid-2">
           <div class="card">
-            <h3>Trend 4 Modules (`src/runtime/`, `src/security/`, `src/resilience/`)</h3>
+            <h3>State, Saga &amp; Outbox Red-Team Catches (4.1)</h3>
             <ul class="clean">
-              <li><code>distributed_lease_guard.py</code> — <code>FencingTokenLeaseCoordinator</code> &amp; <code>FencedResourceStateStore</code>.</li>
-              <li><code>verifiable_dag_engine.py</code> &amp; <code>idempotent_effect_outbox.py</code>.</li>
-              <li><code>commit_reveal_ceremony.py</code>, <code>semantic_quorum_verifier.py</code> &amp; <code>anti_sybil_diversity_guard.py</code>.</li>
-              <li><code>verifiable_compute_receipt.py</code> &amp; <code>causal_ordering_guard.py</code>.</li>
+              <li><strong>Phases 20–23 Wave-1 Approval Burn:</strong> Bad Wave-2 patch proof previously burned Wave-1's valid human receipt; closed via upfront all-wave <code>consume_once=False</code> sweep + sequence deduplication.</li>
+              <li><strong>Phase 12 Speculative Canary Probe:</strong> Honey-token hit inside speculative branch escalated to full DAG abort &amp; rollback.</li>
+              <li><strong>Phases 13 &amp; 18 Sibling Hijack &amp; <code>True == 1</code>:</strong> Exact <code>(subject, token_id)</code> binding + disjoint type tags + late-secret replay scrub.</li>
             </ul>
           </div>
           <div class="card-dark">
-            <h3>Verified Gate Milestones</h3>
+            <h3>Voting, Compute &amp; Causal Red-Team Catches (4.2 &amp; 4.3)</h3>
             <ul class="clean">
-              <li><strong>North Star v4:</strong> <code>fencing_epoch=2, bft_median=1012</code>.</li>
-              <li><strong>North Star v6:</strong> <code>commit_merkle_root=697b21c6..., revoked=['rep-4','rep-5'], bft_median=1022</code>.</li>
-              <li><strong>North Star v9:</strong> <code>outbox_epoch=5 (attempt=2 crash recovery)</code>.</li>
-              <li><strong>North Star v10 &amp; v11:</strong> <code>causal_order=['ev-plan-1','ev-critic-2','ev-exec-3']</code>; <code>slashed_worker=v11-worker-lazy</code>.</li>
+              <li><strong>Phases 15, 20 &amp; 22 Zero-Key Slashing Framing:</strong> Signed reveal blinding secrets, signed spot openings, and dual-conflicting-attestation checks made framing honest agents impossible.</li>
+              <li><strong>Phase 13 4D Greedy Sub-Box Miss &amp; Phase 22 Late Whale Top-Up:</strong> Closed via exact 1D-bitmask Helly intersection and consumption-time live stake concentration checks.</li>
+              <li><strong>Phase 20 Step-16 Poison &amp; Phase 19 Post-TTL Split Story:</strong> Caught 100% via full bounded chain check and persistent <code>O(1)</code> coordinate hash pins.</li>
             </ul>
           </div>
         </div>
       </article>
 
-      <!-- SLIDE 11: HONESTY BOUNDARY & OPEN WALLS -->
-      <article class="slide" data-title="11. Honesty &amp; Open Walls" data-sub="What our protocols prove today vs. open distributed research">
+      <!-- SLIDE 15: EXPLICIT HONESTY BOUNDARIES & OPEN FRONTIERS -->
+      <article class="slide" data-title="15. Honesty &amp; Open Walls" data-sub="What our pure-Python engines guarantee deterministically vs. open distributed research">
         <div>
           <div class="kicker">Engineering Honesty Boundary</div>
-          <h2 class="serif">What Is Solved Deterministically vs. Open Frontier Problems</h2>
+          <h2 class="serif">What Is Mechanically Solved Today vs. Unsolved Frontier Problems</h2>
         </div>
 
         <div class="grid-2">
           <div class="card-white" style="border-top:4px solid var(--forest);">
-            <span class="tag tag-pass">Mechanically Proven Today (v14.0.0)</span>
-            <h3 style="margin-top:8px;">Exact Protocol, Concurrency &amp; Anti-Framing Safety</h3>
+            <span class="tag tag-pass">Explicit Production Scope (v14.0.0)</span>
+            <h3 style="margin-top:8px;">Exact Boundaries of Our Eight Engines</h3>
             <ul class="clean">
-              <li><strong>Lock-ordered fencing watermarks</strong> surviving thread pauses, token revocation, and idle tenant eviction.</li>
-              <li><strong>Zero-framing slashing</strong> across commit-reveal, verifiable compute, and anti-Sybil equivocation (MITM attackers cannot get honest agents banned).</li>
-              <li><strong>Exact multi-dimensional numeric &amp; categorical BFT medians</strong> plus upfront non-burning multi-wave DAG execution.</li>
+              <li><strong>In-Process Fenced Store + Quorum Pairing:</strong> Thread-safe reference store pairs with <code>CrossRegionDisasterRecoveryGuard</code> (&ge;3-region quorum) or SQL conditional epoch updates for multi-host persistence.</li>
+              <li><strong>Structured Schemas &amp; Bounded Kernels:</strong> Helly BFT medians cover structured categorical + 1..8 integer fields; compute transcripts verify registered deterministic Python kernels (<code>N &le; 1,024</code>) in &lt;1 ms (not a witness-hiding zk-SNARK).</li>
+              <li><strong>32-Agent Causal Cells (Safety Over Availability):</strong> Permanently dropped causal ancestors hold back dependent messages fail-closed until TTL expiry.</li>
             </ul>
           </div>
 
           <div class="card" style="border-top:4px solid var(--crimson);">
-            <span class="tag tag-alert">Open Frontier Challenges (Not Claimed Solved)</span>
-            <h3 style="margin-top:8px;">Where Further Research Remains</h3>
+            <span class="tag tag-alert">Open Industry Research Challenges</span>
+            <h3 style="margin-top:8px;">Four Frontier Walls Not Claimed Solved</h3>
             <ul class="clean">
-              <li><strong>Non-Associative GPU Float Transcripts:</strong> `BF16` GPU matmuls drift by `~1e-3` across batch sizes; verifying non-deterministic GPU ML steps requires distance-bounded commitments (*Verde*) rather than exact `SHA-256` equality.</li>
-              <li><strong>Real-World Shell-Company KYB:</strong> Cryptographic diversity pins `operator_org_id`, but catching two legal shell companies owned by one human requires upstream KYB onboarding.</li>
-              <li><strong>10,000-Agent Vector-Clock Compression:</strong> `O(|Agents|)` vector clocks suit 32-agent mission cells; 10,000 ephemeral agents need hierarchical Merkle-DAG frontier heads.</li>
+              <li><strong>Legacy Third-Party SaaS APIs Without Fencing Headers:</strong> Email, Slack, and legacy bank REST endpoints lack HTTP monotonic epoch headers, requiring strict pre-socket outbox serialization.</li>
+              <li><strong>Free-Form Code-Patch Semantic Equivalence:</strong> Non-jailbreakable BFT clustering over diverse 40-line AST patches or prose plans.</li>
+              <li><strong>Non-Associative GPU Float Inference Drift:</strong> <code>BF16</code> CUDA matmuls drift by <code>~1e-3</code> across batch sizes, requiring batch-invariant kernels (<em>RepOps</em>) rather than raw SHA-256 tensor hashes.</li>
+              <li><strong>Real-World Shell-Company KYB &amp; 10,000-Agent Clocks:</strong> Off-chain beneficial-owner KYB onboarding and <code>O(log M)</code> Merkle-DAG clock compression.</li>
             </ul>
           </div>
         </div>
       </article>
 
-      <!-- SLIDE 12: DISPROOF & VERIFY -->
-      <article class="slide" data-title="12. Disproof &amp; Verify" data-sub="One-command falsifiability contract for Trend 4">
+      <!-- SLIDE 16: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="16. Disproof &amp; Verify" data-sub="Five reproducible one-command gates and explicit falsification criteria for Trend 4">
         <div class="grid-hero">
           <div>
             <span class="tag tag-pass">Falsifiable Engineering Contract</span>
             <h2 class="serif" style="margin-top:10px;">
-              Run the Fencing, Commit-Reveal, Anti-Sybil &amp; Causal Gates Live.<br />
+              Run All Trend 4 Fencing, Blinded BFT, Anti-Sybil &amp; Causal Gates Live.<br />
               <span class="accent">Five Reproducible Commands.</span>
             </h2>
-            <div class="card-dark" style="margin-top:16px;">
-              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v3_demo.py --self-test</div>
-              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v4_demo.py --self-test</div>
-              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v6_demo.py --self-test</div>
-              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v10_demo.py --self-test</div>
-              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v13_demo.py --self-test</div>
+            <p class="lead">
+              Every mechanism in Subtrends 4.1, 4.2, and 4.3 executes deterministically in pure Python 3.12 with zero external network dependencies.
+            </p>
+            <div class="card-dark" style="margin-top:14px;">
+              <div class="mono" style="font-size:12.2px; color:#FCF8F0; margin-bottom:5px;">python3 scripts/run_north_star_v3_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.2px; color:#FCF8F0; margin-bottom:5px;">python3 scripts/run_north_star_v4_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.2px; color:#FCF8F0; margin-bottom:5px;">python3 scripts/run_north_star_v6_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.2px; color:#FCF8F0; margin-bottom:5px;">python3 scripts/run_north_star_v10_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.2px; color:#FCF8F0;">python3 scripts/run_north_star_v13_demo.py --self-test</div>
             </div>
           </div>
 
           <div class="card-white">
-            <h3>Three Explicit Disproof Conditions</h3>
+            <h3>Explicit Trend 4 Disproof Conditions</h3>
             <ul class="clean">
-              <li><strong>1. Zombie Write &amp; Type-Confusion Outbox Test:</strong> If `epoch=1` mutates storage after `epoch=2`, or `amount=True` replays an `amount=1` outbox record, Trend 4.1 is broken.</li>
-              <li><strong>2. Anti-Framing &amp; Whale Capture Test:</strong> If an unsigned MITM reveal or single honest vote slashes an honest agent, or a post-issuance whale top-up bypasses concentration caps, Trend 4.2 is broken.</li>
-              <li><strong>3. Causal &amp; Interior-Step Test:</strong> If `ev-exec-3` delivers before its parent `ev-critic-2`, or corrupting interior step 16/32 evades compute slashing, Trend 4.3 is broken.</li>
+              <li><strong>4.1 State &amp; Payment Disproof:</strong> Falsified if a Ticket-1 zombie mutates storage after Ticket 2 (including post-eviction), if a bad Wave-2 proof burns Wave-1's human approval, or if <code>amount=True</code> replays an <code>amount=1</code> outbox commit.</li>
+              <li><strong>4.2 Voting &amp; Diversity Disproof:</strong> Falsified if an unsigned MITM reveal flip or single honest vote slashes an honest voter, if 4D Helly clustering misses a valid <code>2f+1</code> box, or if a late whale stake top-up bypasses concentration caps.</li>
+              <li><strong>4.3 Compute &amp; Causal Disproof:</strong> Falsified if Worker B plagiarizes Worker A's transcript, if Step 16/32 corruption escapes slashing, or if Step 3 delivers before its Step 2 safety-veto ancestor.</li>
             </ul>
           </div>
         </div>
         <div class="footer-bar">
           <span>Trend 4 · Multi-Agent Teamwork Without Double-Charges, Copycat Votes, or Fake Clones</span>
-          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+          <span>100% Self-Contained Zero-CDN HTML · 16 Slides · Press G for Slide Grid</span>
         </div>
       </article>
 

@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtrend 3.3 Keynote — Preventing Memory Leaks Between Customers on Shared AI Hardware</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 34px; line-height: 1.13; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 14.5px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.2px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Subtrend 3.3 Keynote</span>
+        <span class="brand-title">Preventing Memory Leaks Between Customers on Shared AI Hardware</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & PLAIN-ENGLISH THESIS -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Stopping cross-customer leaks across prompts, GPU KV-caches, sandboxes &amp; TEEs">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 3 · Subtrend 3.3 · Multi-Tenant Hardware &amp; Memory Isolation</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Shared AI Memory Bleeds.<br />
+              <span class="accent">Isolate Secrets, Caches, Processes &amp; Silicon.</span>
+            </h1>
+            <p class="lead">
+              Cloud AI economics rely on sharing GPUs and reusing prompt attention caches (KV-caches). Between 2024 and late 2026, <code>LeftoverLocals</code> leaked 181 MB per query, <code>PromptPeek</code> reconstructed victim prompts via cache timing, and <code>CVE-2026-0462</code> hit confidential VM firmware. True isolation requires four cryptographic layers working together.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-alert">181 MB LeftoverLocals Leak</span>
+              <span class="tag tag-pass">41-Engine Secret Scrubbing</span>
+              <span class="tag tag-pass">10-Dimension GPU Cache Keys</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 300" role="img" aria-label="Four isolation shields across secret placeholders, GPU KV-caches, hermetic sandboxes, and hardware TEE quotes">
+              <rect x="16" y="14" width="398" height="62" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="32" y="35" font-size="10.2" font-weight="700" fill="#E9B88A">LAYER 1 · OPAQUE SECRET PLACEHOLDERS &amp; 41-ENGINE SCRUB</text>
+              <text x="32" y="54" font-size="10.3" fill="#FCF8F0">Raw credentials &amp; PII never enter prompts or GPU KV-caches</text>
+
+              <rect x="16" y="86" width="398" height="62" rx="9" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+              <text x="32" y="107" font-size="10.2" font-weight="700" fill="#A6DFC0">LAYER 2 · PER-CONTEXT GPU CACHE KEYS &amp; MEMORY RECEIPTS</text>
+              <text x="32" y="126" font-size="10.3" fill="#FCF8F0">10-tuple HKDF partition + single-use wipe receipts + GDPR shred</text>
+
+              <rect x="16" y="158" width="398" height="62" rx="9" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="32" y="179" font-size="10.2" font-weight="700" fill="#B8D4E3">LAYER 3 · HERMETIC OS RESOURCE-LIMIT &amp; PEP 578 SANDBOX</text>
+              <text x="32" y="198" font-size="10.3" fill="#FCF8F0">Empty env, zero file writes, syscall lockdown &amp; pipe-bomb SIGKILL</text>
+
+              <rect x="16" y="230" width="398" height="60" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="32" y="251" font-size="10.2" font-weight="700" fill="#2E6B4E">LAYER 4 · HARDWARE ENCLAVE QUOTES &amp; FIRMWARE RATCHETS</text>
+              <text x="32" y="270" font-size="10.3" fill="#241914">Verifies Nitro/SEV-SNP/TDX PCRs, zero-debug &amp; monotonic TCB floor</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 3.3 Deep Dive · Verifiable AI Swarms</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: REAL-WORLD 2025-2026 BREACHES & CVES -->
+      <article class="slide" data-title="2. 2025–2026 Breaches" data-sub="LeftoverLocals 181 MB leak, NVIDIAScape, PromptPeek timing &amp; SEV-SNP CVE-2026-0462">
+        <div>
+          <div class="kicker">2024–2026 Hardware &amp; Multi-Tenant Incident Record</div>
+          <h2 class="serif">Four Distinct Memory-Bleed Failures Hit Shared AI Clusters</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">LeftoverLocals (CVE-2023-4969) &amp; NVIDIAScape</span>
+            <h3 style="margin-top:8px;">181 MB GPU Memory Bleed &amp; Container Escapes</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Trail of Bits recovered <code>~5.5 MB</code> per kernel call—<strong><code>181 MB</code> per 7B LLM query</strong>—from uncleared GPU local memory across co-tenant processes, reconstructing private LLM answers verbatim. At Black Hat 2025, <code>NVIDIAScape</code> (<code>CVE-2025-23266</code>, CVSS 9.0) broke shared GPU container boundaries.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">PromptPeek (2025) &amp; CVE-2025-46570</span>
+            <h3 style="margin-top:8px;">Prefix KV-Cache Timing &amp; Tensor Inversion</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;"><code>PromptPeek</code> (Wu et al., 2025) exploited <code>SGLang</code> Longest-Prefix-Match scheduling order and first-token latency to reconstruct another tenant's confidential prompt token-by-token, while <code>arXiv:2508.09442</code> inverted raw KV tensors back into text.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Taint Bleed &amp; Post-GDPR Cache Ghosts</span>
+            <h3 style="margin-top:8px;">Deleted Users Stay Warm in GPU Prefix RAM</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Deleting a customer row in Postgres leaves their personal data live inside shared GPU RadixAttention pools for hours after a GDPR Article 17 erasure—or lets an untrusted tainted prefix leak into a privileged write turn.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">AMD SEV-SNP CVE-2026-0462 &amp; CSA Nov 2026 Note</span>
+            <h3 style="margin-top:8px;">TEE Firmware Rollback &amp; Inside-Out Enclave RCE</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;"><code>AMD-SB-3059</code> required verifiers to ratchet minimum <code>TCB[SNP]</code> floors upward immediately, while an <code>SGLang</code> RCE inside a confidential AI cloud proved TEEs stop rogue hosts outside-in, <em>not</em> guest bugs inside-out.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: WHY IT IS HARD — TRAPS 1 & 2 (SVG) -->
+      <article class="slide" data-title="3. Traps 1 &amp; 2" data-sub="Encoded sink echo leaks &amp; 73% latency jump vs. key-rotation prefill storms">
+        <div>
+          <div class="kicker">Engineering Tensions · Traps 1 &amp; 2</div>
+          <h2 class="serif">Encoded Tool Echoes Leak Secrets, While Naive Cache Wipes Trigger Prefill Storms</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 250" role="img" aria-label="Encoded sink echo leak path and KV-cache key rotation trade-off">
+              <rect x="16" y="16" width="428" height="104" rx="9" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="230" y="37" text-anchor="middle" font-size="10.8" font-weight="700" fill="#9B2C2C">TRAP 1 · DETOKENIZED SINK ECHOES SHIFTED BASE64 &amp; SPLITS</text>
+              <text x="230" y="58" text-anchor="middle" font-size="9.8" fill="#241914">Prompt holds opaque placeholder &rarr; Approved sink detokenizes API key</text>
+              <text x="230" y="77" text-anchor="middle" font-size="9.8" fill="#241914">&rarr; Remote API error echoes key shifted by 1 byte in URL-safe Base64,</text>
+              <text x="230" y="96" text-anchor="middle" font-size="9.8" font-weight="700" fill="#9B2C2C">stuffed with \ufe0f Variation-Selectors, or split across dict key+value!</text>
+
+              <rect x="16" y="134" width="428" height="104" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="230" y="155" text-anchor="middle" font-size="10.8" font-weight="700" fill="#E9B88A">TRAP 2 · 73% LATENCY HIT VS. KEY-ROTATION CACHE STORM</text>
+              <text x="230" y="177" text-anchor="middle" font-size="9.8" fill="#FCF8F0">• Disabling KV-cache reuse raises first-token latency by up to +73%</text>
+              <text x="230" y="196" text-anchor="middle" font-size="9.8" fill="#FCF8F0">• Wiping all warm GPU blocks on routine key rotation causes OOM storm</text>
+              <text x="230" y="215" text-anchor="middle" font-size="9.8" font-weight="700" fill="#A6DFC0">&rarr; Must preserve warm caches on VERIFY_ONLY, shred on REVOKED/GDPR!</text>
+            </svg>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns:1fr; gap:12px;">
+            <div class="card-white">
+              <h3>Why 1-Byte Base64 Shifts Blind Standard DLP</h3>
+              <p style="font-size:12.6px; margin:4px 0 0;">Prepending 1 or 2 bytes before Base64-encoding alters every 6-bit character group across the entire secret. Scrubbers must decode all 4 byte offsets, strip invisible Variation Selectors, and keep a retired-handle scrub ring after TTL expiry.</p>
+            </div>
+            <div class="card-white">
+              <h3>Zero-Downtime Cryptographic Cache Agility</h3>
+              <p style="font-size:12.6px; margin:4px 0 0;">Recording each KV block's materialized key ID lets routine scheduled key rotations keep warm GPU caches alive without thrashing, while emergency key compromise or GDPR deletion zeroes the 32-byte key buffer in microseconds.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: WHY IT IS HARD — TRAPS 3 & 4 -->
+      <article class="slide" data-title="4. Traps 3 &amp; 4" data-sub="Python subprocess escapes, 100 MB stdout OOM bombs &amp; VRAM receipt nonce-burn DoS">
+        <div>
+          <div class="kicker">Process &amp; Attestation Traps · Traps 3 &amp; 4</div>
+          <h2 class="serif">Child Processes Crash Parents via Pipe Floods, and Pre-Auth Nonce Burn Creates DoS</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 3 · Subprocess Inheritance &amp; Pipe Bombs</span>
+            <h3 style="margin-top:8px;">Why <code>subprocess.run()</code> Is Not a Sandbox</h3>
+            <ul class="clean">
+              <li><strong>Ambient Inheritance:</strong> Default child processes inherit <code>os.environ</code> cloud keys, open sockets, working directories, and <code>.pth</code> startup hooks.</li>
+              <li><strong>Relative <code>chdir</code> &amp; Integer <code>os.open</code>:</strong> Naive PEP 578 hooks checking leading <code>/</code> lose to <code>os.chdir("..")</code> + relative <code>open()</code>, or <code>os.open("pwn", os.O_WRONLY | os.O_CREAT)</code> bitmasks.</li>
+              <li><strong>Parent RAM Exhaustion:</strong> <code>proc.communicate()</code> buffers a malicious child's <code>100 MB</code> <code>stdout</code> flood inside the <em>parent</em> orchestrator's RAM before any timeout fires!</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Trap 4 · Replay Immunity vs. Nonce-Burn DoS</span>
+            <h3 style="margin-top:8px;">Ordering Checks on Single-Use GPU Memory Receipts</h3>
+            <ul class="clean">
+              <li><strong>Why Receipts Must Be Single-Use:</strong> If a GPU worker signs a clean memory-page receipt once and an attacker replays it after dirtying VRAM, static block hashes miss the leak.</li>
+              <li><strong>The Cross-Tenant Burn Trap:</strong> If the verifier marks a receipt nonce "used" <em>before</em> verifying caller tenant, principal, clearance, and HMAC, a rival tenant can probe the handle ID with bad credentials and burn the honest worker's receipt!</li>
+              <li><strong>Dataset-Derived KV Smuggling:</strong> Reusing a RAG-derived KV block on a tool lacking a verified dataset proof bypasses GDPR and model-allowlist checks.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 5: 2024-2026 SOTA RESEARCH & STANDARDS -->
+      <article class="slide" data-title="5. SOTA Research" data-sub="GeoCache, SafeKV, OneShield Privacy Guard, PEP 578 &amp; Confidential Blackwell GPUs">
+        <div>
+          <div class="kicker">2024–2026 Research &amp; Hardware Milestones</div>
+          <h2 class="serif">Co-Designing Prefix Cache Isolation, Vault Tokenization, OS Jails &amp; GPU TEEs</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Isolation Domain</th>
+              <th>2024–2026 Research &amp; Hardware Advances</th>
+              <th>What It Solves</th>
+              <th>Why All Four Layers Must Combine</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>KV-Cache Side-Channel Defense</strong></td>
+              <td><code>SafeKV</code> (2025), <code>CacheSolidarity</code> &amp; <code>GeoCache</code> (2026), 10-tuple HKDF prefix salting</td>
+              <td>Blocks cross-tenant <code>PromptPeek</code> scheduling/TTFT leaks and tensor collisions while keeping intra-session speedups</td>
+              <td>Needs live GDPR tombstone hooks so deleted users' warm blocks shred immediately</td>
+            </tr>
+            <tr>
+              <td><strong>Zero-Exposure Secret Vaults</strong></td>
+              <td>PCI-DSS vault tokenization; IBM <code>OneShield Privacy Guard</code> (USENIX PEPR 2025)</td>
+              <td>Keeps raw API keys, SSNs, and PHI out of LLM context windows and GPU HBM tensors completely</td>
+              <td>Requires 4-offset Base64 + Variation-Selector output scrubbing across every internal engine</td>
+            </tr>
+            <tr>
+              <td><strong>Untrusted Code Sandboxing</strong></td>
+              <td>AWS Firecracker <code>KVM</code> microVMs, Google <code>gVisor</code>, POSIX <code>setrlimit</code> + Python <strong>PEP 578</strong></td>
+              <td>Isolates untrusted compute memory, filesystem writes, network sockets, and CPU/RAM quotas</td>
+              <td>Cloud microVMs add external network hops; local POSIX + PEP 578 gives <code>~12 ms</code> air-gapped defense</td>
+            </tr>
+            <tr>
+              <td><strong>Confidential CPU + GPU TEEs</strong></td>
+              <td>NVIDIA H100/H200/Blackwell Confidential Compute, Intel TDX, AMD SEV-SNP, <code>EnclaveX</code> (<code>arXiv:2606.31408</code>)</td>
+              <td>Encrypts VM RAM and GPU HBM3e over PCIe IDE/SPDM against malicious data-center hosts</td>
+              <td>Requires Shamir-ratcheted <code>min_tcb_svn</code> floors (<code>CVE-2026-0462</code>) + inside-out app guards</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 6: APPROACHES COMPARED (SVG) -->
+      <article class="slide" data-title="6. Approaches Compared" data-sub="Shared global caches vs. cloud microVMs vs. bare GPU TEEs vs. 4-layer cryptographic isolation">
+        <div>
+          <div class="kicker">Multi-Tenant Architecture Comparison</div>
+          <h2 class="serif">Hardware TEEs Alone Do Not Isolate Two Customers Sharing One Enclave Server</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 230" role="img" aria-label="Comparison across global prefix caching, cloud microVMs, standalone GPU TEEs, and our four-layer isolation architecture">
+            <rect x="16" y="16" width="196" height="198" rx="9" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.8" />
+            <text x="114" y="40" text-anchor="middle" font-size="10.3" font-weight="700" fill="#9B2C2C">1. GLOBAL PREFIX CACHE</text>
+            <text x="114" y="57" text-anchor="middle" font-size="9.3" fill="#6B594B">(Default vLLM / SGLang)</text>
+            <text x="28" y="84" font-size="9.6" fill="#2E6B4E">&#10003; Fast TTFT batching</text>
+            <text x="28" y="108" font-size="9.6" fill="#9B2C2C">&#10007; PromptPeek timing leak</text>
+            <text x="28" y="132" font-size="9.6" fill="#9B2C2C">&#10007; Raw secrets in HBM</text>
+            <text x="28" y="156" font-size="9.6" fill="#9B2C2C">&#10007; Post-GDPR cache ghosts</text>
+            <text x="114" y="192" text-anchor="middle" font-size="9.3" font-weight="700" fill="#9B2C2C">Unsafe for Multi-Tenancy</text>
+
+            <rect x="226" y="16" width="196" height="198" rx="9" fill="#FCF8F0" stroke="#A85728" stroke-width="1.8" />
+            <text x="324" y="40" text-anchor="middle" font-size="10.3" font-weight="700" fill="#A85728">2. CLOUD MICROVMS ONLY</text>
+            <text x="324" y="57" text-anchor="middle" font-size="9.3" fill="#6B594B">(E2B / Modal / Daytona)</text>
+            <text x="238" y="84" font-size="9.6" fill="#2E6B4E">&#10003; Strong guest OS jail</text>
+            <text x="238" y="108" font-size="9.6" fill="#9B2C2C">&#10007; External SaaS data hop</text>
+            <text x="238" y="132" font-size="9.6" fill="#9B2C2C">&#10007; Doesn't salt LLM KV-cache</text>
+            <text x="238" y="156" font-size="9.6" fill="#9B2C2C">&#10007; Trusts cloud hypervisor</text>
+            <text x="324" y="192" text-anchor="middle" font-size="9.3" font-weight="700" fill="#A85728">Tool Sandbox Layer Only</text>
+
+            <rect x="436" y="16" width="196" height="198" rx="9" fill="#FCF8F0" stroke="#3B5566" stroke-width="1.8" />
+            <text x="534" y="40" text-anchor="middle" font-size="10.3" font-weight="700" fill="#3B5566">3. BARE GPU TEE VM</text>
+            <text x="534" y="57" text-anchor="middle" font-size="9.3" fill="#6B594B">(SEV-SNP / TDX + H100)</text>
+            <text x="448" y="84" font-size="9.6" fill="#2E6B4E">&#10003; Stops rogue host admin</text>
+            <text x="448" y="108" font-size="9.6" fill="#9B2C2C">&#10007; Tenants share enclave RAM</text>
+            <text x="448" y="132" font-size="9.6" fill="#9B2C2C">&#10007; Vulnerable if TCB unratcheted</text>
+            <text x="448" y="156" font-size="9.6" fill="#9B2C2C">&#10007; Blind to guest SGLang RCE</text>
+            <text x="534" y="192" text-anchor="middle" font-size="9.3" font-weight="700" fill="#3B5566">Outside-In Bus Encryption</text>
+
+            <rect x="646" y="16" width="198" height="198" rx="9" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="745" y="40" text-anchor="middle" font-size="10.3" font-weight="700" fill="#A6DFC0">4. 4-LAYER CRYPTO STACK</text>
+            <text x="745" y="57" text-anchor="middle" font-size="9.3" fill="#D7C8B5">(Our Kernel + Hardware TEE)</text>
+            <text x="658" y="84" font-size="9.6" fill="#A6DFC0">&#10003; Opaque secret placeholders</text>
+            <text x="658" y="108" font-size="9.6" fill="#A6DFC0">&#10003; 10-tuple KV keys &amp; GDPR shred</text>
+            <text x="658" y="132" font-size="9.6" fill="#A6DFC0">&#10003; Hermetic PEP 578 OS jail</text>
+            <text x="658" y="156" font-size="9.6" fill="#A6DFC0">&#10003; Ratcheted TCB + MITM bind</text>
+            <text x="745" y="192" text-anchor="middle" font-size="9.3" font-weight="700" fill="#E9B88A">Outside-In + Inside-Out</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: STARTUP & M&A TEARDOWN -->
+      <article class="slide" data-title="7. Startup Landscape" data-sub="E2B, Daytona, Modal, Mithril, Edgeless, OPAQUE -> Anthropic, Phala, Skyflow &amp; NVIDIA">
+        <div>
+          <div class="kicker">2025–2026 Sandbox, Vault &amp; Confidential Compute Teardown</div>
+          <h2 class="serif">How Cloud Sandboxes, TEE Orchestrators &amp; Privacy Vaults Fit Together</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Startup / Platform</th>
+              <th>Core Architecture</th>
+              <th>Where They Excel</th>
+              <th>In-Process Gap Our Platform Closes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>E2B</strong> (Firecracker), <strong>Modal</strong> (<code>gVisor</code>) &amp; <strong>Daytona</strong></td>
+              <td>Managed cloud microVMs &amp; sub-second container workspaces for agent code</td>
+              <td>Running arbitrary untrusted third-party binaries &amp; shell packages safely</td>
+              <td>Requires external cloud network hops; we add zero-dependency local POSIX + PEP 578 jails &amp; pre-tokenized placeholders</td>
+            </tr>
+            <tr>
+              <td><strong>Edgeless Systems</strong> (<code>Constellation</code>), <strong>Fortanix</strong> &amp; <strong>Anjuna</strong></td>
+              <td>Confidential Kubernetes &amp; container attestation over SEV-SNP / TDX / H100</td>
+              <td>Encrypting entire K8s clusters against public-cloud hypervisor operators</td>
+              <td>Boot-time VM attestation does not partition intra-enclave prefix KV-caches or enforce Shamir <code>min_tcb_svn</code> ratchets per tool call</td>
+            </tr>
+            <tr>
+              <td><strong>Mithril Security</strong> (<code>BlindAI</code>) &amp; <strong>OPAQUE &rarr; Anthropic</strong> (2026)</td>
+              <td>Client-attested enclave TLS inference &amp; confidential clean-room analytics</td>
+              <td>Zero-operator-visibility AI serving (adopted by frontier labs &amp; Apple PCC)</td>
+              <td>Multi-tenant enclave batching still needs single-use signed GPU memory-wipe receipts and live GDPR key zeroization</td>
+            </tr>
+            <tr>
+              <td><strong>Phala Network / NEAR AI</strong> &amp; <strong>NVIDIA Blackwell CC</strong></td>
+              <td>Hardware AES-GCM HBM3e DMA firewalls (Confidential G4) &amp; decentralized quote checks</td>
+              <td>Silicon-level PCIe/HBM encryption and hardware SPDM device identity</td>
+              <td>Silicon has zero concept of app tenants, <code>mutating_tools_locked</code> taint, or per-subject GDPR cache shredding</td>
+            </tr>
+            <tr>
+              <td><strong>Skyflow &amp; Evervault</strong></td>
+              <td>SaaS API privacy vaults &amp; outbound detokenizing HTTPS proxies</td>
+              <td>Turnkey PCI-DSS / HIPAA structured column tokenization</td>
+              <td>We synchronize runtime secret scrubbing atomically in memory across 41 internal engines (4-offset Base64 + Variation Selectors)</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 8: THE ARCHITECTURAL GAP STARTUPS LEAVE OPEN (SVG) -->
+      <article class="slide" data-title="8. Intra-Enclave Gap" data-sub="How 10-dimension KV-cache keys and instant in-place GDPR key shredding close the gap">
+        <div>
+          <div class="kicker">Closing the Intra-Server KV-Cache &amp; GDPR Gap</div>
+          <h2 class="serif">Partitioning Warm Prefix Caches Across 10 Dimensions—and Shredding Keys in Place</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 225" role="img" aria-label="10-dimension HKDF GPU cache key derivation, post-auth single-use receipt check, and in-place bytearray zeroization">
+            <rect x="18" y="18" width="268" height="188" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="152" y="42" text-anchor="middle" font-size="10.8" font-weight="700" fill="#E9B88A">10-DIMENSION CACHE KEY DOMAIN</text>
+            <text x="34" y="64" font-size="10" font-family="monospace" fill="#FCF8F0">1. tenant_id + 2. principal</text>
+            <text x="34" y="82" font-size="10" font-family="monospace" fill="#FCF8F0">3. security_clearance_tier</text>
+            <text x="34" y="100" font-size="10" font-family="monospace" fill="#FCF8F0">4. model_id + 5. model_pin_gen</text>
+            <text x="34" y="118" font-size="10" font-family="monospace" fill="#FCF8F0">6. dataset_id + 7. data_pin_gen</text>
+            <text x="34" y="136" font-size="10" font-family="monospace" fill="#A6DFC0">8. mutating_tools_locked (bool)</text>
+            <text x="34" y="154" font-size="10" font-family="monospace" fill="#FCF8F0">9. kv_epoch + 10. prefix_sha256</text>
+            <text x="152" y="184" text-anchor="middle" font-size="9.8" font-weight="700" fill="#E9B88A">&rarr; Mutable 32-Byte Key Buffer</text>
+
+            <path d="M 288 112 H 324" stroke="#241914" stroke-width="2.2" />
+
+            <rect x="326" y="18" width="252" height="188" rx="10" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="2" />
+            <text x="452" y="42" text-anchor="middle" font-size="10.8" font-weight="700" fill="#2E6B4E">SINGLE-USE MEMORY RECEIPT</text>
+            <text x="452" y="68" text-anchor="middle" font-size="10.2" fill="#35261E">Worker commits live VRAM page</text>
+            <text x="452" y="85" text-anchor="middle" font-size="10.2" fill="#35261E">digest under isolated block key.</text>
+            <rect x="344" y="100" width="216" height="44" rx="6" fill="#E3EFE8" />
+            <text x="452" y="118" text-anchor="middle" font-size="9.8" font-weight="700" fill="#2E6B4E">Nonce burned STRICTLY AFTER</text>
+            <text x="452" y="134" text-anchor="middle" font-size="9.3" fill="#241914">auth, tenant, lock &amp; dataset checks</text>
+            <text x="452" y="168" text-anchor="middle" font-size="9.8" font-weight="700" fill="#3B5566">Graceful VERIFY_ONLY rotation</text>
+            <text x="452" y="184" text-anchor="middle" font-size="9.3" fill="#6B594B">avoids thundering-herd cache storms</text>
+
+            <path d="M 580 112 H 616" stroke="#9B2C2C" stroke-width="2.2" />
+
+            <rect x="618" y="18" width="224" height="188" rx="10" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+            <text x="730" y="42" text-anchor="middle" font-size="10.8" font-weight="700" fill="#9B2C2C">MICROSECOND KEY SHREDDING</text>
+            <text x="730" y="68" text-anchor="middle" font-size="10.2" fill="#35261E">Zeroizes buffer immediately on:</text>
+            <text x="634" y="92" font-size="10" fill="#9B2C2C">• Session token JTI revoked</text>
+            <text x="634" y="112" font-size="10" fill="#9B2C2C">• Emergency keyring revocation</text>
+            <text x="634" y="132" font-size="10" fill="#9B2C2C">• GDPR subject tombstone</text>
+            <rect x="636" y="150" width="188" height="38" rx="6" fill="#2A1D17" />
+            <text x="730" y="173" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#FCF8F0">key[:] = b"\x00" * 32</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: WHAT OUR PRODUCTION PLATFORM COVERS (SVG) -->
+      <article class="slide" data-title="9. Platform Coverage" data-sub="Production Trend 3.3 isolation engines in verifiable-swarm-kit v14.0.0">
+        <div>
+          <div class="kicker">Production Platform Modules &amp; Measured Architecture · v14.0.0</div>
+          <h2 class="serif">Four Co-Engineered Python &amp; OS Isolation Guards Inside the Platform</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 250" role="img" aria-label="Four Subtrend 3.3 production modules protecting secrets, KV-caches, subprocesses, and remote TEE quotes">
+              <rect x="18" y="14" width="424" height="48" rx="7" fill="#2A1D17" stroke="#A85728" stroke-width="1.8" />
+              <text x="230" y="33" text-anchor="middle" font-size="10.2" font-weight="700" fill="#E9B88A">1. ConfidentialContextBroker (confidential_context_broker.py)</text>
+              <text x="230" y="49" text-anchor="middle" font-size="9.3" fill="#FCF8F0">Session-salted secret handles · sink-only detokenize · 41-engine atomic sync</text>
+
+              <rect x="18" y="70" width="424" height="48" rx="7" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="1.8" />
+              <text x="230" y="89" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">2. CryptographicKvCacheIsolationGuard (kv_cache_isolation_guard.py)</text>
+              <text x="230" y="105" text-anchor="middle" font-size="9.3" fill="#241914">10-tuple bytearray(32) keys · KvWorkerVramSigner · live GDPR zeroization</text>
+
+              <rect x="18" y="126" width="424" height="48" rx="7" fill="#FCF8F0" stroke="#3B5566" stroke-width="1.8" />
+              <text x="230" y="145" text-anchor="middle" font-size="10.2" font-weight="700" fill="#3B5566">3. HermeticSubprocessSandbox (enclave_sandbox.py)</text>
+              <text x="230" y="161" text-anchor="middle" font-size="9.3" fill="#241914">python3 -I -S -B · env={} · RLIMIT_FSIZE=0 · PEP 578 · selectors SIGKILL</text>
+
+              <rect x="18" y="182" width="424" height="52" rx="7" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="230" y="201" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">4. CryptographicEnclaveAttestationVerifier (remote_enclave_attestation.py)</text>
+              <text x="230" y="218" text-anchor="middle" font-size="9.3" fill="#241914">Nitro/SEV-SNP/TDX PCRs · debug ban · Shamir TCB ratchet · channel bind</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Exact Production Module Inventory</h3>
+            <ul class="clean">
+              <li><code>src/security/confidential_context_broker.py</code>: Auth-before-lookup vault, retired-handle scrub ring, 4-byte PIN cross-tenant oracle block.</li>
+              <li><code>src/security/kv_cache_isolation_guard.py</code>: Domain-separated HKDF cache keys, single-use memory receipts, dataset-lineage cross-check.</li>
+              <li><code>src/runtime/enclave_sandbox.py</code> &amp; <code>sandbox_worker_main.py</code>: <code>os.lstat</code> symlink-free spawn, process-group <code>SIGKILL</code>, POSIX rlimits &amp; PEP 578 lockdown.</li>
+              <li><code>src/security/remote_enclave_attestation.py</code>: Per-<code>tcb_svn</code> endorsement subkeys &amp; MITM-proof workload binding.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 10: REAL RED-TEAM EXPLOIT WALKTHROUGH & MEASURED RESULTS -->
+      <article class="slide" data-title="10. Red-Team Catches" data-sub="Four real memory, sandbox &amp; attestation exploits caught in Phases 12, 14, 19 &amp; 23">
+        <div>
+          <div class="kicker">Adversarial Red-Team Walkthrough · Phases 12, 14, 19 &amp; 23</div>
+          <h2 class="serif">Four Multi-Tenant Escapes Caught by Our Red-Team—and Measured Results</h2>
+        </div>
+
+        <div class="grid-4">
+          <div class="card-white">
+            <div class="kpi pass">41 / 41</div>
+            <div class="kpi-label">Runtime engines atomically blocking Variation-Selector &amp; 4-offset Base64 secrets</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi accent">10-Tuple</div>
+            <div class="kpi-label">Cryptographic KV-cache isolation dimensions with in-place zeroization</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi pass">0 Bytes</div>
+            <div class="kpi-label">Unbounded parent pipe buffering on 100 MB child stdout bomb tests</div>
+          </div>
+          <div class="card-white">
+            <div class="kpi">TCB-Safe</div>
+            <div class="kpi-label">Per-version endorsement keys prevent enclave firmware self-upgrade</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Vault &amp; Sandbox Escapes Closed (Phases 12 &amp; 14)</h3>
+            <ul class="clean">
+              <li><strong><code>\ufe0f</code> Variation-Selectors &amp; Handle Oracles (Phase 12):</strong> Moved policy auth strictly ahead of vault lookup and synchronized Variation-Selector stripping + 4-offset URL-safe Base64 decoding across all 41 engines.</li>
+              <li><strong><code>chdir("..")</code>, Integer <code>os.open</code> &amp; Pipe Bombs (Phase 14):</strong> Denied <code>chdir</code>/<code>stat</code>/non-read integer <code>os.open</code> bitmasks in PEP 578 and added <code>selectors</code> incremental pipe cap + <code>os.killpg(SIGKILL)</code>.</li>
+            </ul>
+          </div>
+          <div class="card-dark">
+            <h3>TEE &amp; KV-Cache Exploits Closed (Phases 19 &amp; 23)</h3>
+            <ul class="clean">
+              <li><strong><code>TCB_SVN</code> Forgery &amp; MITM Challenge Burn (Phase 19):</strong> Bound <code>tcb_svn</code> directly inside HKDF endorsement keys and burned challenge nonces strictly after MAC verification.</li>
+              <li><strong>VRAM Receipt Nonce DoS &amp; Dataset KV Smuggling (Phase 23):</strong> Burned single-use receipt nonces strictly post-auth and required matching dataset lineage proofs on dataset-derived KV blocks.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: EXPLICIT HONESTY BOUNDARIES & OPEN CHALLENGES -->
+      <article class="slide" data-title="11. Honesty &amp; Open Walls" data-sub="Python control-plane proofs vs. physical CUDA/ROCm HBM3e driver clearing">
+        <div>
+          <div class="kicker">Engineering Honesty &amp; 2026–2027 Open Frontiers</div>
+          <h2 class="serif">Clear Boundary Between Control-Plane Cryptography and Physical GPU Drivers</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Mechanically Proven Today in Production Code</span>
+            <h3 style="margin-top:8px;">Deterministic Control-Plane &amp; Linux Process Isolation</h3>
+            <ul class="clean">
+              <li><strong>Cryptographic KV-cache key isolation, single-use receipt verification &amp; <code>bytearray(32)</code> zeroization</strong> verified in pure Python (<code>gpu_measured: false</code> in offline self-tests).</li>
+              <li><strong>Real Linux OS subprocess sandboxing</strong> enforcing empty environments, <code>RLIMIT_FSIZE=0</code>, <code>RLIMIT_AS</code>, PEP 578 syscall blocks, and process-group <code>SIGKILL</code>.</li>
+              <li><strong>Zero-dependency deterministic enclave quote verification</strong> enforcing PCR subsets, zero-debug rules, Shamir firmware ratchets, and channel binding.</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Explicit Honesty Boundaries &amp; Open Frontiers</span>
+            <h3 style="margin-top:8px;">Where Physical Silicon &amp; Vendor Drivers Plug In</h3>
+            <ul class="clean">
+              <li><strong>Physical GPU HBM3e &amp; Local Memory Clearing:</strong> Production <code>vLLM</code>/<code>SGLang</code> workers must pair our receipt verifier with patched vendor CUDA/ROCm drivers that physically scrub GPU SRAM/HBM pages (<code>LeftoverLocals</code> mitigation).</li>
+              <li><strong>Hostile Native C/Assembly Binaries:</strong> PEP 578 confines Python compute kernels; untrusted native binaries on public clouds should layer KVM/Firecracker microVMs underneath.</li>
+              <li><strong>Silicon Vendor Root Certificates:</strong> Live AMD KDS / Intel PCS X.509 certificate-chain fetching plugs into our platform endorsement boundary.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="12. Disproof Contract" data-sub="Three falsifiable hardware/memory tests and one-command local verification">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Test Secret Scrubbing, Sandbox Jails, TEE Ratchets &amp; KV Shredding.<br />
+              <span class="accent">Four Self-Test Suites.</span>
+            </h2>
+            <p class="lead">
+              Every memory-isolation, subprocess-jail, remote-attestation, and KV-cache shredding invariant can be tested and falsified locally with zero cloud accounts.
+            </p>
+            <div class="card-dark" style="margin-top:16px;">
+              <div class="mono" style="font-size:11.5px; color:#E9B88A; margin-bottom:4px;"># Run Vault, Hermetic Sandbox, Remote TEE &amp; KV-Cache Isolation self-tests</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v5_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v6_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v10_demo.py --self-test</div>
+              <div class="mono" style="font-size:12.5px; color:#FCF8F0;">python3 scripts/run_north_star_v14_demo.py --self-test</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Subtrend 3.3 Is Disproven If Any Test Passes:</h3>
+            <ul class="clean">
+              <li><strong>1. 41-Engine Obfuscated Secret Escape:</strong> A Variation-Selector-stuffed, 1-byte-shifted URL-safe Base64, or key/value-split runtime secret passes any of the 41 synchronized orchestrator engines.</li>
+              <li><strong>2. KV-Cache Replay or Post-GDPR Ghost:</strong> A single-use GPU memory receipt replays twice, an unauthorized caller burns a rival's receipt nonce, or an erased GDPR subject's 32-byte cache key remains non-zero.</li>
+              <li><strong>3. Sandbox Escape or TEE Firmware Rollback:</strong> Sandboxed code reads parent files via <code>chdir("..")</code>, OOMs parent RAM via <code>stdout</code> flood, or a quote below <code>min_tcb_svn</code> verifies.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 3.3 · Preventing Memory Leaks Between Customers on Shared AI Hardware</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>

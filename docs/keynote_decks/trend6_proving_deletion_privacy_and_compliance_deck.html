@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Trend 6 Keynote — Proving Deletion, Privacy, Source Quotes &amp; Compliance Without Exposing Data</title>
+  <title>Trend 6 Master Keynote — Proving Deletion, Privacy, Source Quotes &amp; Compliance Without Exposing Data</title>
   <style>
     :root {
       --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
@@ -28,7 +28,7 @@
     .btn-primary:hover:not(:disabled) { background: #8F471E; }
     .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
     .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
-    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 6.25%; }
     .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
     .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
     .pill:hover { background: var(--latte); color: var(--ink); }
@@ -47,15 +47,15 @@
     .slide.active { display: flex; }
     @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
     .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
-    h1 { margin: 0; font-size: 36px; line-height: 1.12; color: var(--ink); }
-    h2 { margin: 0; font-size: 28px; line-height: 1.18; color: var(--ink); }
+    h1 { margin: 0; font-size: 35px; line-height: 1.13; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
     h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
-    .lead { margin: 8px 0 0; font-size: 15px; color: var(--muted); max-width: 860px; }
+    .lead { margin: 8px 0 0; font-size: 15px; color: var(--muted); max-width: 880px; }
     .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
     .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-    .grid-hero { display: grid; grid-template-columns: 1.22fr 1fr; gap: 24px; align-items: center; }
+    .grid-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
     .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
     .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
     .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
@@ -64,13 +64,13 @@
     .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
     .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
     .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
-    .kpi { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi { font-size: 25px; font-weight: 800; line-height: 1.1; color: var(--ink); }
     .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
     ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
     ul.clean li { margin-bottom: 6px; }
-    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.5px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
-    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 12px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
-    table.editorial td { padding: 9px 12px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.1px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
     table.editorial tr:last-child td { border-bottom: none; }
     .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
     .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
@@ -88,7 +88,7 @@
       <div class="controls">
         <button id="overviewBtn" class="btn">Grid View (G)</button>
         <button id="prevBtn" class="btn">&larr; Prev</button>
-        <span id="counter" class="counter mono">1 / 12</span>
+        <span id="counter" class="counter mono">1 / 16</span>
         <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
       </div>
     </header>
@@ -99,451 +99,611 @@
 
     <main id="stage" class="stage">
 
-      <!-- SLIDE 1: COVER -->
-      <article class="slide active" data-title="1. Cover" data-sub="Mathematical proofs of erasure, privacy, citations &amp; post-quantum custody">
+      <!-- SLIDE 1: COVER & EXECUTIVE THESIS (SVG #1) -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Mathematical proofs of erasure, privacy, source quotes &amp; post-quantum custody">
         <div class="grid-hero">
           <div>
-            <span class="tag">Trend 6 · Subtrends 6.1, 6.2 &amp; 6.3 · Post-Quantum &amp; Zero-PII Proofs</span>
+            <span class="tag">Trend 6 Master Keynote · Subtrends 6.1, 6.2 &amp; 6.3</span>
             <h1 class="serif" style="margin-top:12px;">
               Replace "Trust-Me" Compliance PDFs<br />
               <span class="accent">With Blinded Proofs, Shredded Keys &amp; Hash Signatures.</span>
             </h1>
             <p class="lead">
-              Deleting a SQL row leaves copies in RAG corpora and GPU caches; logging raw emails inside a GDPR deletion log breaks privacy law; and RSA/ECDSA signatures face 2030 federal post-quantum sunset deadlines. We prove deletion, source quotes, differential privacy, and regulatory compliance mathematically—while exposing zero raw records.
+              Deleting a SQL row leaves copies inside RAG corpora and warm GPU caches; logging raw emails inside a GDPR deletion log violates privacy law; cited numbers drift from <code>$1.4M</code> to <code>$14M</code>; and RSA/ECDSA signatures face binding 2030 federal sunset deadlines. We prove deletion, source quotes, differential privacy, and regulatory compliance mathematically—while exposing zero raw records.
             </p>
             <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
               <span class="tag tag-pass">0 Plaintext Subject IDs Logged</span>
               <span class="tag tag-pass">Zero-Float CKS2020 Privacy</span>
-              <span class="tag tag-pass">MSS-Lamport-SHA256 + Shamir (k,n)</span>
+              <span class="tag tag-pass">SHA-256 Hash Trees + Shamir (k,n)</span>
             </div>
           </div>
 
           <div class="draft-grid">
             <svg viewBox="0 0 420 300" role="img" aria-label="Three cryptographic proof pillars for erasure, outbound verification, and post-quantum custody">
-              <rect x="20" y="18" width="380" height="78" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
-              <text x="36" y="42" font-size="10.5" font-weight="700" fill="#E9B88A">6.1 CRYPTOGRAPHIC ERASURE &amp; UNLEARNING</text>
-              <text x="36" y="62" font-size="12" font-weight="700" fill="#FCF8F0">Zeroize bytearray(32) DEKs + Dataset &amp; KV-Cache Barriers</text>
-              <text x="36" y="80" font-size="10" fill="#D7C8B5">Blinded RFC 6962 tombstones · Gen-1 stays dead even after Gen-2 signup</text>
+              <rect x="18" y="16" width="384" height="80" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="34" y="40" font-size="10.5" font-weight="700" fill="#E9B88A">6.1 CRYPTOGRAPHIC ERASURE &amp; LIVE UNLEARNING</text>
+              <text x="34" y="60" font-size="12" font-weight="700" fill="#FCF8F0">Zeroize 32-Byte Keys + Dataset &amp; GPU Cache Barriers</text>
+              <text x="34" y="79" font-size="10" fill="#D7C8B5">Blinded RFC 6962 tombstones · Gen-1 stays dead even after Gen-2 signup</text>
 
-              <rect x="20" y="110" width="380" height="78" rx="10" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
-              <text x="36" y="134" font-size="10.5" font-weight="700" fill="#B8D4E3">6.2 CITATIONS, PRIVACY, WATERMARKS &amp; AUDITS</text>
-              <text x="36" y="154" font-size="12" font-weight="700" fill="#FCF8F0">Span-Merkle Quotes + CKS2020 DP + Blinded Compliance</text>
-              <text x="36" y="172" font-size="10" fill="#D7C8B5">Exact numeric entailment · Cf-free leak tracing · Zero-secret auditor verification</text>
+              <rect x="18" y="110" width="384" height="80" rx="10" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="34" y="134" font-size="10.5" font-weight="700" fill="#B8D4E3">6.2 CITATIONS, PRIVACY, WATERMARKS &amp; AUDITS</text>
+              <text x="34" y="154" font-size="12" font-weight="700" fill="#FCF8F0">Span-Merkle Quotes + Integer DP + Blinded Compliance</text>
+              <text x="34" y="173" font-size="10" fill="#D7C8B5">100% numeric entailment · Visible leak anchors · Zero-secret audit roots</text>
 
-              <rect x="20" y="202" width="380" height="78" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
-              <text x="36" y="226" font-size="10.5" font-weight="700" fill="#A6DFC0">6.3 POST-QUANTUM HASH ANCHORS &amp; SHAMIR CUSTODY</text>
-              <text x="36" y="246" font-size="12" font-weight="700" fill="#FCF8F0">MSS-Lamport-SHA256 + Shamir (k, n) Over GF(2^521 - 1)</text>
-              <text x="36" y="264" font-size="10" fill="#D7C8B5">Pure SHA-256 preimage security · No single admin holds a "God key"</text>
+              <rect x="18" y="204" width="384" height="80" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+              <text x="34" y="228" font-size="10.5" font-weight="700" fill="#A6DFC0">6.3 POST-QUANTUM HASH ANCHORS &amp; SHAMIR CUSTODY</text>
+              <text x="34" y="248" font-size="12" font-weight="700" fill="#FCF8F0">Merkle-Lamport SHA-256 + Shamir (k, n) Over GF(2^521 - 1)</text>
+              <text x="34" y="267" font-size="10" fill="#D7C8B5">Pure SHA-256 preimage security · No single admin holds an override key</text>
             </svg>
           </div>
         </div>
         <div class="footer-bar">
-          <span>Verifiable AI Swarms · Trend 6 Executive &amp; Systems Deck</span>
+          <span>Verifiable AI Swarms · Trend 6 Master Executive &amp; Systems Deck (16 Slides)</span>
           <span>Keys: &larr; / &rarr; to navigate · G for Grid View</span>
         </div>
       </article>
 
-      <!-- SLIDE 2: SUBTREND 6.1 THE AUDIT-LOG PARADOX & CRYPTO-SHREDDING -->
-      <article class="slide" data-title="2. True Erasure (6.1)" data-sub="Solving the GDPR audit-log paradox &amp; RAG/KV-cache resurrection">
+      <!-- SLIDE 2: THE 2025–2026 REGULATORY & CRYPTOGRAPHIC SQUEEZE -->
+      <article class="slide" data-title="2. 2026 Reality" data-sub="GDPR Art. 17, EU AI Act Aug 2026 &amp; U.S. EO 14412 / NIST IR 8547 deadlines">
         <div>
-          <div class="kicker">Subtrend 6.1 · Right-to-Be-Forgotten Across the Full AI Stack</div>
-          <h2 class="serif">Logging `"Deleted alice@corp.com"` Breaks Privacy Law Inside the Deletion Log</h2>
+          <div class="kicker">2025–2026 Regulatory &amp; Security Convergence</div>
+          <h2 class="serif">Three Binding Mandates Converging on Enterprise AI Architectures</h2>
           <p class="lead">
-            And running `DELETE FROM users` leaves Alice's records alive inside immutable backups, RAG datasets, and warm GPU KV-caches. Real deletion destroys Alice's per-generation encryption keys in place.
-          </p>
-        </div>
-
-        <div class="draft-grid">
-          <svg viewBox="0 0 860 220" role="img" aria-label="Cryptographic erasure zeroizing per-subject bytearray(32) DEK and propagating generation bounds to datasets and KV-caches">
-            <rect x="18" y="26" width="236" height="168" rx="10" fill="#FCF8F0" stroke="#A85728" stroke-width="2" />
-            <text x="136" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="#A85728">1. BLINDED SUBJECT VAULT</text>
-            <text x="136" y="76" text-anchor="middle" font-size="10.5" fill="#35261E">NFKC + casefold("Ａlice")</text>
-            <text x="136" y="96" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">&rarr; HKDF-HMAC Blind ID</text>
-            <text x="136" y="120" text-anchor="middle" font-size="10.5" fill="#2E6B4E">0 plaintext IDs in audit log!</text>
-            <text x="136" y="146" text-anchor="middle" font-size="10" font-family="monospace" fill="#6B594B">Gen-1 Key: bytearray(32)</text>
-
-            <path d="M 256 110 H 302" stroke="#9B2C2C" stroke-width="2.2" />
-
-            <rect x="304" y="26" width="250" height="168" rx="10" fill="#2A1D17" stroke="#9B2C2C" stroke-width="2" />
-            <text x="429" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F7E4E4">2. IN-PLACE KEY SHREDDING</text>
-            <text x="429" y="80" text-anchor="middle" font-size="11" font-family="monospace" fill="#FCF8F0">dek[:] = \x00 * 32</text>
-            <text x="429" y="106" text-anchor="middle" font-size="10.5" fill="#D7C8B5">All backups &amp; cek1 ciphertexts</text>
-            <text x="429" y="123" text-anchor="middle" font-size="10.5" fill="#D7C8B5">turn into unreadable noise.</text>
-            <text x="429" y="152" text-anchor="middle" font-size="10" font-weight="700" fill="#A6DFC0">RFC 6962 Tombstone Certificate</text>
-            <text x="429" y="169" text-anchor="middle" font-size="9.5" fill="#E9B88A">Hydrated fail-closed on cold start</text>
-
-            <path d="M 556 110 H 602" stroke="#2E6B4E" stroke-width="2.2" />
-
-            <rect x="604" y="26" width="238" height="168" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
-            <text x="723" y="52" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2E6B4E">3. LIVE UNLEARNING BARRIER</text>
-            <text x="723" y="78" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#241914">tomb_gen &lt; gen &le; max_valid</text>
-            <text x="723" y="104" text-anchor="middle" font-size="10.5" fill="#9B2C2C">• Blocks Gen-1 RAG/RLHF proofs</text>
-            <text x="723" y="124" text-anchor="middle" font-size="10.5" fill="#9B2C2C">• Zeroizes Gen-1 GPU KV blocks</text>
-            <text x="723" y="152" text-anchor="middle" font-size="10" font-weight="700" fill="#2E6B4E">Even after Gen-2 Shamir re-signup,</text>
-            <text x="723" y="169" text-anchor="middle" font-size="10" font-weight="700" fill="#2E6B4E">Gen-1 stays permanently dead!</text>
-          </svg>
-        </div>
-      </article>
-
-      <!-- SLIDE 3: SUBTREND 6.2 CITATIONS & ZERO-FLOAT DIFFERENTIAL PRIVACY -->
-      <article class="slide" data-title="3. Quotes &amp; Privacy (6.2)" data-sub="Stopping citation laundering (-$250M -> +$888B) &amp; float-DP leaks">
-        <div>
-          <div class="kicker">Subtrend 6.2 · Grounded Claims &amp; Mathematical Cohort Privacy</div>
-          <h2 class="serif">Citing a Real Document Means Nothing If `-$250M INSOLVENT` Becomes `+$250M SOLVENT`</h2>
-        </div>
-
-        <div class="grid-2">
-          <div class="card-white" style="border-top:4px solid var(--caramel);">
-            <span class="tag">RFC 6962 Span-Merkle Citation Grounding</span>
-            <h3 style="margin-top:8px;">Exact Character Spans + Numeric &amp; Negation Entailment</h3>
-            <ul class="clean">
-              <li><strong>Merkle Chunk Proof:</strong> Verifies exact `[start_char, end_char)` quote SHA-256 against the corpus RFC 6962 Merkle root, TTL, and trust floor.</li>
-              <li><strong>No Substring Inversions:</strong> Word-boundary + negation-polarity checks prevent `"SOLVENT"` from matching inside `"INSOLVENT"` or `"not solvent"`.</li>
-              <li><strong>Every Number Grounded:</strong> Parses signed (`-999M`), decimal (`.99`), scientific (`1e9`), and magnitude (`888B`, `250k`) numbers—blocking any unentailed figure!</li>
-            </ul>
-          </div>
-
-          <div class="card-white" style="border-top:4px solid var(--slate);">
-            <span class="tag">Zero-Float CKS2020 Differential Privacy</span>
-            <h3 style="margin-top:8px;">Defeating Float-LSB Attacks &amp; `S \ {Alice}` Differencing</h3>
-            <ul class="clean">
-              <li><strong>Zero Floats (Mironov Defense):</strong> Implements Canonne-Kamath-Steinke (2020) exact rational Discrete-Laplace noise over `secrets.randbelow`.</li>
-              <li><strong>Anti-Differencing &amp; Zero-Decoy Filter:</strong> Enforces `k &ge; 5` distinct blinded users and rejects `S` vs. `S \ {Alice}` overlapping queries across epochs—ignoring `value=0` decoy padding!</li>
-              <li><strong>Zero Audit Leakage:</strong> Never logs raw counts, raw sums, or noise deltas.</li>
-            </ul>
-          </div>
-        </div>
-      </article>
-
-      <!-- SLIDE 4: WATERMARKS, OUROBOROS LOOPS & ZKCOMP1 COMPLIANCE -->
-      <article class="slide" data-title="4. Leaks &amp; Audits (6.2)" data-sub="Cf-free leak attribution, Ouroboros loop guard &amp; zero-secret regulatory proofs">
-        <div>
-          <div class="kicker">Subtrend 6.2 · Outbound Provenance &amp; External Regulatory Audits</div>
-          <h2 class="serif">Trace Leaked Excerpts Without Invisible Unicode—and Audit Without Sharing Secrets</h2>
-        </div>
-
-        <div class="grid-2">
-          <div class="card-white" style="border-top:4px solid var(--forest);">
-            <span class="tag tag-pass">`Cf`-Free Provenance Watermark &amp; Ouroboros Guard</span>
-            <h3 style="margin-top:8px;">Why Visible `(ref-...)` Micro-Anchors Beat Zero-Width Unicode</h3>
-            <ul class="clean">
-              <li><strong>Zero `Cf` Characters:</strong> Invisible zero-width tags get stripped by Slack/HTML and violate Trojan-Source rules. Visible `(ref-&lt;16_hex&gt;)` footnote anchors survive plaintext copy-paste.</li>
-              <li><strong>Collage Attribution:</strong> Sequential boundary scanning catches 2-partner spliced leaks (`WatermarkCollusionDetectedError`) with ledger fallback past 512-cache eviction.</li>
-              <li><strong>5-Word Shingle Ouroboros Block:</strong> Stops RAG crawlers from re-ingesting prior AI outputs—even buried inside 2,100 words of boilerplate!</li>
-            </ul>
-          </div>
-
-          <div class="card-dark">
-            <span class="tag">Zero-Shared-Secret `zkcomp1` Compliance Bundles</span>
-            <h3 style="margin-top:8px;">Proving EU AI Act / NIST / SOC 2 Controls With Zero PII</h3>
-            <ul class="clean">
-              <li><strong>Symmetric HMAC Flaw:</strong> If an external auditor shares a symmetric verification key, the auditor can <em>forge</em> compliance bundles!</li>
-              <li><strong>32-Leaf `MSS-Lamport-SHA256` Public Root:</strong> External regulators hold only a 64-byte public root token—zero shared secret, zero forgery risk.</li>
-              <li><strong>Selective RFC 6962 Control Openings:</strong> Reveals satisfied control counts (`0` raw `details_json` / PII), domain-separates tenant blinding per framework, and checks `tenant` + `"system"` violations live!</li>
-            </ul>
-          </div>
-        </div>
-      </article>
-
-      <!-- SLIDE 5: SUBTREND 6.3 POST-QUANTUM HASH SIGNATURES -->
-      <article class="slide" data-title="5. Post-Quantum (6.3)" data-sub="EO 14412 (2030 deadline) and why SHA-256 hash signatures are the safest anchor">
-        <div>
-          <div class="kicker">Subtrend 6.3 · Post-Quantum Cryptographic Agility</div>
-          <h2 class="serif">Why Hash-Based Signatures (`SHA-256`) Are the Most Conservative Post-Quantum Bet</h2>
-          <p class="lead">
-            Following NIST FIPS 203/204/205 (Aug 2024) and U.S. Executive Order 14412 (June 2026), federal contractors face binding 2030–2031 deadlines to replace quantum-breakable RSA and ECDSA.
+            Between August 2024 and December 2026, privacy law, AI provenance rules, and federal cryptographic deprecation timelines collided into one engineering problem: proving behavior without leaking data.
           </p>
         </div>
 
         <div class="grid-3">
           <div class="card-white" style="border-top:4px solid var(--crimson);">
-            <span class="tag tag-alert">RSA &amp; ECDSA</span>
-            <h3 style="margin-top:8px;">Broken by Shor's Algorithm</h3>
-            <p style="font-size:12.5px;">Factoring and elliptic-curve discrete logs collapse polynomial-time on fault-tolerant quantum hardware; NIST IR 8547 (Oct 2026) schedules deprecation after 2030.</p>
+            <span class="tag tag-alert">GDPR Art. 17 &amp; CA Delete Act</span>
+            <h3 style="margin-top:8px;">30–45 Day Provable Erasure</h3>
+            <p style="font-size:12.6px; color:#3E2F26;">European regulators and California's 2026 Delete Act require destroying personal records across backups, vector HNSW graphs, and caches—while forbidding plaintext user emails inside immutable deletion logs.</p>
           </div>
+
           <div class="card-white" style="border-top:4px solid var(--caramel);">
-            <span class="tag">Custom Lattice Code Risk</span>
-            <h3 style="margin-top:8px;">Easy for AI to Implement Wrong</h3>
-            <p style="font-size:12.5px;">Lattice schemes (`ML-DSA` / `Falcon`) give small signatures, but custom rejection-sampling or Gaussian float math is notorious for subtle timing and norm side-channels.</p>
+            <span class="tag">EU AI Act &amp; ISO/IEC 42001</span>
+            <h3 style="margin-top:8px;">Continuous Grounded &amp; Blinded Audits</h3>
+            <p style="font-size:12.6px; color:#3E2F26;">August 2026 EU AI Act transparency rules and SOC 2 / ISO 42001 demand verifiable source quotes, synthetic-content provenance, and continuous control evidence—without dumping customer PII to third-party portals.</p>
           </div>
+
           <div class="card-white" style="border-top:4px solid var(--forest);">
-            <span class="tag tag-pass">Hash-Based (`MSS-Lamport` / FIPS 205)</span>
-            <h3 style="margin-top:8px;">Relies Solely on `SHA-256`</h3>
-            <p style="font-size:12.5px;">If `SHA-256` preimage resistance holds, Merkle-Lamport signatures hold—zero lattices, zero floats, zero external C libraries, paired with classical `HMAC-SHA512` hybrid MACs.</p>
-          </div>
-        </div>
-
-        <div class="callout">
-          <strong>40-Thread One-Time Leaf Safety:</strong> Reusing a Lamport leaf index twice leaks ~75% of secret preimages. Our `HashBasedPostQuantumAnchor` pre-checks power-of-two capacity and secret hygiene <em>before</em> atomically burning each leaf index under lock.
-        </div>
-      </article>
-
-      <!-- SLIDE 6: SHAMIR (K, N) THRESHOLD BREAK-GLASS CUSTODY -->
-      <article class="slide" data-title="6. Shamir Key Split (6.3)" data-sub="Eliminating the single-admin 'God key' across all 14 emergency overrides">
-        <div>
-          <div class="kicker">Subtrend 6.3 · Information-Theoretic Threshold Custody</div>
-          <h2 class="serif">No Single Phished Admin Should Ever Hold a Master Override Key</h2>
-        </div>
-
-        <div class="grid-hero">
-          <div class="draft-grid">
-            <svg viewBox="0 0 460 240" role="img" aria-label="Shamir 3-of-5 polynomial secret sharing over GF(2^521 - 1) producing payload-bound single-use receipt with zero secret exposure">
-              <rect x="16" y="16" width="130" height="40" rx="7" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="2" />
-              <text x="81" y="40" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E6B4E">Custodian 1 Share</text>
-              <rect x="16" y="68" width="130" height="40" rx="7" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="2" />
-              <text x="81" y="92" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E6B4E">Custodian 2 Share</text>
-              <rect x="16" y="120" width="130" height="40" rx="7" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="2" />
-              <text x="81" y="144" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E6B4E">Custodian 3 Share</text>
-              <rect x="16" y="172" width="130" height="48" rx="7" fill="#F7E4E4" stroke="#9B2C2C" stroke-dasharray="4 3" />
-              <text x="81" y="193" text-anchor="middle" font-size="10" font-weight="700" fill="#9B2C2C">2 Shares Alone =</text>
-              <text x="81" y="208" text-anchor="middle" font-size="10" fill="#9B2C2C">0 Bits Learned!</text>
-
-              <path d="M 148 88 H 188" stroke="#241914" stroke-width="2" />
-
-              <rect x="190" y="22" width="254" height="196" rx="11" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
-              <text x="317" y="47" text-anchor="middle" font-size="11" font-weight="700" fill="#E9B88A">GF(2^521 - 1) CEREMONY BROKER</text>
-              <text x="208" y="72" font-size="10.5" fill="#FCF8F0">1. Verify live ledger manifest anchor</text>
-              <text x="208" y="93" font-size="10.5" fill="#FCF8F0">2. Verify per-share HKDF MACs FIRST</text>
-              <text x="208" y="114" font-size="10.5" fill="#FCF8F0">3. Check ALL &gt; k shares fit degree k-1</text>
-              <text x="208" y="135" font-size="10.5" fill="#FCF8F0">4. Discard secret from local scope!</text>
-              <rect x="208" y="152" width="218" height="48" rx="7" fill="#2E6B4E" />
-              <text x="317" y="173" text-anchor="middle" font-size="10.5" font-weight="700" fill="#FCF8F0">Mints Single-Use Payload-Bound</text>
-              <text x="317" y="190" text-anchor="middle" font-size="10" font-family="monospace" fill="#E3EFE8">break-glass-receipt-v1 (0 Key Leak)</text>
-            </svg>
-          </div>
-
-          <div class="card-white">
-            <h3>Why Per-Action Payload Binding Beats Vault Unsealing</h3>
-            <p style="font-size:13px; color:#3E2F26;">HashiCorp Vault uses Shamir shares to <em>unseal the whole server indefinitely</em>. In an autonomous swarm, unlocking one emergency action must never unseal everything!</p>
-            <ul class="clean">
-              <li>Governs <strong>all 14 constitutional safety ratchets</strong> (deep rollback, protected code paths, TCB floors, GDPR re-onboarding, mission anchors, Biba declassification).</li>
-              <li><strong>Over-Threshold Poison Catch:</strong> Submitting 4 shares on a 3-of-5 split with 1 corrupted middle share is deterministically rejected.</li>
-            </ul>
+            <span class="tag tag-pass">U.S. EO 14412 &amp; NIST IR 8547</span>
+            <h3 style="margin-top:8px;">2030–2031 Post-Quantum Deadlines</h3>
+            <p style="font-size:12.6px; color:#3E2F26;"><strong>EO 14412 (June 22, 2026)</strong> and <strong>NIST IR 8547 (Oct 27, 2026)</strong> mandate migrating high-impact systems to post-quantum key exchange by <strong>Dec 31, 2030</strong> and post-quantum signatures by <strong>Dec 31, 2031</strong>.</p>
           </div>
         </div>
       </article>
 
-      <!-- SLIDE 7: REAL RED-TEAM CATCHES IN TREND 6 -->
-      <article class="slide" data-title="7. Red-Team Catches" data-sub="Four subtle privacy &amp; cryptographic exploits closed in Phases 14–23">
+      <!-- SLIDE 3: SUBTREND 6.1 PROBLEM & MECHANISM (SVG #2) -->
+      <article class="slide" data-title="3. True Erasure (6.1)" data-sub="Solving the GDPR audit-log paradox &amp; RAG/GPU cache resurrection">
         <div>
-          <div class="kicker">Adversarial Hardening Proof</div>
-          <h2 class="serif">Four Subtle Math &amp; Lifecycle Loopholes Closed by Parallel Audits</h2>
+          <div class="kicker">Subtrend 6.1 · Cryptographic Erasure Across the Full AI Stack</div>
+          <h2 class="serif">Logging <code>"Deleted alice@corp.com"</code> Breaks Privacy Law Inside the Deletion Log</h2>
+          <p class="lead">
+            And running <code>DELETE FROM users</code> leaves Alice's records alive inside offline backups, RAG datasets, and warm GPU prefix caches. Real erasure zeroes Alice's per-generation mutable key buffer in place.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 220" role="img" aria-label="Three-step cryptographic erasure flow: blinded subject vault, in-place 32-byte key zeroization with RFC 6962 tombstone receipt, and live generation barrier across RAG datasets and GPU caches">
+            <rect x="18" y="24" width="238" height="172" rx="10" fill="#FCF8F0" stroke="#A85728" stroke-width="2" />
+            <text x="137" y="50" text-anchor="middle" font-size="11.5" font-weight="700" fill="#A85728">1. BLINDED SUBJECT VAULT</text>
+            <text x="137" y="75" text-anchor="middle" font-size="10.5" fill="#35261E">Raw Hygiene &rarr; NFKC + Casefold</text>
+            <text x="137" y="96" text-anchor="middle" font-size="10" font-family="monospace" fill="#241914">&rarr; Keyed HKDF Blind Digest</text>
+            <text x="137" y="121" text-anchor="middle" font-size="10.5" font-weight="700" fill="#2E6B4E">0 plaintext IDs in audit log!</text>
+            <text x="137" y="148" text-anchor="middle" font-size="10" font-family="monospace" fill="#6B594B">Gen-1 Key: bytearray(32)</text>
+
+            <path d="M 258 110 H 302" stroke="#9B2C2C" stroke-width="2.2" />
+
+            <rect x="304" y="24" width="252" height="172" rx="10" fill="#2A1D17" stroke="#9B2C2C" stroke-width="2" />
+            <text x="430" y="50" text-anchor="middle" font-size="11.5" font-weight="700" fill="#F7E4E4">2. IN-PLACE KEY SHREDDING</text>
+            <text x="430" y="78" text-anchor="middle" font-size="11" font-family="monospace" fill="#FCF8F0">dek[:] = 0x00 * 32</text>
+            <text x="430" y="104" text-anchor="middle" font-size="10.5" fill="#D7C8B5">All offline backups &amp; sealed records</text>
+            <text x="430" y="121" text-anchor="middle" font-size="10.5" fill="#D7C8B5">turn into unreadable random noise.</text>
+            <text x="430" y="150" text-anchor="middle" font-size="10" font-weight="700" fill="#A6DFC0">RFC 6962 Tombstone Certificate</text>
+            <text x="430" y="168" text-anchor="middle" font-size="9.5" fill="#E9B88A">Hydrated fail-closed on cold restart</text>
+
+            <path d="M 558 110 H 602" stroke="#2E6B4E" stroke-width="2.2" />
+
+            <rect x="604" y="24" width="238" height="172" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="723" y="50" text-anchor="middle" font-size="11.5" font-weight="700" fill="#2E6B4E">3. LIVE UNLEARNING BARRIER</text>
+            <text x="723" y="77" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#241914">tomb_gen &lt; gen &le; max_valid</text>
+            <text x="723" y="103" text-anchor="middle" font-size="10.5" fill="#9B2C2C">• Blocks Gen-1 RAG/training proofs</text>
+            <text x="723" y="123" text-anchor="middle" font-size="10.5" fill="#9B2C2C">• Zeroizes Gen-1 GPU cache keys</text>
+            <text x="723" y="150" text-anchor="middle" font-size="10" font-weight="700" fill="#2E6B4E">Even after Gen-2 Shamir re-signup,</text>
+            <text x="723" y="168" text-anchor="middle" font-size="10" font-weight="700" fill="#2E6B4E">Gen-1 stays permanently dead!</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: SUBTREND 6.1 HARD TRAPS -->
+      <article class="slide" data-title="4. Erasure Traps (6.1)" data-sub="Immutable heap bytes, future-generation inflation &amp; re-signup laundering">
+        <div>
+          <div class="kicker">Subtrend 6.1 · Systems &amp; Lifecycle Traps</div>
+          <h2 class="serif">Four Subtle Erasure Traps That Break Naive "Crypto-Shredding"</h2>
         </div>
 
         <div class="grid-2">
-          <div class="card-white">
-            <span class="tag tag-alert">Catch 1 · Future-Generation Inflation</span>
-            <h3 style="margin-top:6px;">Tagging Samples `gen = 2` Before `gen = 1` Was Shredded</h3>
-            <p style="font-size:13px;">Checking only `sample_gen > tombstone_gen` (`2 > 1`) would let pre-inflated `gen=2` data survive `gen=1` deletion! Enforcing `tombstone_gen < gen <= max_valid_gen` blocked unissued generation numbers across datasets and KV-caches.</p>
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 1 · Immutable Python <code>bytes</code> in Heap RAM</span>
+            <h3 style="margin-top:8px;">Why <code>del key</code> Leaves 256-Bit Keys Alive in Memory</h3>
+            <p style="font-size:13px; color:#3E2F26;">Python <code>bytes</code> cannot be mutated in place; <code>del key</code> merely drops a reference count while raw key bytes linger on <code>pymalloc</code> heap pages. Keys must reside exclusively in mutable <code>bytearray(32)</code> buffers zeroed byte-by-byte.</p>
           </div>
 
-          <div class="card-white">
-            <span class="tag tag-alert">Catch 2 · Zero-Value Decoy Differencing</span>
-            <h3 style="margin-top:6px;">Padding `S \ {Alice}` With 4 Dummy `$0` Users</h3>
-            <p style="font-size:13px;">Adding four `value=0` decoy IDs made set symmetric difference equal `5` while isolating Alice's salary! Filtering zero-value decoys out of active cohort deltas defeated padding attacks.</p>
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 2 · Future-Generation Inflation (<code>gen = 99</code>)</span>
+            <h3 style="margin-top:8px;">One-Sided <code>gen &gt; tombstone_gen</code> Creates Immortal Records</h3>
+            <p style="font-size:13px; color:#3E2F26;">Tagging an ingested sample <code>gen = 99</code> before deletion lets `99 > 1<code> survive </code>Gen-1<code> erasure! Enforcing two-sided </code>tombstone_gen &lt; gen &le; max_issued_gen` blocks unissued generations cold.</p>
           </div>
 
-          <div class="card-white">
-            <span class="tag tag-alert">Catch 3 · Symmetric Auditor Forgery</span>
-            <h3 style="margin-top:6px;">External Regulators Sharing HMAC Keys Could Forge</h3>
-            <p style="font-size:13px;">Upgrading external `zkcomp1` compliance bundles to 32-leaf `MSS-Lamport-SHA256` one-time public signatures removed shared verification secrets completely.</p>
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Trap 3 · Re-Onboarding <code>Gen-1</code> Laundering</span>
+            <h3 style="margin-top:8px;">Returning Customers Must Never Revive Deleted History</h3>
+            <p style="font-size:13px; color:#3E2F26;">Clearing a boolean tombstone when Alice returns in July unblocks old January RAG shards. Requiring a Shamir quorum to ratchet <code>Generation 2</code> keeps <code>Generation 1</code> permanently unreadable.</p>
           </div>
 
-          <div class="card-white">
-            <span class="tag tag-alert">Catch 4 · `"system"`-Tenant Breach Masking</span>
-            <h3 style="margin-top:6px;">Global Kill-Switches Firing After Bundle Compilation</h3>
-            <p style="font-size:13px;">Compliance proofs now check forbidden violations across <strong>both</strong> `tenant_id` and `"system"` ledger entries—at compilation <em>and</em> post-`ledger_head_seq` at proof consumption!</p>
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Trap 4 · Raw Secret Scan Before Case-Folding</span>
+            <h3 style="margin-top:8px;">Canonicalizing Fullwidth <code>"Ａlice"</code> Without Masking Leaks</h3>
+            <p style="font-size:13px; color:#3E2F26;">Raw user-ID inputs are scanned for smuggled mixed-case secrets and control characters <em>first</em>, then folded via <code>NFKC + casefold()</code> prior to per-tenant HKDF blinding.</p>
           </div>
         </div>
       </article>
 
-      <!-- SLIDE 8: SOTA RESEARCH MATRIX -->
-      <article class="slide" data-title="8. SOTA Research" data-sub="2020–2026 standards &amp; papers behind Trend 6">
+      <!-- SLIDE 5: SUBTREND 6.2 PROBLEM — CITATION LAUNDERING & FLOAT-DP LEAKS -->
+      <article class="slide" data-title="5. Outbound Leaks (6.2)" data-sub="Citation laundering ($1.4M -> $14M), Mironov float-DP &amp; Model Autophagy">
         <div>
-          <div class="kicker">State-of-the-Art Foundations</div>
-          <h2 class="serif">Standards-Backed Cryptography &amp; Zero-Float Privacy Theory</h2>
+          <div class="kicker">Subtrend 6.2 · Outbound Reports, Telemetry &amp; Provenance Risks</div>
+          <h2 class="serif">When AI Outputs Leave the Network, Four Quiet Leaks Strike</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">1 · Citation Laundering</span>
+            <h3 style="margin-top:8px;">Real Source Links Hiding <code>$1.4M &rarr; $14M</code> &amp; <code>INSOLVENT</code> Flips</h3>
+            <p style="font-size:13px; color:#3E2F26;">Models cite an authentic filing paragraph <code>[chars 120..340]</code> while shifting <code>$1.4M</code> to <code>$14M</code>, flipping <code>-$250M</code> to <code>+$250M</code>, or matching <code>"SOLVENT"</code> as a substring inside <code>"INSOLVENT"</code>.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">2 · Floating-Point DP &amp; <code>$0</code> Decoys</span>
+            <h3 style="margin-top:8px;">Mironov LSB Bit Attacks &amp; Cohort Differencing</h3>
+            <p style="font-size:13px; color:#3E2F26;">IEEE-754 float Laplace noise leaks exact counts via mantissa rounding gaps (Mironov, CCS 2012), while querying <code>S</code> then <code>(S \ {Alice}) U {4 zero-dollar decoys}</code> isolates Alice's exact salary.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">3 · Model Autophagy &amp; Collage Leaks</span>
+            <h3 style="margin-top:8px;">Ouroboros Synthetic Loops &amp; Stripped Invisible Tags</h3>
+            <p style="font-size:13px; color:#3E2F26;">RAG crawlers re-ingest prior AI memos (*Nature* 2024 Model Collapse), while chat/email sanitizers strip invisible Unicode watermarks from 2-partner spliced collage leaks.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">4 · PII Audit Dumps &amp; Shared-Key Forgery</span>
+            <h3 style="margin-top:8px;">GRC Screenshot Portals &amp; Symmetric HMAC Flaws</h3>
+            <p style="font-size:13px; color:#3E2F26;">Exporting raw <code>audit.log</code> files to external auditors leaks customer PII; sharing a symmetric HMAC key lets any external auditor forge compliance bundles.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 6: SUBTREND 6.2 MECHANISM — QUOTES & INTEGER DP (SVG #3) -->
+      <article class="slide" data-title="6. Quotes &amp; Privacy (6.2)" data-sub="RFC 6962 span-Merkle numeric entailment &amp; CKS2020 zero-float Discrete Laplace">
+        <div>
+          <div class="kicker">Subtrend 6.2 · Deterministic Grounding &amp; Exact Integer Privacy</div>
+          <h2 class="serif">Deterministic Span-Merkle Entailment &amp; Zero-Float Discrete-Laplace Math</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 226" role="img" aria-label="Left box showing 4-step RFC 6962 character-span Merkle and signed/magnitude numeric entailment; right box showing 100% integer Canonne-Kamath-Steinke Discrete Laplace and active-contributor differencing filter">
+            <rect x="16" y="18" width="404" height="190" rx="11" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="34" y="44" font-size="11.5" font-weight="700" fill="#A85728">SPAN-MERKLE &amp; NUMERIC ENTAILMENT</text>
+            <text x="34" y="70" font-size="10.4" fill="#241914">1. Verify RFC 6962 chunk-Merkle root + live TTL/revocation</text>
+            <text x="34" y="92" font-size="10.4" fill="#241914">2. Match exact slice SHA-256(chunk[start:end]) == quote_hash</text>
+            <text x="34" y="114" font-size="10.4" fill="#241914">3. Enforce word boundaries + negation window (not / never / in-)</text>
+            <text x="34" y="136" font-size="10.4" fill="#241914">4. Parse signed (-250M), leading-dot (.99), scientific (1e9) &amp;</text>
+            <text x="34" y="154" font-size="10.4" fill="#241914">   scale (K/M/B/T/bps/%) tokens &rarr; 0 ungrounded numbers pass!</text>
+            <text x="34" y="184" font-size="10.2" font-weight="700" fill="#2E6B4E">Zero secondary LLM judge · Zero prompt-injection surface</text>
+
+            <rect x="440" y="18" width="404" height="190" rx="11" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+            <text x="458" y="44" font-size="11.5" font-weight="700" fill="#B8D4E3">100% ZERO-FLOAT CKS2020 DIFFERENTIAL PRIVACY</text>
+            <text x="458" y="70" font-size="10.4" fill="#FCF8F0">1. Rational Von Neumann Bernoulli(exp(-p/q)) over CSPRNG bits</text>
+            <text x="458" y="92" font-size="10.4" fill="#FCF8F0">2. Epoch-invariant HMAC subject blinding + order-free clamp</text>
+            <text x="458" y="114" font-size="10.4" fill="#FCF8F0">3. Require k &ge; 5 distinct active subjects per cohort release</text>
+            <text x="458" y="136" font-size="10.4" fill="#FCF8F0">4. Reject overlapping queries across sliding epoch history</text>
+            <text x="458" y="154" font-size="10.4" fill="#E9B88A">   while filtering out value = 0 decoy padding accounts!</text>
+            <text x="458" y="184" font-size="10.2" font-weight="700" fill="#A6DFC0">0 floats in RAM · 0 raw sums or noise deltas in audit log</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: SUBTREND 6.2 PROVENANCE & BLINDED AUDITS (SVG #4) -->
+      <article class="slide" data-title="7. Watermarks &amp; Audits (6.2)" data-sub="Strip-resistant visible anchors, 5-word shingle guards &amp; public-root blinded audits">
+        <div>
+          <div class="kicker">Subtrend 6.2 · Strip-Resistant Provenance &amp; Zero-Secret External Audits</div>
+          <h2 class="serif">Trace Collage Leaks Without Invisible Characters—and Audit With Zero PII</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 220" role="img" aria-label="Left diagram showing visible citation micro-anchors surviving plaintext copy-paste and 5-word shingle containment stopping Ouroboros self-ingestion; right diagram showing blinded RFC 6962 compliance openings signed by a 64-byte post-quantum public root">
+            <rect x="16" y="16" width="404" height="188" rx="11" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="34" y="42" font-size="11.3" font-weight="700" fill="#2E6B4E">STRIP-RESISTANT VISIBLE ANCHORS &amp; SHINGLES</text>
+            <text x="34" y="66" font-size="10.2" fill="#35261E">• 0 invisible format chars (preserves Trojan-Source defense)</text>
+            <text x="34" y="86" font-size="10.2" font-family="monospace" fill="#241914">"Margin rose 12% (ref-4f8a9c12e03b71d5)."</text>
+            <text x="34" y="108" font-size="10.2" fill="#35261E">• 3 matched segments = 192-bit MAC (2^-192 framing bound)</text>
+            <text x="34" y="128" font-size="10.2" fill="#35261E">• Sequential boundary scan catches 2-partner spliced collages</text>
+            <text x="34" y="148" font-size="10.2" font-weight="700" fill="#9B2C2C">• Sliding 5-word shingle containment blocks tag-stripped</text>
+            <text x="34" y="165" font-size="10.2" font-weight="700" fill="#9B2C2C">  Ouroboros memos buried inside 2,100 words of boilerplate!</text>
+
+            <rect x="440" y="16" width="404" height="188" rx="11" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+            <text x="458" y="42" font-size="11.3" font-weight="700" fill="#A6DFC0">ZERO-SHARED-SECRET BLINDED AUDIT BUNDLES</text>
+            <text x="458" y="66" font-size="10.2" fill="#FCF8F0">• Verifies full audit chain + Shamir-ratcheted control policy</text>
+            <text x="458" y="86" font-size="10.2" fill="#FCF8F0">• Checks tenant + "system" violations up to consumption head</text>
+            <text x="458" y="106" font-size="10.2" fill="#FCF8F0">• Domain-separates tenant blinding per regulatory framework</text>
+            <text x="458" y="126" font-size="10.2" fill="#FCF8F0">• Selective RFC 6962 control openings expose 0 raw JSON / PII</text>
+            <rect x="458" y="142" width="368" height="44" rx="6" fill="#2E6B4E" />
+            <text x="642" y="161" text-anchor="middle" font-size="10.2" font-weight="700" fill="#FCF8F0">Signed by 32-Leaf Post-Quantum SHA-256 Merkle Tree</text>
+            <text x="642" y="177" text-anchor="middle" font-size="9.8" fill="#E3EFE8">Auditor holds ONLY 64-byte public root &rarr; Impossible to forge</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 8: SUBTREND 6.3 PROBLEM — POST-QUANTUM & SINGLE-ADMIN OVERRIDES -->
+      <article class="slide" data-title="8. Crypto Root Risk (6.3)" data-sub="2030/2031 RSA/ECDSA sunset, custom lattice bugs &amp; single-admin override risk">
+        <div>
+          <div class="kicker">Subtrend 6.3 · Post-Quantum Migration &amp; Emergency Custody Risk</div>
+          <h2 class="serif">Why Hash Signatures &amp; Multi-Custodian Splits Beat Custom Lattices &amp; Master Keys</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">RSA &amp; ECDSA Sunset</span>
+            <h3 style="margin-top:8px;">Broken by Shor's Algorithm</h3>
+            <p style="font-size:12.6px; color:#3E2F26;">Factoring and elliptic-curve discrete logs collapse polynomial-time on fault-tolerant quantum computers. Under <strong>EO 14412 (June 2026)</strong> and <strong>NIST IR 8547 (Oct 2026)</strong>, 7-year audit checkpoints signed solely with ECDSA expire mid-retention.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Custom Lattice Hazard</span>
+            <h3 style="margin-top:8px;">Delicate Rejection &amp; Float Math</h3>
+            <p style="font-size:12.6px; color:#3E2F26;">Lattice signatures (<code>ML-DSA</code> / <code>Falcon</code>) are compact in vetted C/HSMs, yet hand-written application lattice code repeatedly leaks keys via timing and norm-bound bugs. Hash trees rely <em>exclusively</em> on <code>SHA-256</code> preimage resistance.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Single-Admin Override Key</span>
+            <h3 style="margin-top:8px;">1 Phished Laptop = Total Bypass</h3>
+            <p style="font-size:12.6px; color:#3E2F26;">Every AI safety ratchet (rollback, protected code unlock, GDPR re-onboarding, mission contract edit) needs an emergency override. A single master token—or a boot-time unseal daemon—turns one phished admin into total platform loss.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: SUBTREND 6.3 MECHANISM — HASH TREES & SHAMIR CUSTODY (SVG #5) -->
+      <article class="slide" data-title="9. PQC &amp; Shamir (6.3)" data-sub="Atomic 40-thread Merkle-Lamport SHA-256 trees &amp; GF(2^521 - 1) Shamir receipts">
+        <div>
+          <div class="kicker">Subtrend 6.3 · Pure-Stdlib Post-Quantum &amp; Information-Theoretic Root</div>
+          <h2 class="serif">Atomic Merkle-Lamport Hash Trees &amp; Zero-Exposure Shamir Ceremonies</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 226" role="img" aria-label="Left diagram showing pre-validated atomic 40-thread Merkle-Lamport SHA-256 + HMAC-SHA512 hybrid signing; right diagram showing Shamir 3-of-5 polynomial reconstruction over GF(2^521 - 1) minting a single-use payload-bound receipt">
+            <rect x="16" y="16" width="404" height="194" rx="11" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="34" y="42" font-size="11.3" font-weight="700" fill="#E9B88A">HYBRID POST-QUANTUM HASH ANCHOR</text>
+            <text x="34" y="66" font-size="10.2" fill="#FCF8F0">1. Power-of-two (2^H) RFC 6962 tree of Lamport-SHA256 keys</text>
+            <text x="34" y="88" font-size="10.2" fill="#FCF8F0">2. Pre-validate secret hygiene &amp; witness quorum BEFORE lock</text>
+            <text x="34" y="110" font-size="10.2" fill="#FCF8F0">3. Atomically burn next_leaf_idx += 1 under 40-thread mutex</text>
+            <text x="34" y="132" font-size="10.2" fill="#FCF8F0">4. Bind both public SHA-256 Lamport proof &amp; HMAC-SHA512</text>
+            <rect x="34" y="150" width="368" height="44" rx="6" fill="#443127" stroke="#E9B88A" />
+            <text x="218" y="169" text-anchor="middle" font-size="10.2" font-weight="700" fill="#A6DFC0">External Verifiers Need ONLY 32-Byte Public Merkle Root</text>
+            <text x="218" y="185" text-anchor="middle" font-size="9.6" fill="#D7C8B5">0 duplicate leaf burns · Fails closed cleanly on epoch exhaustion</text>
+
+            <rect x="440" y="16" width="404" height="194" rx="11" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="458" y="42" font-size="11.3" font-weight="700" fill="#2E6B4E">GF(2^521 - 1) SHAMIR CEREMONY BROKER</text>
+            <text x="458" y="66" font-size="10.2" fill="#241914">1. k - 1 shares leak 0 bits even to infinite quantum compute</text>
+            <text x="458" y="88" font-size="10.2" fill="#241914">2. Cross-check live audit ledger manifest &amp; active split registry</text>
+            <text x="458" y="110" font-size="10.2" fill="#241914">3. Verify per-share HKDF MACs + check ALL &gt; k points fit curve</text>
+            <text x="458" y="132" font-size="10.2" fill="#241914">4. Zeroize ephemeral bytearray immediately after verifier check</text>
+            <rect x="458" y="150" width="368" height="44" rx="6" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="642" y="169" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">Mints Single-Use Payload-Bound Capability Receipt</text>
+            <text x="642" y="185" text-anchor="middle" font-size="9.6" fill="#35261E">Governs all 14 AI constitutional safety ratchets (0 key exposure)</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 10: 2020–2026 SOTA STANDARDS & RESEARCH MATRIX -->
+      <article class="slide" data-title="10. SOTA Matrix" data-sub="Standards &amp; peer-reviewed papers backing Subtrends 6.1, 6.2 &amp; 6.3">
+        <div>
+          <div class="kicker">2020–2026 Standards &amp; Academic Foundations</div>
+          <h2 class="serif">Boring, Standards-Backed Cryptography &amp; Exact Integer Privacy</h2>
         </div>
 
         <table class="editorial">
           <thead>
             <tr>
-              <th>Pillar</th>
+              <th>Subtrend Pillar</th>
               <th>Primary Standard / Research Paper</th>
-              <th>Why Standard Practice Falls Short</th>
-              <th>Our Zero-Dependency Implementation</th>
+              <th>Why Naive Industry Practice Fails</th>
+              <th>Our Zero-Dependency Mechanism</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Crypto-Erasure &amp; Unlearning</strong></td>
-              <td>NIST SP 800-88 Crypto Erase; <strong>RFC 6962</strong>; SISA sharded unlearning</td>
-              <td>SQL `DELETE` misses backups/RAG/KV-caches; approximate gradient unlearning leaks under rephrasing</td>
-              <td>HKDF-blinded subjects + `bytearray(32)` `cek1` zeroization + live `(tombstone_gen, max_valid_gen)` dataset/KV barriers</td>
+              <td><strong>6.1 Crypto-Erasure &amp; Unlearning</strong></td>
+              <td>NIST SP 800-88 Rev. 2; <strong>IETF RFC 6962</strong>; SISA sharded unlearning; June 2026 HNSW audits</td>
+              <td>SQL/vector soft-deletes miss backups &amp; warm GPU caches; raw deletion logs leak PII; gradient unlearning leaks</td>
+              <td><code>NFKC</code>+<code>casefold</code> HKDF blinding + mutable <code>bytearray(32)</code> zeroing + live <code>(tombstone_gen, max_valid_gen)</code> dataset/KV gates</td>
             </tr>
             <tr>
-              <td><strong>Zero-Float Differential Privacy</strong></td>
-              <td>Mironov (CCS 2012 float attack); <strong>Canonne, Kamath &amp; Steinke (NeurIPS 2020)</strong></td>
-              <td>IEEE-754 `math.log(random())` leaks via least-significant float bits; cohort differencing isolates 1 user</td>
-              <td>100% integer CKS2020 Discrete Laplace over `secrets.randbelow` + sliding-epoch zero-decoy delta guard</td>
+              <td><strong>6.2 Citations &amp; Differential Privacy</strong></td>
+              <td><strong>RFC 6962</strong> chunk trees; Mironov (CCS 2012); <strong>Canonne, Kamath &amp; Steinke (NeurIPS 2020)</strong></td>
+              <td>Neural NLI approves <code>$1.4M &rarr; $14M</code> or <code>INSOLVENT</code> substrings; IEEE-754 float Laplace leaks via mantissa LSBs</td>
+              <td>Deterministic span-Merkle + signed/magnitude/negation entailment + 100% integer CKS2020 DP with <code>$0</code>-decoy filter</td>
             </tr>
             <tr>
-              <td><strong>PQC &amp; Threshold Custody</strong></td>
-              <td>Lamport/Merkle (1979); <strong>NIST FIPS 205 (`SLH-DSA`)</strong> &amp; <strong>EO 14412 (2026)</strong>; Shamir (1979)</td>
-              <td>RSA/ECDSA sunsetting by 2030–2031; single-admin override keys create total insider risk</td>
-              <td>Hybrid `MSS-Lamport-SHA256` + `HMAC-SHA512` public roots + `GF(2^{521}-1)` Shamir payload-bound receipts</td>
+              <td><strong>6.2 Watermarks &amp; Blinded Audits</strong></td>
+              <td>Shumailov et al. (*Nature* 2024 Model Collapse); EU AI Act (Aug 2026); ISO/IEC 42001</td>
+              <td>Invisible Unicode gets stripped &amp; breaks Trojan-Source hygiene; GRC portals ingest PII; shared HMAC enables forgery</td>
+              <td>Visible HKDF <code>(ref-...)</code> collage anchors + 5-word shingle loop guard + blinded RFC 6962 controls under 64B PQC root</td>
+            </tr>
+            <tr>
+              <td><strong>6.3 PQC &amp; Threshold Custody</strong></td>
+              <td>Lamport/Merkle (1979); <strong>NIST FIPS 205</strong>, <strong>EO 14412</strong> &amp; <strong>IR 8547 (2026)</strong>; Shamir (1979)</td>
+              <td>RSA/ECDSA sunsetting 2030–2031; custom lattice side-channels; single-admin keys &amp; global server unseals</td>
+              <td>40-thread atomic <code>MSS-Lamport-SHA256</code> + <code>HMAC-SHA512</code> hybrid checkpoints + <code>GF(2^{521}-1)</code> payload-bound receipts</td>
             </tr>
           </tbody>
         </table>
       </article>
 
-      <!-- SLIDE 9: STARTUP LANDSCAPE -->
-      <article class="slide" data-title="9. Startup Landscape" data-sub="DSR privacy vaults, DP engines, compliance platforms &amp; PQC vendors">
+      <!-- SLIDE 11: STARTUP TEARDOWN PART 1 — PRIVACY VAULTS, DP & AI EVALUATORS -->
+      <article class="slide" data-title="11. Startups: Data &amp; DP" data-sub="Skyflow, Evervault, Transcend, Privado, BigID, Pinecone/Weaviate, Tumult, OpenDP &amp; Patronus">
         <div>
-          <div class="kicker">Market &amp; Startup Map (2025–2026)</div>
-          <h2 class="serif">Who Plays in Privacy, Hallucination Grounding, Compliance &amp; Post-Quantum</h2>
+          <div class="kicker">Startup &amp; Incumbent Teardown · Part I (Subtrends 6.1 &amp; 6.2)</div>
+          <h2 class="serif">Privacy Vaults, Vector Stores, DP Platforms &amp; Hallucination Evaluators</h2>
         </div>
 
         <table class="editorial">
           <thead>
             <tr>
-              <th>Category</th>
-              <th>Notable Startups &amp; Incumbents</th>
+              <th>Vendor / Project</th>
+              <th>Technical Architecture</th>
               <th>What They Solve Well</th>
-              <th>Architectural Gap Remaining</th>
+              <th>Architectural Gap Closed by Our Platform</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td><strong>Privacy &amp; DSR Orchestration</strong></td>
-              <td><strong>Skyflow</strong>, <strong>Transcend</strong>, <strong>Ketch</strong>, <strong>Protecto</strong>, <strong>Private AI</strong></td>
-              <td>SaaS/SQL deletion workflows &amp; pre-training PII text redaction</td>
-              <td>Rarely shred live warm GPU prefix KV-cache blocks or block `Gen-1` RAG dataset proofs after `Gen-2` re-signup</td>
+              <td><strong>Skyflow &amp; Evervault</strong></td>
+              <td>Cloud polymorphic PII vault (<code>Skyflow</code>) &amp; Relay Nitro Enclaves (<code>Evervault</code>)</td>
+              <td>Regional PII residency &amp; structured field tokenization</td>
+              <td>Detokenized LLM context escapes into warm GPU prefix KV-caches &amp; RAG shards without live generation zeroization</td>
             </tr>
             <tr>
-              <td><strong>Grounding, DP &amp; Governance</strong></td>
-              <td><strong>Patronus AI</strong>, <strong>Vectara</strong>, <strong>Tumult Labs</strong>, <strong>Vanta</strong>, <strong>Drata</strong>, <strong>Credo AI</strong></td>
-              <td>Neural RAG scoring, SQL warehouse DP, and SOC 2 / EU AI Act checklists</td>
-              <td>Neural NLI lacks exact numeric/negation guarantees; SaaS compliance portals ingest raw logs instead of blinded `zkcomp1` proofs</td>
+              <td><strong>Transcend, Privado.ai, BigID &amp; OneTrust</strong></td>
+              <td>Async SaaS DSR webhooks (<code>Transcend</code>), CI AST scans (<code>Privado</code>), DSPM sweeps (<code>BigID</code>)</td>
+              <td>Enterprise SaaS DSR orchestration &amp; pre-deploy PII discovery</td>
+              <td>Async hours/days lag; zero inline sub-ms key shredding, RFC 6962 Tombstone certificates, or <code>Gen-2</code> re-signup barriers</td>
             </tr>
             <tr>
-              <td><strong>Post-Quantum &amp; MPC Custody</strong></td>
-              <td><strong>SandboxAQ</strong>, <strong>PQShield</strong>, <strong>Evertrust</strong>, <strong>HashiCorp Vault</strong>, <strong>Fireblocks</strong>, <strong>Turnkey</strong></td>
-              <td>Enterprise PKI/TLS PQC migration &amp; HSM/MPC key custody</td>
-              <td>Vault Shamir unseals the whole server rather than minting per-action, 14-field payload-bound single-use break-glass receipts</td>
+              <td><strong>Pinecone &amp; Weaviate</strong></td>
+              <td>Managed segmented &amp; HNSW graph vector embedding indexes</td>
+              <td>10M+ scale top-<em>k</em> semantic RAG vector search</td>
+              <td>HNSW soft-delete bitmasks retain embeddings until compaction and never zeroize downstream warm GPU KV-caches</td>
+            </tr>
+            <tr>
+              <td><strong>Tumult Labs, OpenDP &amp; Gretel (NVIDIA)</strong></td>
+              <td>Spark DP (<code>Tumult</code>), Rust FFI DP (<code>OpenDP</code>), DP-SGD synthetic data (<code>Gretel</code>)</td>
+              <td>Warehouse batch DP &amp; synthetic sandbox datasets</td>
+              <td>Heavy JVM/Rust/GPU stacks; synthetic text raises Ouroboros risk without 5-word shingles; lack <code>$0</code>-decoy delta proofs</td>
+            </tr>
+            <tr>
+              <td><strong>Patronus (<code>Lynx</code>) &amp; Cleanlab</strong></td>
+              <td>Fine-tuned neural NLI judges (<code>Lynx</code>) &amp; consistency uncertainty (<code>Cleanlab</code>)</td>
+              <td>Open-ended RAG eval benchmarks &amp; noisy label detection</td>
+              <td>Probabilistic (<code>~90–95%</code>), prompt-injectable, zero RFC 6962 char-span Merkle proofs or <code>100%</code> signed numeric checks</td>
             </tr>
           </tbody>
         </table>
       </article>
 
-      <!-- SLIDE 10: MEASURED RESULTS -->
-      <article class="slide" data-title="10. Measured Results" data-sub="Verified Trend 6 metrics from verifiable-swarm-kit v14.0.0">
+      <!-- SLIDE 12: STARTUP TEARDOWN PART 2 — PROVENANCE, GRC, PQC & CUSTODY -->
+      <article class="slide" data-title="12. Startups: GRC &amp; PQC" data-sub="SynthID/C2PA, Vanta/Drata/Secureframe, SandboxAQ, PQShield, QuSecure, Keyfactor, Vault &amp; Fireblocks">
         <div>
-          <div class="kicker">Production Reference Architecture · v14.0.0</div>
-          <h2 class="serif">Six Zero-Dependency Cryptographic &amp; Privacy Engines Verified</h2>
+          <div class="kicker">Startup &amp; Incumbent Teardown · Part II (Subtrends 6.2 &amp; 6.3)</div>
+          <h2 class="serif">Provenance Standards, GRC SaaS Portals, PQC Vendors &amp; MPC Custodians</h2>
         </div>
 
-        <div class="grid-4">
-          <div class="card-white">
-            <div class="kpi pass">0 Raw IDs</div>
-            <div class="kpi-label">Plaintext subjects leaked in `TamperEvidentAuditLog` across erasures</div>
-          </div>
-          <div class="card-white">
-            <div class="kpi accent">0 Shared Keys</div>
-            <div class="kpi-label">Needed by external auditors verifying 64-byte `zkcomp1` PQC roots</div>
-          </div>
-          <div class="card-white">
-            <div class="kpi pass">2^521 - 1</div>
-            <div class="kpi-label">Mersenne prime field securing all 14 Shamir break-glass ratchets</div>
-          </div>
-          <div class="card-white">
-            <div class="kpi">0 `Cf` Chars</div>
-            <div class="kpi-label">In provenance watermarks attributing multi-partner collage leaks</div>
-          </div>
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Vendor / Standard</th>
+              <th>Technical Architecture</th>
+              <th>What They Solve Well</th>
+              <th>Architectural Gap Closed by Our Platform</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Google SynthID &amp; C2PA</strong></td>
+              <td>Decoder token-logit watermarks (<code>SynthID</code>) &amp; signed JUMBF headers (<code>C2PA</code>)</td>
+              <td>First-party media/model synthetic detection under EU AI Act</td>
+              <td>C2PA strips on plain-text copy-paste; SynthID cannot attribute multi-partner collage leaks across heterogeneous models</td>
+            </tr>
+            <tr>
+              <td><strong>Vanta, Drata &amp; Secureframe</strong></td>
+              <td>Cloud OAuth connectors pulling IAM JSONs &amp; screenshots into GRC SaaS</td>
+              <td>Automated AWS/GitHub/Okta SOC 2 &amp; ISO 42001 checklists</td>
+              <td>Ingests raw customer/employee metadata into vendor cloud instead of verifying zero-PII 64B PQC-signed Merkle openings</td>
+            </tr>
+            <tr>
+              <td><strong>SandboxAQ, QuSecure &amp; Keyfactor</strong></td>
+              <td>CBOM scanners (<code>AQtive Guard</code>), PQC WAN proxies (<code>QuProtect</code>), PQC X.509 (<code>EJBCA</code>)</td>
+              <td>Enterprise RSA/ECDSA discovery, legacy tunnels &amp; PKI certs</td>
+              <td>Network/PKI discovery &amp; certs—do not embed zero-dependency Python hash checkpoints or blinded regulator audit trees</td>
+            </tr>
+            <tr>
+              <td><strong>PQShield &amp; OpenQuantumSafe (<code>liboqs</code>)</strong></td>
+              <td>FIPS 140-3 C/RTL silicon IP (<code>PQShield</code>) &amp; compiled C99 <code>liboqs</code> / OpenSSL 3.5</td>
+              <td>High-throughput compiled C/hardware <code>ML-KEM</code> &amp; <code>ML-DSA</code></td>
+              <td>Require proprietary C/hardware IP or native <code>.so</code> FFI binaries rather than 100% stdlib Python <code>SHA-256</code> hash trees</td>
+            </tr>
+            <tr>
+              <td><strong>HashiCorp Vault, Fireblocks &amp; Fordefi</strong></td>
+              <td>Boot-time Shamir unseal (<code>Vault</code>) &amp; cloud SGX <code>MPC-CMP</code> wallet signing (<code>Fireblocks</code>)</td>
+              <td>Daemon secret storage &amp; institutional crypto-asset custody</td>
+              <td>Vault unseals the whole server indefinitely; cloud wallet MPC does not gate 14 air-gapped internal AI safety ratchets</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 13: THE CROSS-LAYER ARCHITECTURAL GAP STARTUPS LEAVE OPEN (SVG #6) -->
+      <article class="slide" data-title="13. Cross-Layer Gap" data-sub="Visualizing the runtime AI verification gap between point tools and our unified stack">
+        <div>
+          <div class="kicker">Why Point Products Leave Seam Vulnerabilities</div>
+          <h2 class="serif">Three Architectural Seams Where Enterprise Point Tools Fail Open</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 232" role="img" aria-label="Three-row architectural gap map showing where database vaults, SaaS GRC portals, and boot-time unseal tools stop versus end-to-end runtime AI proof closure">
+            <!-- Row 1 -->
+            <rect x="16" y="16" width="350" height="58" rx="8" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="30" y="38" font-size="10.5" font-weight="700" fill="#6B594B">POINT TOOL: DB Privacy Vault / DSR Webhook</text>
+            <text x="30" y="56" font-size="10" fill="#9B2C2C">Stops at SQL boundary &rarr; RAG &amp; warm GPU cache leak!</text>
+            <path d="M 372 45 H 416" stroke="#2E6B4E" stroke-width="2.2" />
+            <rect x="422" y="16" width="422" height="58" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="1.8" />
+            <text x="438" y="38" font-size="10.5" font-weight="700" fill="#2E6B4E">OUR CLOSURE: Live Two-Sided Generation Barrier</text>
+            <text x="438" y="56" font-size="10" fill="#241914">Zeroizes vault + KV-cache 32B keys &amp; blocks Gen-1 RAG proofs</text>
+
+            <!-- Row 2 -->
+            <rect x="16" y="87" width="350" height="58" rx="8" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="30" y="109" font-size="10.5" font-weight="700" fill="#6B594B">POINT TOOL: Neural Eval + GRC Log Portal</text>
+            <text x="30" y="127" font-size="10" fill="#9B2C2C">Misses $1.4M &rarr; $14M shifts &amp; uploads raw PII logs!</text>
+            <path d="M 372 116 H 416" stroke="#2E6B4E" stroke-width="2.2" />
+            <rect x="422" y="87" width="422" height="58" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="1.8" />
+            <text x="438" y="109" font-size="10.5" font-weight="700" fill="#2E6B4E">OUR CLOSURE: Deterministic Outbound Proofs</text>
+            <text x="438" y="127" font-size="10" fill="#241914">Span-Merkle numeric gate + integer DP + 64B PQC blinded audit</text>
+
+            <!-- Row 3 -->
+            <rect x="16" y="158" width="350" height="58" rx="8" fill="#FFFDF8" stroke="#DACBB2" />
+            <text x="30" y="180" font-size="10.5" font-weight="700" fill="#6B594B">POINT TOOL: ECDSA Logs + Daemon Unseal</text>
+            <text x="30" y="198" font-size="10" fill="#9B2C2C">2030 PQC sunset + boot unseal exposes entire server!</text>
+            <path d="M 372 187 H 416" stroke="#2E6B4E" stroke-width="2.2" />
+            <rect x="422" y="158" width="422" height="58" rx="8" fill="#2A1D17" stroke="#A85728" stroke-width="1.8" />
+            <text x="438" y="180" font-size="10.5" font-weight="700" fill="#E9B88A">OUR CLOSURE: Hash-Only PQC + Payload Shamir</text>
+            <text x="438" y="198" font-size="10" fill="#FCF8F0">40-thread SHA-256 Lamport trees + 14 single-use Shamir ratchets</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 14: PRODUCTION PLATFORM MODULES & MEASURED RESULTS (SVG #7) -->
+      <article class="slide" data-title="14. Platform &amp; Metrics" data-sub="All 9 production Trend 6 Python modules &amp; verified v14.0.0 results">
+        <div>
+          <div class="kicker">Production Platform Modules &amp; Measured Results · v14.0.0</div>
+          <h2 class="serif">Nine Zero-Dependency Cryptographic &amp; Privacy Modules Verified Live</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 118" role="img" aria-label="Summary KPI banner across the nine production Trend 6 engines: zero raw subject IDs logged, zero IEEE-754 floats in differential privacy, 64-byte public-only regulator verification key, and 14 Shamir-governed safety ratchets">
+            <rect x="14" y="14" width="198" height="90" rx="8" fill="#FFFDF8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="113" y="48" text-anchor="middle" font-size="20" font-weight="800" fill="#2E6B4E">0 Raw IDs</text>
+            <text x="113" y="70" text-anchor="middle" font-size="10" fill="#35261E">Plaintext subjects in audit logs,</text>
+            <text x="113" y="85" text-anchor="middle" font-size="10" fill="#35261E">RAG manifests, or tombstones</text>
+
+            <rect x="225" y="14" width="198" height="90" rx="8" fill="#FFFDF8" stroke="#3B5566" stroke-width="2" />
+            <text x="324" y="48" text-anchor="middle" font-size="20" font-weight="800" fill="#3B5566">0 Floats</text>
+            <text x="324" y="70" text-anchor="middle" font-size="10" fill="#35261E">In CKS2020 Discrete-Laplace DP</text>
+            <text x="324" y="85" text-anchor="middle" font-size="10" fill="#35261E">&amp; 5-word shingle Ouroboros math</text>
+
+            <rect x="436" y="14" width="198" height="90" rx="8" fill="#FFFDF8" stroke="#A85728" stroke-width="2" />
+            <text x="535" y="48" text-anchor="middle" font-size="20" font-weight="800" fill="#A85728">0 Shared Keys</text>
+            <text x="535" y="70" text-anchor="middle" font-size="10" fill="#35261E">Held by external auditors verifying</text>
+            <text x="535" y="85" text-anchor="middle" font-size="10" fill="#35261E">32B/64B PQC SHA-256 roots</text>
+
+            <rect x="647" y="14" width="199" height="90" rx="8" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+            <text x="746" y="48" text-anchor="middle" font-size="20" font-weight="800" fill="#A6DFC0">14 Ratchets</text>
+            <text x="746" y="70" text-anchor="middle" font-size="10" fill="#FCF8F0">Governed by GF(2^521 - 1) Shamir</text>
+            <text x="746" y="85" text-anchor="middle" font-size="10" fill="#D7C8B5">single-use payload-bound receipts</text>
+          </svg>
         </div>
 
         <div class="grid-2">
           <div class="card">
-            <h3>Trend 6 Implementation Modules</h3>
-            <ul class="clean">
-              <li><code>src/security/cryptographic_erasure_guard.py</code> (`cek1` + RFC 6962 Tombstone Tree).</li>
-              <li><code>src/security/provenance_citation_verifier.py</code> (span-Merkle + numeric/negation entailment).</li>
-              <li><code>src/telemetry/privacy_budget_accountant.py</code> (zero-float CKS2020 Discrete Laplace).</li>
-              <li><code>src/telemetry/provenance_watermark_guard.py</code> (`Cf`-free watermarks + 5-word Ouroboros guard).</li>
-              <li><code>src/telemetry/constitutional_compliance_attester.py</code> (`zkcomp1` `MSS-Lamport-SHA256`).</li>
-              <li><code>src/security/pqc_hash_anchor.py</code> &amp; <code>threshold_custody.py</code>.</li>
+            <h3>Production Modules (<code>src/security/</code> &amp; <code>src/telemetry/</code>)</h3>
+            <ul class="clean" style="font-size:12px;">
+              <li><strong>6.1:</strong> <code>cryptographic_erasure_guard.py</code> (<code>cek1</code>), <code>training_data_lineage_guard.py</code>, <code>kv_cache_isolation_guard.py</code> (<code>kvblk1</code>/<code>kvrec1</code>).</li>
+              <li><strong>6.2:</strong> <code>provenance_citation_verifier.py</code>, <code>privacy_budget_accountant.py</code> (<code>ZeroFloatPrivacyBudgetAccountant</code>), <code>provenance_watermark_guard.py</code>, <code>constitutional_compliance_attester.py</code> (<code>zkcomp1</code>).</li>
+              <li><strong>6.3:</strong> <code>pqc_hash_anchor.py</code> (<code>HashBasedPostQuantumAnchor</code>) &amp; <code>threshold_custody.py</code> (<code>ThresholdCustodyCeremonyBroker</code>).</li>
             </ul>
           </div>
           <div class="card-dark">
-            <h3>Verified Live Gate Outputs</h3>
-            <ul class="clean">
-              <li><strong>North Star v4 &amp; v5:</strong> `pqc_root=1cd89355...`, `shamir_quorum=3/5`.</li>
-              <li><strong>North Star v8 &amp; v9:</strong> `citation_digest=58b70e5b...`, `dp_noisy_sum=77966 (epoch=2)`.</li>
-              <li><strong>North Star v10 &amp; v12:</strong> `attributed_leaker=partner-beta`, `erased_records=2@root=9b86a2aa`.</li>
-              <li><strong>North Star v13:</strong> `dataset=sovereign-rag-gold-v13@unlearned_gen=1, zkcomp1_controls=3@root=5a440474`.</li>
+            <h3>Measured Live Gate Outputs (<code>v14.0.0</code>)</h3>
+            <ul class="clean" style="font-size:12px;">
+              <li><strong>North Star v4 &amp; v5:</strong> <code>pqc_root=1cd89355...</code> (40-thread atomic), <code>shamir_quorum=3/5</code>.</li>
+              <li><strong>North Star v8 &amp; v9:</strong> <code>citation_digest=58b70e5b...</code>, <code>dp_noisy_sum=77966 (epoch=2)</code>.</li>
+              <li><strong>North Star v10 &amp; v12:</strong> <code>attributed_leaker=partner-beta</code>, <code>erased_records=2@root=9b86a2aa</code>.</li>
+              <li><strong>North Star v13 &amp; v14:</strong> <code>unlearned_gen=1</code>, <code>zkcomp1_controls=3@root=5a440474</code>, <code>kv_shredded=True</code>.</li>
             </ul>
           </div>
         </div>
       </article>
 
-      <!-- SLIDE 11: HONESTY BOUNDARY & OPEN WALLS -->
-      <article class="slide" data-title="11. Honesty &amp; Open Walls" data-sub="Exact boundaries of stateful hash signatures, blinded Merkle proofs &amp; Python RAM">
+      <!-- SLIDE 15: REAL RED-TEAM CATCHES & EXPLICIT HONESTY BOUNDARIES -->
+      <article class="slide" data-title="15. Red-Team &amp; Honesty" data-sub="Six real adversarial exploits closed + explicit cryptographic honesty boundaries">
         <div>
-          <div class="kicker">Engineering Honesty Boundary</div>
-          <h2 class="serif">Precise Cryptographic Naming—Zero Inflated Claims</h2>
+          <div class="kicker">Adversarial Proof &amp; Engineering Honesty Boundaries</div>
+          <h2 class="serif">What Parallel Red-Teams Caught—and What We Explicitly Do Not Overclaim</h2>
         </div>
 
         <div class="grid-2">
-          <div class="card-white" style="border-top:4px solid var(--forest);">
-            <span class="tag tag-pass">Mechanically Proven Today (v14.0.0)</span>
-            <h3 style="margin-top:8px;">Exact Information-Theoretic &amp; Hash-Preimage Guarantees</h3>
-            <ul class="clean">
-              <li><strong>Information-theoretic Shamir `(k, n)` secrecy</strong> ($k-1$ shares reveal `0` bits even to an unbounded quantum adversary) + pre-interpolation MACs.</li>
-              <li><strong>Zero-shared-secret `MSS-Lamport-SHA256` public verification</strong> relying solely on `SHA-256` preimage resistance with 40-thread atomic leaf burn.</li>
-              <li><strong>100% zero-float CKS2020 Discrete-Laplace noise</strong> &amp; in-place `bytearray(32)` key zeroization across vault, dataset, and KV-cache guards.</li>
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">6 Real Red-Team Exploits Closed (Phases 13–23)</span>
+            <ul class="clean" style="margin-top:8px; font-size:12.4px;">
+              <li><strong>Future-Gen Inflation (Ph 22/23):</strong> Blocked <code>subject_key_generation = 2</code> before <code>Gen-1</code> erasure via two-sided <code>tomb_gen &lt; gen &le; max_valid_gen</code>.</li>
+              <li><strong><code>$0</code> Decoy DP Padding (Ph 18):</strong> Filtered zero-value decoys out of active symmetric-difference cohort deltas.</li>
+              <li><strong>2,100-Word Ouroboros Dilution (Ph 19):</strong> Caught tag-stripped synthetic memos via sliding 5-word shingle containment.</li>
+              <li><strong>Auditor Forgery &amp; <code>"system"</code> Breaches (Ph 22):</strong> Upgraded external audits to 32-leaf <code>MSS-Lamport-SHA256</code> roots + post-head <code>"system"</code> checks.</li>
+              <li><strong>40-Thread Leaf Race &amp; <code>&gt; k</code> Bad Shares (Ph 13/14):</strong> Pre-validated mutex leaf burn + full <code>&gt; k</code> polynomial consistency check.</li>
             </ul>
           </div>
 
-          <div class="card" style="border-top:4px solid var(--crimson);">
-            <span class="tag tag-alert">Open Frontier Challenges (Not Claimed Solved)</span>
-            <h3 style="margin-top:8px;">Where Next-Gen Standards &amp; Silicon Apply</h3>
-            <ul class="clean">
-              <li><strong>Stateful `MSS-Lamport` vs. Stateless FIPS 205 `SLH-DSA`:</strong> Our Merkle-Lamport trees (~8.5 KB sigs) track one-time leaf indices per epoch; stateless Winternitz/FORS hypertrees remove leaf state at ~80&times; higher hash count.</li>
-              <li><strong>Blinded Merkle Selective Disclosure vs. Polynomial `zk-SNARKs`:</strong> `zkcomp1` hides all PII/logs via HKDF-blinded RFC 6962 openings; general arithmetic circuits over private values require `zk-STARK` provers.</li>
-              <li><strong>Dense Base-Model Weight Unlearning &amp; OS `mlock`:</strong> Shredding `cek1`/RAG/KV keys is exact; unlearning facts baked into dense 70B weights still requires SISA adapter retraining, and OS swap isolation requires `mlock` / encrypted swap.</li>
+          <div class="card" style="border-top:4px solid var(--slate);">
+            <span class="tag">Explicit Engineering Honesty Boundaries</span>
+            <ul class="clean" style="margin-top:8px; font-size:12.4px;">
+              <li><strong>Dense Weights &amp; OS <code>mlock()</code>:</strong> Key shredding blocks vaults, RAG manifests, and KV-caches instantly; it does not edit dense 70B float weights (requires SISA adapter retraining) or invoke kernel <code>mlock()</code> directly.</li>
+              <li><strong>Lexical Shingles &amp; Span Entailment:</strong> Defeats copy-paste, collages, and numeric/negation flips; full LLM paraphrasing of every 5-word phrase or multi-chapter pronoun coreference remains an open frontier.</li>
+              <li><strong>Stateful Hash Trees &amp; Local Broker Scope:</strong> Merkle-Lamport trees (~16.5 KB sigs) rotate finite epoch leaves (unlike stateless FIPS 205 <code>SLH-DSA</code>), and Shamir reconstructs transiently in local <code>bytearray</code> scope (unlike multi-host HSM MPC).</li>
             </ul>
           </div>
         </div>
       </article>
 
-      <!-- SLIDE 12: DISPROOF & VERIFY -->
-      <article class="slide" data-title="12. Disproof &amp; Verify" data-sub="One-command falsifiability contract for Trend 6">
+      <!-- SLIDE 16: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="16. Disproof &amp; Verify" data-sub="Seven reproducible one-command self-tests &amp; falsifiable contract">
         <div class="grid-hero">
           <div>
             <span class="tag tag-pass">Falsifiable Engineering Contract</span>
             <h2 class="serif" style="margin-top:10px;">
               Audit Every Erasure, Privacy, Watermark &amp; Post-Quantum Gate.<br />
-              <span class="accent">Six Reproducible Self-Tests.</span>
+              <span class="accent">Seven Reproducible Self-Tests.</span>
             </h2>
-            <div class="card-dark" style="margin-top:16px;">
-              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 scripts/run_north_star_v4_demo.py --self-test</div>
-              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 scripts/run_north_star_v5_demo.py --self-test</div>
-              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 scripts/run_north_star_v9_demo.py --self-test</div>
-              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 scripts/run_north_star_v12_demo.py --self-test</div>
-              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 scripts/run_north_star_v13_demo.py --self-test</div>
+            <div class="card-dark" style="margin-top:14px;">
+              <div class="mono" style="font-size:11.6px; color:#FCF8F0; margin-bottom:4px;">python3 scripts/run_north_star_v4_demo.py --self-test</div>
+              <div class="mono" style="font-size:11.6px; color:#FCF8F0; margin-bottom:4px;">python3 scripts/run_north_star_v5_demo.py --self-test</div>
+              <div class="mono" style="font-size:11.6px; color:#FCF8F0; margin-bottom:4px;">python3 scripts/run_north_star_v8_demo.py --self-test</div>
+              <div class="mono" style="font-size:11.6px; color:#FCF8F0; margin-bottom:4px;">python3 scripts/run_north_star_v9_demo.py --self-test</div>
+              <div class="mono" style="font-size:11.6px; color:#FCF8F0; margin-bottom:4px;">python3 scripts/run_north_star_v10_demo.py --self-test</div>
+              <div class="mono" style="font-size:11.6px; color:#FCF8F0; margin-bottom:4px;">python3 scripts/run_north_star_v12_demo.py --self-test</div>
+              <div class="mono" style="font-size:11.6px; color:#FCF8F0;">python3 scripts/run_north_star_v13_demo.py --self-test &amp;&amp; python3 scripts/run_north_star_v14_demo.py --self-test</div>
             </div>
           </div>
 
           <div class="card-white">
-            <h3>Three Explicit Disproof Conditions</h3>
+            <h3>Trend 6 Is Mechanically Disproven If:</h3>
             <ul class="clean">
-              <li><strong>1. Erasure &amp; Re-Signup Test:</strong> If any raw subject ID enters the audit log, or a shredded `Gen-1` record/dataset/KV block works after `Gen-2` Shamir re-onboarding, Trend 6.1 is broken.</li>
-              <li><strong>2. Citation, DP &amp; Auditor Forgery Test:</strong> If `"$888B"` passes against `"-250M"`, any `float` runs in DP, or an auditor holding only the 64-byte `zkcomp1` public key forges a bundle, Trend 6.2 is broken.</li>
-              <li><strong>3. Leaf Reuse &amp; Share Poison Test:</strong> If 40 threads reuse a Lamport leaf or $k+1$ Shamir shares with 1 bad middle share pass, Trend 6.3 is broken.</li>
+              <li><strong>1. Erasure &amp; Re-Signup Test (6.1):</strong> Any raw subject ID enters the audit log, any shredded <code>bytearray(32)</code> byte stays non-zero, or a shredded <code>Gen-1</code> record, RAG proof, or KV block works after <code>Gen-2</code> Shamir re-onboarding.</li>
+              <li><strong>2. Citation, DP &amp; Auditor Forgery Test (6.2):</strong> <code>"$14M"</code> or <code>"SOLVENT"</code> passes against <code>"$1.4M INSOLVENT"</code>, any <code>float</code> runs in DP, <code>$0</code> decoys bypass differencing, or an auditor holding only the 64-byte <code>zkcomp1</code> public root forges a bundle.</li>
+              <li><strong>3. Leaf Reuse &amp; Share Poison Test (6.3):</strong> 40 threads reuse a Lamport leaf, $k + 1$ Shamir shares with 1 poisoned share pass, or altering 1 payload field still consumes a break-glass receipt.</li>
             </ul>
           </div>
         </div>
         <div class="footer-bar">
-          <span>Trend 6 · Proving Deletion, Privacy, Source Quotes &amp; Compliance Without Exposing Data</span>
+          <span>Trend 6 Master Keynote · Proving Deletion, Privacy, Source Quotes &amp; Compliance Without Exposing Data</span>
           <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
         </div>
       </article>
