@@ -1,8 +1,8 @@
-# Verifiable AI Swarms & Zero-Trust Agentic Systems — SOTA Research, Keynotes, Live Simulator & Integration Library (`7` Trends · `21` Deep Dives · `30` Keynote Decks · `408` Slides)
+# Verifiable AI Swarms & Zero-Trust Agentic Systems — SOTA Research, Keynotes, Live Simulator & Integration Library (`7` Trends · `28` Deep Dives · `30` Keynote Decks · `408` Slides)
 
 > **Plain-English Thesis:** Generative AI removed the barrier to *producing* complex software, clicking live browsers, signing cross-company purchases, and driving physical infrastructure without supplying the engineering guarantees needed to *prove how systems fail*. Across authentication and code patching, cost and queue governance, prompt and shared GPU memory isolation, multi-agent distributed state and consensus, persistent-threat resilience, provable deletion/privacy/post-quantum custody, and multimodal browser/commerce/cyber-physical actuation, probabilistic "ask another language model" filters degrade rapidly under adaptive multi-turn loops (`93%–97%` bypass rates, `30+` MCP CVEs in 60 days, CI supply-chain compromises, cross-tenant GPU cache leaks, and invisible DOM overlays).
 >
-> This library provides **21 plain-English, zero-cliché, zero-internal-jargon SOTA research writeups (`105,630+` words)** paired **1-to-1 with 21 dedicated Subtrend Keynote Slide Decks**, **7 Per-Trend Keynote Slide Decks**, **1 Production Platform & 70-Startup Reference Keynote**, **1 Main-Stage 100%-Illustrated Flagship Visionary Keynote** (`30` Zero-CDN HTML/SVG decks totaling **`408` visual slides**), **1 Interactive "Break-the-Swarm" Live Exploit vs. Proof-Kernel Simulator**, and **3 Day-1 Engineering & CISO 30-60-90 Rollout Playbooks**—examining for every single subbullet: **(1) Exact Problem & 2025–2026 Incidents**, **(2) Why Naive Fixes Fail (4+ structural/math traps)**, **(3) 2024–2026 SOTA Research & Approaches Compared**, **(4) Startup-by-Startup Problem, Technical Approach & Unsolved Architectural Gap**, **(5) Real Exploits Caught by Our Red-Team Swarm**, **(6) Open Industry Frontiers**, **(7) What Our 44-Engine Production Platform Covers & Measured Results (with Honesty Boundaries)**, and **(8) One-Command Offline Disproof Tests**.
+> This library provides **28 plain-English, zero-cliché, zero-internal-jargon SOTA research writeups (`140,000+` words — `7` Macro Per-Trend Deep SOTA Writeups + `21` Subtrend Deep SOTA Writeups)** paired **1-to-1 with `7` Per-Trend Keynote Slide Decks and `21` dedicated Subtrend Keynote Slide Decks**, plus **1 Production Platform & 70-Startup Reference Keynote** and **1 Main-Stage 100%-Illustrated Flagship Visionary Keynote** (`30` Zero-CDN HTML/SVG decks totaling **`408` visual slides**), **1 Interactive "Break-the-Swarm" Live Exploit vs. Proof-Kernel Simulator**, and **3 Day-1 Engineering & CISO 30-60-90 Rollout Playbooks**—examining for every single Trend and Subbullet: **(1) Exact Problem & 2025–2026 Incidents**, **(2) Why Naive Fixes Fail (4+ structural/math traps)**, **(3) 2024–2026 SOTA Research & Approaches Compared**, **(4) Startup-by-Startup Problem, Technical Approach & Unsolved Architectural Gap**, **(5) Real Exploits Caught by Our Red-Team Swarm**, **(6) Open Industry Frontiers**, **(7) What Our 44-Engine Production Platform Covers & Measured Results (with Honesty Boundaries)**, and **(8) One-Command Offline Disproof Tests**.
 
 ---
 
@@ -15,25 +15,26 @@
 
 ---
 
-## Visual Keynote Slide Decks (`30` Self-Contained Coffee & Cream Zero-CDN HTML/SVG Decks · `408` Slides · `210+` SVGs)
+## Visual Keynote Slide Decks & Macro Per-Trend SOTA Writeups (`30` Self-Contained Coffee & Cream Zero-CDN HTML/SVG Decks · `408` Slides · `210+` SVGs)
 
-### Main-Stage Visionary, Platform Reference & Per-Trend Keynote Decks (`156` Slides)
+### Main-Stage Visionary, Platform Reference & Per-Trend SOTA Writeups + Keynote Decks (`156` Slides)
 - **★ Main-Stage Flagship Visionary Keynote (`20` 100%-Illustrated Visual Slides · `50+` Custom SVGs & Vector Icons · Zero Internal Jargon):** [`../keynote_decks/flagship_visionary_keynote_verifiable_ai_swarms.html`](../keynote_decks/flagship_visionary_keynote_verifiable_ai_swarms.html)
 - **Interactive All-30-Decks Suite Hub (`408` Slides & `210+` Inline SVGs in One Instant Deck-Switcher Page):** [`../keynote_decks/all_25_keynotes_interactive_hub.html`](../keynote_decks/all_25_keynotes_interactive_hub.html)
 - **Production Platform & 70-Startup Reference Keynote (`24` Slides — Full 44-Engine Production Platform Map + All 7 Trends + 70+ Startups & M&A):** [`../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html`](../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html)
-- **Trend 1 Deep Keynote (`16` Slides):** [`../keynote_decks/trend1_stopping_ai_written_security_flaws_deck.html`](../keynote_decks/trend1_stopping_ai_written_security_flaws_deck.html)
-- **Trend 2 Deep Keynote (`16` Slides):** [`../keynote_decks/trend2_wallet_attacks_and_runaway_loops_deck.html`](../keynote_decks/trend2_wallet_attacks_and_runaway_loops_deck.html)
-- **Trend 3 Deep Keynote (`16` Slides):** [`../keynote_decks/trend3_prompts_tools_models_and_gpu_memory_deck.html`](../keynote_decks/trend3_prompts_tools_models_and_gpu_memory_deck.html)
-- **Trend 4 Deep Keynote (`16` Slides):** [`../keynote_decks/trend4_multi_agent_coordination_without_cheating_deck.html`](../keynote_decks/trend4_multi_agent_coordination_without_cheating_deck.html)
-- **Trend 5 Deep Keynote (`16` Slides):** [`../keynote_decks/trend5_patient_attackers_and_safe_self_healing_deck.html`](../keynote_decks/trend5_patient_attackers_and_safe_self_healing_deck.html)
-- **Trend 6 Deep Keynote (`16` Slides):** [`../keynote_decks/trend6_proving_deletion_privacy_and_compliance_deck.html`](../keynote_decks/trend6_proving_deletion_privacy_and_compliance_deck.html)
-- **Trend 7 Deep Keynote (`16` Slides):** [`../keynote_decks/trend7_multimodal_browser_commerce_and_physical_safety_deck.html`](../keynote_decks/trend7_multimodal_browser_commerce_and_physical_safety_deck.html)
+- **Trend 1 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 1 Writeup (`trend_1_deep_sota_research.md`)](trend1_stopping_ai_written_security_flaws/trend_1_deep_sota_research.md) · [Trend 1 Keynote Deck](../keynote_decks/trend1_stopping_ai_written_security_flaws_deck.html)
+- **Trend 2 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 2 Writeup (`trend_2_deep_sota_research.md`)](trend2_wallet_attacks_and_runaway_loops/trend_2_deep_sota_research.md) · [Trend 2 Keynote Deck](../keynote_decks/trend2_wallet_attacks_and_runaway_loops_deck.html)
+- **Trend 3 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 3 Writeup (`trend_3_deep_sota_research.md`)](trend3_prompts_tools_models_and_gpu_memory/trend_3_deep_sota_research.md) · [Trend 3 Keynote Deck](../keynote_decks/trend3_prompts_tools_models_and_gpu_memory_deck.html)
+- **Trend 4 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 4 Writeup (`trend_4_deep_sota_research.md`)](trend4_multi_agent_coordination_without_cheating/trend_4_deep_sota_research.md) · [Trend 4 Keynote Deck](../keynote_decks/trend4_multi_agent_coordination_without_cheating_deck.html)
+- **Trend 5 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 5 Writeup (`trend_5_deep_sota_research.md`)](trend5_patient_attackers_and_safe_self_healing/trend_5_deep_sota_research.md) · [Trend 5 Keynote Deck](../keynote_decks/trend5_patient_attackers_and_safe_self_healing_deck.html)
+- **Trend 6 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 6 Writeup (`trend_6_deep_sota_research.md`)](trend6_proving_deletion_privacy_and_compliance/trend_6_deep_sota_research.md) · [Trend 6 Keynote Deck](../keynote_decks/trend6_proving_deletion_privacy_and_compliance_deck.html)
+- **Trend 7 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 7 Writeup (`trend_7_deep_sota_research.md`)](trend7_multimodal_browser_commerce_and_physical_safety/trend_7_deep_sota_research.md) · [Trend 7 Keynote Deck](../keynote_decks/trend7_multimodal_browser_commerce_and_physical_safety_deck.html)
 
 ---
 
-## Complete 21-Subtrend SOTA Deep-Dive Briefs & Dedicated 12-Slide Subtrend Keynote Decks (`252` Subtrend Slides)
+## Complete 7-Trend & 21-Subtrend SOTA Deep-Dive Writeups (`28` Writeups) & Dedicated Keynote Decks (`252` Subtrend Slides)
 
 ### Trend 1: Stopping AI Agents from Writing Their Own Security Rules & Backdoors
+- **Macro Trend 1 Deep SOTA Research (`6,445` words) & `16`-Slide Keynote:** [`trend_1_deep_sota_research.md`](trend1_stopping_ai_written_security_flaws/trend_1_deep_sota_research.md) · [`trend1_stopping_ai_written_security_flaws_deck.html`](../keynote_decks/trend1_stopping_ai_written_security_flaws_deck.html)
 - **`1.1`** **Why AI Must Never Invent Its Own Login, Encryption, or Permission Code**
   - Deep-Dive Brief: [`1_1_why_ai_must_never_invent_auth_or_crypto.md`](trend1_stopping_ai_written_security_flaws/1_1_why_ai_must_never_invent_auth_or_crypto.md)
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_1_1_why_ai_must_never_invent_auth_or_crypto_deck.html`](../keynote_decks/subtrends/subtrend_1_1_why_ai_must_never_invent_auth_or_crypto_deck.html)
@@ -45,6 +46,7 @@
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_1_3_catching_hidden_tricks_in_ai_code_patches_deck.html`](../keynote_decks/subtrends/subtrend_1_3_catching_hidden_tricks_in_ai_code_patches_deck.html)
 
 ### Trend 2: Surviving "Bankrupt-the-Wallet" Traffic & Runaway Agent Loops
+- **Macro Trend 2 Deep SOTA Research (`5,508` words) & `16`-Slide Keynote:** [`trend_2_deep_sota_research.md`](trend2_wallet_attacks_and_runaway_loops/trend_2_deep_sota_research.md) · [`trend2_wallet_attacks_and_runaway_loops_deck.html`](../keynote_decks/trend2_wallet_attacks_and_runaway_loops_deck.html)
 - **`2.1`** **Stopping "Bankrupt-the-Wallet" Attacks That Use Valid API Calls**
   - Deep-Dive Brief: [`2_1_stopping_bankrupt_the_wallet_api_attacks.md`](trend2_wallet_attacks_and_runaway_loops/2_1_stopping_bankrupt_the_wallet_api_attacks.md)
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_2_1_stopping_bankrupt_the_wallet_api_attacks_deck.html`](../keynote_decks/subtrends/subtrend_2_1_stopping_bankrupt_the_wallet_api_attacks_deck.html)
@@ -56,6 +58,7 @@
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_2_3_keeping_long_horizon_agents_on_mission_deck.html`](../keynote_decks/subtrends/subtrend_2_3_keeping_long_horizon_agents_on_mission_deck.html)
 
 ### Trend 3: Locking Down Prompts, Tools, Models & Shared GPU Memory
+- **Macro Trend 3 Deep SOTA Research (`5,180` words) & `16`-Slide Keynote:** [`trend_3_deep_sota_research.md`](trend3_prompts_tools_models_and_gpu_memory/trend_3_deep_sota_research.md) · [`trend3_prompts_tools_models_and_gpu_memory_deck.html`](../keynote_decks/trend3_prompts_tools_models_and_gpu_memory_deck.html)
 - **`3.1`** **Keeping Untrusted Documents from Hijacking Agent Actions**
   - Deep-Dive Brief: [`3_1_keeping_untrusted_documents_from_hijacking_actions.md`](trend3_prompts_tools_models_and_gpu_memory/3_1_keeping_untrusted_documents_from_hijacking_actions.md)
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_3_1_keeping_untrusted_documents_from_hijacking_actions_deck.html`](../keynote_decks/subtrends/subtrend_3_1_keeping_untrusted_documents_from_hijacking_actions_deck.html)
@@ -67,6 +70,7 @@
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_3_3_preventing_memory_leaks_on_shared_ai_hardware_deck.html`](../keynote_decks/subtrends/subtrend_3_3_preventing_memory_leaks_on_shared_ai_hardware_deck.html)
 
 ### Trend 4: Multi-Agent Teamwork Without Double-Charges, Copycat Votes, or Fake Clones
+- **Macro Trend 4 Deep SOTA Research (`5,008` words) & `16`-Slide Keynote:** [`trend_4_deep_sota_research.md`](trend4_multi_agent_coordination_without_cheating/trend_4_deep_sota_research.md) · [`trend4_multi_agent_coordination_without_cheating_deck.html`](../keynote_decks/trend4_multi_agent_coordination_without_cheating_deck.html)
 - **`4.1`** **Stopping Parallel Agents from Overwriting Each Other or Double-Charging**
   - Deep-Dive Brief: [`4_1_stopping_split_brain_overwrites_and_double_charges.md`](trend4_multi_agent_coordination_without_cheating/4_1_stopping_split_brain_overwrites_and_double_charges.md)
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_4_1_stopping_split_brain_overwrites_and_double_charges_deck.html`](../keynote_decks/subtrends/subtrend_4_1_stopping_split_brain_overwrites_and_double_charges_deck.html)
@@ -78,6 +82,7 @@
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_4_3_verifying_outsourced_work_and_causal_message_order_deck.html`](../keynote_decks/subtrends/subtrend_4_3_verifying_outsourced_work_and_causal_message_order_deck.html)
 
 ### Trend 5: Patient Attackers, Safe Self-Healing & Survivable Outages
+- **Macro Trend 5 Deep SOTA Research (`4,568` words) & `16`-Slide Keynote:** [`trend_5_deep_sota_research.md`](trend5_patient_attackers_and_safe_self_healing/trend_5_deep_sota_research.md) · [`trend5_patient_attackers_and_safe_self_healing_deck.html`](../keynote_decks/trend5_patient_attackers_and_safe_self_healing_deck.html)
 - **`5.1`** **Catching Patient Attackers Who Wait Months Before Moving**
   - Deep-Dive Brief: [`5_1_catching_patient_attackers_who_wait_months.md`](trend5_patient_attackers_and_safe_self_healing/5_1_catching_patient_attackers_who_wait_months.md)
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_5_1_catching_patient_attackers_who_wait_months_deck.html`](../keynote_decks/subtrends/subtrend_5_1_catching_patient_attackers_who_wait_months_deck.html)
@@ -89,6 +94,7 @@
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_5_3_recovering_from_outages_without_reviving_banned_keys_deck.html`](../keynote_decks/subtrends/subtrend_5_3_recovering_from_outages_without_reviving_banned_keys_deck.html)
 
 ### Trend 6: Proving Deletion, Privacy, Source Quotes & Compliance Without Exposing Data
+- **Macro Trend 6 Deep SOTA Research (`4,468` words) & `16`-Slide Keynote:** [`trend_6_deep_sota_research.md`](trend6_proving_deletion_privacy_and_compliance/trend_6_deep_sota_research.md) · [`trend6_proving_deletion_privacy_and_compliance_deck.html`](../keynote_decks/trend6_proving_deletion_privacy_and_compliance_deck.html)
 - **`6.1`** **Proving User Data Is Truly Erased Across Databases, Datasets & Caches**
   - Deep-Dive Brief: [`6_1_proving_user_data_is_truly_erased_everywhere.md`](trend6_proving_deletion_privacy_and_compliance/6_1_proving_user_data_is_truly_erased_everywhere.md)
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_6_1_proving_user_data_is_truly_erased_everywhere_deck.html`](../keynote_decks/subtrends/subtrend_6_1_proving_user_data_is_truly_erased_everywhere_deck.html)
@@ -100,6 +106,7 @@
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_6_3_post_quantum_signatures_and_splitting_emergency_keys_deck.html`](../keynote_decks/subtrends/subtrend_6_3_post_quantum_signatures_and_splitting_emergency_keys_deck.html)
 
 ### Trend 7: Browser Computer-Use, Agent-to-Agent Commerce & Physical Safety Envelopes
+- **Macro Trend 7 Deep SOTA Research (`4,083` words) & `16`-Slide Keynote:** [`trend_7_deep_sota_research.md`](trend7_multimodal_browser_commerce_and_physical_safety/trend_7_deep_sota_research.md) · [`trend7_multimodal_browser_commerce_and_physical_safety_deck.html`](../keynote_decks/trend7_multimodal_browser_commerce_and_physical_safety_deck.html)
 - **`7.1`** **Stopping Browser Clickjacking, Screen Overlays & Multimodal Audio/Image Hijacks**
   - Deep-Dive Brief: [`7_1_stopping_browser_screen_and_multimodal_hijacks.md`](trend7_multimodal_browser_commerce_and_physical_safety/7_1_stopping_browser_screen_and_multimodal_hijacks.md)
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_7_1_stopping_browser_screen_and_multimodal_hijacks_deck.html`](../keynote_decks/subtrends/subtrend_7_1_stopping_browser_screen_and_multimodal_hijacks_deck.html)
@@ -109,3 +116,4 @@
 - **`7.3`** **Cyber-Physical & Infrastructure Safety Envelopes — Simplex Fallbacks & Control Barrier Math**
   - Deep-Dive Brief: [`7_3_cyber_physical_and_infrastructure_safety_envelopes.md`](trend7_multimodal_browser_commerce_and_physical_safety/7_3_cyber_physical_and_infrastructure_safety_envelopes.md)
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_7_3_cyber_physical_and_infrastructure_safety_envelopes_deck.html`](../keynote_decks/subtrends/subtrend_7_3_cyber_physical_and_infrastructure_safety_envelopes_deck.html)
+
