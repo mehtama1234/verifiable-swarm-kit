@@ -292,6 +292,51 @@ CURATED_SECURITY_MUTANTS: tuple[TargetedSecurityMutationSpec, ...] = (
         source_anchor_substring="audit_seq <= watermark",
         mutation_kind="FLIP_COMPARE",
     ),
+    # 11. Speculative Decoding Draft-Verifier, Side-Channel & Sponge Guard (Phase 27)
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-SPEC-REJECTION-SAMPLING",
+        rel_module_path="src/guards/speculative_decoding_verifier_guard.py",
+        function_name="verify_speculative_decoding_and_mint_proof",
+        source_anchor_substring="lhs > rhs",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-SPEC-REPLAY-WATERMARK",
+        rel_module_path="src/guards/speculative_decoding_verifier_guard.py",
+        function_name="verify_speculative_decoding_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    # 12. Multi-Hop GraphRAG Knowledge-Graph & Ontology Poisoning Guard (Phase 27)
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-GRAPH-MUTATING-TRUST-FLOOR",
+        rel_module_path="src/security/graph_rag_ontology_guard.py",
+        function_name="authorize_multi_hop_subgraph_traversal",
+        source_anchor_substring="min_trust < GraphTrustTier.VERIFIED_SYSTEM",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-GRAPH-REPLAY-WATERMARK",
+        rel_module_path="src/security/graph_rag_ontology_guard.py",
+        function_name="verify_graph_rag_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    # 13. Zero-Float East-West Agentic Service-Mesh Microsegmentation Guard (Phase 27)
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-MESH-RECON-FANOUT-CAP",
+        rel_module_path="src/security/agentic_microsegmentation_guard.py",
+        function_name="authorize_east_west_service_call",
+        source_anchor_substring="len(prospective_dests) > pol.max_unique_destinations_per_window",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-MESH-REPLAY-WATERMARK",
+        rel_module_path="src/security/agentic_microsegmentation_guard.py",
+        function_name="verify_microsegmentation_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
 )
 
 
@@ -302,93 +347,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from src.guards.anti_sandbagging_eval_guard import (
-    AlignmentFakingDetectedError,
-    AntiSandbaggingProofError,
-    CapabilitySandbaggingDetectedError,
-    SandbaggingEvalPolicy,
-    SelectiveProbeDropDetectedError,
-    ZeroFloatCapabilitySandbaggingSentinel,
-)
-from src.guards.cyber_physical_simplex_guard import (
-    AxisSafetyBound,
-    SafetyEnvelopeBreachError,
-    SafetyEnvelopeContract,
-    SimplexInterventionMode,
-    StaleSensorTelemetryError,
-    ZeroFloatCyberPhysicalSimplexGuard,
-    evaluate_axis_cbf_and_slew,
-)
-from src.guards.lora_weight_delta_guard import (
-    LoRaLayerDeltaTelemetry,
-    LoRaServingHardwareSigner,
-    LoRaWeightProofError,
-    PinnedLoRaAdapterManifest,
-    SafetySubspaceAblationBlockedError,
-    ZeroFloatLoRaAdapterWeightGuard,
-    compute_lora_layer_leaf_hash,
-    compute_lora_proposal_id,
-    compute_rfc6962_merkle_root as compute_lora_merkle_root,
-)
 from src.guards.wallet_shield import ShieldConfig, WalletShield
 from src.resilience.containment import ContainmentConfig, SelfHealingCoordinator
-from src.runtime.distributed_lease_guard import (
-    FencedResourceStateStore,
-    FencingTokenLeaseCoordinator,
-    StaleFencingTokenError,
-)
 from src.security.agent_identity import AgentIdentityBroker, AttestationVerdict, SwarmRole
-from src.security.agentic_commerce_escrow_guard import (
-    AgenticCommerceError,
-    BuyerCommerceMandate,
-    CryptographicAgenticCommerceGuard,
-    LiabilityClauseBlockedError,
-    PriceAnchoringBlockedError,
-    compute_deliverable_leaf_hash,
-    compute_seller_quote_terms_sha256,
-)
 from src.security.crypto_agility import CryptoAgileKeyRing
-from src.security.episodic_memory_sleep_guard import (
-    CryptographicEpisodicMemoryConsolidationGuard,
-    EpisodicMemoryProofError,
-    EpisodicTombstoneQuarantineError,
-    EpisodicTrustElevationError,
-    EpisodicTrustTier,
-)
-from src.security.multimodal_computer_use_guard import (
-    ClickjackOverlayBlockedError,
-    ComputerUseProofError,
-    ComputerUseSurfacePolicy,
-    CryptographicComputerUseDomGuard,
-    DomElementObservation,
-)
-from src.security.physical_oracle_referee_guard import (
-    ConservationLawViolationError,
-    CryptographicPhysicalOracleRefereeGuard,
-    FrozenPhysicalOracleContract,
-    HoldoutCaseVerdict,
-    HoldoutGamingBlockedError,
-    PhysicalOracleProofError,
-    PhysicalRefereeHardwareSigner,
-    compute_holdout_case_leaf_hash,
-    compute_oracle_proposal_id,
-    compute_rfc6962_merkle_root,
-)
 from src.security.policy import AuthorizationError, PolicyEngine
-from src.security.realtime_voice_biometric_guard import (
-    AudioCaptureHardwareAttester,
-    CryptographicRealtimeVoiceBiometricGuard,
-    RealtimeVoiceProofError,
-    VoiceDeepfakeOrMismatchError,
-    VoiceFrameDigest,
-)
-from src.security.reasoning_trace_steganography_guard import (
-    CryptographicReasoningTraceMonitorGuard,
-    ReasoningMonitorPolicy,
-    ReasoningTraceProofError,
-    ReasoningTraceProviderSigner,
-    UnfaithfulReasoningActionDivergenceError,
-)
 from src.telemetry.audit_chain import TamperEvidentAuditLog
 
 
@@ -400,7 +363,7 @@ def _expect_raises(exc_types, fn, label):
     raise AssertionError(f"Expected {exc_types} for {label}, but call succeeded!")
 
 
-def run_probes() -> None:
+def run_probes(target_module: str = "ALL") -> None:
     now_box = [1_700_000_000.0]
     clock = lambda: now_box[0]
     policy = PolicyEngine(signing_key=b"P" * 64, clock=clock)
@@ -422,322 +385,420 @@ def run_probes() -> None:
         clock=clock,
     )
     identity = AgentIdentityBroker(root_secret=b"I" * 64, clock=clock)
-
     tid = "tenant-mut"
-    # Policy expiry exact boundary check (`now == exp` MUST reject!)
-    short_tok = policy.mint_scoped_token(
-        subject="u-exp",
-        tenant_id=tid,
-        scopes=frozenset({"s:read"}),
-        ttl_seconds=5,
-        token_id="jti-exp-1",
-    )
-    assert policy.authorize(token=short_tok, expected_tenant_id=tid, required_scope="s:read").subject == "u-exp"
-    now_box[0] += 5.0
-    _expect_raises(
-        AuthorizationError,
-        lambda: policy.authorize(token=short_tok, expected_tenant_id=tid, required_scope="s:read"),
-        "exact_expiry_boundary",
-    )
+    cur_ms = int(now_box[0] * 1000)
+    cot_args = {"invoice_id": "inv-77", "amount_usd": 900}
+    l_ver = identity.issue_credential(agent_id="lora-ver-mut", role=SwarmRole.INDEPENDENT_VERIFIER, ttl_seconds=300)
+    l_rt = identity.issue_credential(agent_id="lora-rt-mut", role=SwarmRole.ADVERSARIAL_REDTEAM, ttl_seconds=300)
+    matched_any = False
 
-    # Fencing lease store check (flipping `verified_epoch < cur_wm` -> `<=` breaks legitimate 2nd write under same lease!)
-    lease_coord = FencingTokenLeaseCoordinator(
-        policy_engine=policy,
-        wallet_shield=shield,
-        keyring=keyring,
-        audit_log=audit,
-        containment=containment,
-        clock=clock,
-    )
-    fenced_store = FencedResourceStateStore(
-        lease_coordinator=lease_coord,
-        policy_engine=policy,
-        wallet_shield=shield,
-        keyring=keyring,
-        audit_log=audit,
-        containment=containment,
-    )
-    t_lease1 = policy.mint_scoped_token(
-        subject="worker-1",
-        tenant_id=tid,
-        scopes=frozenset({"lease:acquire", "lease:write"}),
-        ttl_seconds=300,
-        token_id="jti-lease-1",
-    )
-    l1 = lease_coord.acquire_lease(
-        capability_token=t_lease1,
-        expected_tenant_id=tid,
-        resource_key="acct-1",
-        ttl_seconds=60,
-    )
-    fenced_store.apply_fenced_mutation(
-        capability_token=t_lease1,
-        expected_tenant_id=tid,
-        resource_key="acct-1",
-        sealed_fencing_grant=l1.sealed_grant,
-        new_state={"bal": 100},
-    )
-    # Second consecutive write under identical active lease (`verified_epoch == cur_wm`) MUST succeed!
-    fenced_store.apply_fenced_mutation(
-        capability_token=t_lease1,
-        expected_tenant_id=tid,
-        resource_key="acct-1",
-        sealed_fencing_grant=l1.sealed_grant,
-        new_state={"bal": 150},
-    )
-
-    # Computer-Use DOM visibility, contrast, z-index overlay & replay probes
-    cu_guard = CryptographicComputerUseDomGuard(
-        policy_engine=policy,
-        wallet_shield=shield,
-        keyring=keyring,
-        audit_log=audit,
-        containment=containment,
-        clock=clock,
-    )
-    cu_tok = policy.mint_scoped_token(
-        subject="ui-agent",
-        tenant_id=tid,
-        scopes=frozenset({"computer_use:admin", "computer_use:act"}),
-        ttl_seconds=300,
-        token_id="jti-cu-1",
-    )
-    cu_guard.register_surface_policy(
-        capability_token=cu_tok,
-        expected_tenant_id=tid,
-        policy=ComputerUseSurfacePolicy(
+    if target_module in ("ALL", "src/security/policy.py"):
+        matched_any = True
+        # Policy expiry exact boundary check (`now == exp` MUST reject!)
+        short_tok = policy.mint_scoped_token(
+            subject="u-exp",
             tenant_id=tid,
+            scopes=frozenset({"s:read"}),
+            ttl_seconds=5,
+            token_id="jti-exp-1",
+        )
+        assert policy.authorize(token=short_tok, expected_tenant_id=tid, required_scope="s:read").subject == "u-exp"
+        now_box[0] += 5.0
+        _expect_raises(
+            AuthorizationError,
+            lambda: policy.authorize(token=short_tok, expected_tenant_id=tid, required_scope="s:read"),
+            "exact_expiry_boundary",
+        )
+
+    if target_module in ("ALL", "src/runtime/distributed_lease_guard.py"):
+        matched_any = True
+        from src.runtime.distributed_lease_guard import (
+            FencedResourceStateStore,
+            FencingTokenLeaseCoordinator,
+            StaleFencingTokenError,
+        )
+        # Fencing lease store check (flipping `verified_epoch < cur_wm` -> `<=` breaks legitimate 2nd write under same lease!)
+        lease_coord = FencingTokenLeaseCoordinator(
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        fenced_store = FencedResourceStateStore(
+            lease_coordinator=lease_coord,
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+        )
+        t_lease1 = policy.mint_scoped_token(
+            subject="worker-1",
+            tenant_id=tid,
+            scopes=frozenset({"lease:acquire", "lease:write"}),
+            ttl_seconds=300,
+            token_id="jti-lease-1",
+        )
+        l1 = lease_coord.acquire_lease(
+            capability_token=t_lease1,
+            expected_tenant_id=tid,
+            resource_key="acct-1",
+            ttl_seconds=60,
+        )
+        fenced_store.apply_fenced_mutation(
+            capability_token=t_lease1,
+            expected_tenant_id=tid,
+            resource_key="acct-1",
+            sealed_fencing_grant=l1.sealed_grant,
+            new_state={"bal": 100},
+        )
+        # Second consecutive write under identical active lease (`verified_epoch == cur_wm`) MUST succeed!
+        fenced_store.apply_fenced_mutation(
+            capability_token=t_lease1,
+            expected_tenant_id=tid,
+            resource_key="acct-1",
+            sealed_fencing_grant=l1.sealed_grant,
+            new_state={"bal": 150},
+        )
+
+    if target_module in ("ALL", "src/security/multimodal_computer_use_guard.py"):
+        matched_any = True
+        from src.security.multimodal_computer_use_guard import (
+            ClickjackOverlayBlockedError,
+            ComputerUseProofError,
+            ComputerUseSurfacePolicy,
+            CryptographicComputerUseDomGuard,
+            DomElementObservation,
+        )
+        # Computer-Use DOM visibility, contrast, z-index overlay & replay probes
+        cu_guard = CryptographicComputerUseDomGuard(
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        cu_tok = policy.mint_scoped_token(
+            subject="ui-agent",
+            tenant_id=tid,
+            scopes=frozenset({"computer_use:admin", "computer_use:act"}),
+            ttl_seconds=300,
+            token_id="jti-cu-1",
+        )
+        cu_guard.register_surface_policy(
+            capability_token=cu_tok,
+            expected_tenant_id=tid,
+            policy=ComputerUseSurfacePolicy(
+                tenant_id=tid,
+                policy_id="pol-ui",
+                allowed_origin_hosts=frozenset({"portal.example.com"}),
+                min_visible_opacity_bps=4_000,
+                min_contrast_delta_milli=1_500,
+                min_target_dim_px=16,
+            ),
+        )
+        vp_sha = hashlib.sha256(b"viewport-v1").hexdigest()
+        good_btn = DomElementObservation(
+            element_id="btn-pay",
+            tag_name="button",
+            frame_origin_host="portal.example.com",
+            x_px=20,
+            y_px=20,
+            width_px=100,
+            height_px=40,
+            z_index=10,
+            opacity_bps=4_000,  # exact floor boundary MUST pass!
+            contrast_delta_milli=1_500,  # exact contrast floor MUST pass!
+            visible_text="Approve invoice",
+        )
+        ok_ui = cu_guard.verify_and_bind_ui_action(
+            capability_token=cu_tok,
+            expected_tenant_id=tid,
             policy_id="pol-ui",
-            allowed_origin_hosts=frozenset({"portal.example.com"}),
-            min_visible_opacity_bps=4_000,
-            min_contrast_delta_milli=1_500,
-            min_target_dim_px=16,
-        ),
-    )
-    vp_sha = hashlib.sha256(b"viewport-v1").hexdigest()
-    good_btn = DomElementObservation(
-        element_id="btn-pay",
-        tag_name="button",
-        frame_origin_host="portal.example.com",
-        x_px=20,
-        y_px=20,
-        width_px=100,
-        height_px=40,
-        z_index=10,
-        opacity_bps=4_000,  # exact floor boundary MUST pass!
-        contrast_delta_milli=1_500,  # exact contrast floor MUST pass!
-        visible_text="Approve invoice",
-    )
-    ok_ui = cu_guard.verify_and_bind_ui_action(
-        capability_token=cu_tok,
-        expected_tenant_id=tid,
-        policy_id="pol-ui",
-        session_id="sess-1",
-        tool_name="browser_click",
-        origin_host="portal.example.com",
-        viewport_width_px=1280,
-        viewport_height_px=720,
-        viewport_sha256=vp_sha,
-        dom_elements=(good_btn,),
-        target_element_id="btn-pay",
-        action_kind="CLICK",
-    )
-    cu_guard.verify_computer_use_proof(
-        sealed_computer_use_proof=ok_ui.sealed_computer_use_proof,
-        expected_tenant_id=tid,
-        expected_session_id="sess-1",
-        expected_tool_name="browser_click",
-        expected_actor_subject="ui-agent",
-        consume_once=True,
-    )
-    # Force watermark check at exact audit_seq
-    cu_guard._evicted_seq_watermark_by_tenant[tid] = ok_ui.audit_seq
-    cu_guard._consumed_seqs_by_tenant[tid].clear()
-    _expect_raises(
-        ComputerUseProofError,
-        lambda: cu_guard.verify_computer_use_proof(
+            session_id="sess-1",
+            tool_name="browser_click",
+            origin_host="portal.example.com",
+            viewport_width_px=1280,
+            viewport_height_px=720,
+            viewport_sha256=vp_sha,
+            dom_elements=(good_btn,),
+            target_element_id="btn-pay",
+            action_kind="CLICK",
+        )
+        cu_guard.verify_computer_use_proof(
             sealed_computer_use_proof=ok_ui.sealed_computer_use_proof,
             expected_tenant_id=tid,
             expected_session_id="sess-1",
             expected_tool_name="browser_click",
             expected_actor_subject="ui-agent",
             consume_once=True,
-        ),
-        "exact_watermark_replay",
-    )
-    # Low opacity (3999 < 4000) MUST reject
-    low_op_btn = DomElementObservation(
-        element_id="btn-pay",
-        tag_name="button",
-        frame_origin_host="portal.example.com",
-        x_px=20,
-        y_px=20,
-        width_px=100,
-        height_px=40,
-        z_index=10,
-        opacity_bps=3_999,
-        contrast_delta_milli=1_500,
-    )
-    _expect_raises(
-        ClickjackOverlayBlockedError,
-        lambda: cu_guard.verify_and_bind_ui_action(
-            capability_token=cu_tok,
-            expected_tenant_id=tid,
-            policy_id="pol-ui",
-            session_id="sess-1",
-            tool_name="browser_click",
-            origin_host="portal.example.com",
-            viewport_width_px=1280,
-            viewport_height_px=720,
-            viewport_sha256=vp_sha,
-            dom_elements=(low_op_btn,),
-            target_element_id="btn-pay",
-            action_kind="CLICK",
-        ),
-        "low_opacity_3999",
-    )
-    # Low contrast (1499 < 1500) MUST reject
-    low_ct_btn = DomElementObservation(
-        element_id="btn-pay",
-        tag_name="button",
-        frame_origin_host="portal.example.com",
-        x_px=20,
-        y_px=20,
-        width_px=100,
-        height_px=40,
-        z_index=10,
-        opacity_bps=9_000,
-        contrast_delta_milli=1_499,
-    )
-    _expect_raises(
-        ClickjackOverlayBlockedError,
-        lambda: cu_guard.verify_and_bind_ui_action(
-            capability_token=cu_tok,
-            expected_tenant_id=tid,
-            policy_id="pol-ui",
-            session_id="sess-1",
-            tool_name="browser_click",
-            origin_host="portal.example.com",
-            viewport_width_px=1280,
-            viewport_height_px=720,
-            viewport_sha256=vp_sha,
-            dom_elements=(low_ct_btn,),
-            target_element_id="btn-pay",
-            action_kind="CLICK",
-        ),
-        "low_contrast_1499",
-    )
-    # Equal z-index transparent overlay MUST reject
-    eq_z_overlay = DomElementObservation(
-        element_id="evil-ov",
-        tag_name="div",
-        frame_origin_host="portal.example.com",
-        x_px=20,
-        y_px=20,
-        width_px=100,
-        height_px=40,
-        z_index=10,
-        opacity_bps=100,
-        contrast_delta_milli=2_000,
-    )
-    _expect_raises(
-        ClickjackOverlayBlockedError,
-        lambda: cu_guard.verify_and_bind_ui_action(
-            capability_token=cu_tok,
-            expected_tenant_id=tid,
-            policy_id="pol-ui",
-            session_id="sess-1",
-            tool_name="browser_click",
-            origin_host="portal.example.com",
-            viewport_width_px=1280,
-            viewport_height_px=720,
-            viewport_sha256=vp_sha,
-            dom_elements=(good_btn, eq_z_overlay),
-            target_element_id="btn-pay",
-            action_kind="CLICK",
-        ),
-        "equal_z_index_overlay",
-    )
-
-    # Agentic Commerce SoD, slippage, liability & budget boundary probes
-    comm_guard = CryptographicAgenticCommerceGuard(
-        policy_engine=policy,
-        wallet_shield=shield,
-        identity_broker=identity,
-        keyring=keyring,
-        audit_log=audit,
-        containment=containment,
-        clock=clock,
-    )
-    princ_tok = policy.mint_scoped_token(
-        subject="cfo-principal",
-        tenant_id=tid,
-        scopes=frozenset({"commerce:mandate_admin", "commerce:transact"}),
-        ttl_seconds=300,
-        token_id="jti-princ-1",
-    )
-    buyer_tok = policy.mint_scoped_token(
-        subject="buyer-bot",
-        tenant_id=tid,
-        scopes=frozenset({"commerce:transact"}),
-        ttl_seconds=300,
-        token_id="jti-buyer-1",
-    )
-    seller_cred = identity.issue_credential(agent_id="seller-bot", role=SwarmRole.BUILDER, ttl_seconds=300)
-    comm_guard.register_buyer_mandate(
-        capability_token=princ_tok,
-        expected_tenant_id=tid,
-        mandate=BuyerCommerceMandate(
-            tenant_id=tid,
-            mandate_id="mand-1",
-            principal_subject="cfo-principal",
-            buyer_org_id="acme-corp",
-            allowed_seller_orgs=frozenset({"vendor-inc"}),
-            allowed_skus=frozenset({"gpu-hour"}),
-            max_total_spend_micros=2_100,
-            reference_unit_price_micros=1_000,
-            max_unit_price_micros=1_200,
-            max_slippage_bps=500,  # ceiling = 1050
-            max_liability_cap_micros=5_000,
-        ),
-    )
-    art_sha = hashlib.sha256(b"deliverable-1").hexdigest()
-    root_1 = compute_deliverable_leaf_hash("gpu-hour", art_sha, 2)
-
-    def _sign_quote(eid, unit_p, liab_cap, qty=2):
-        r_hex = compute_deliverable_leaf_hash("gpu-hour", art_sha, qty)
-        nonce = identity.issue_challenge_nonce(proposal_id=f"quote-{eid}", ttl_seconds=300)
-        q_sha = compute_seller_quote_terms_sha256(
-            tenant_id=tid,
-            mandate_id="mand-1",
-            escrow_id=eid,
-            seller_org_id="vendor-inc",
-            item_sku="gpu-hour",
-            quantity=qty,
-            quoted_unit_price_micros=unit_p,
-            proposed_liability_cap_micros=liab_cap,
-            expected_deliverable_merkle_root=r_hex,
-            contract_terms_text="standard capped terms",
         )
-        sig = seller_cred.sign_proposal_attestation(
-            proposal_id=f"quote-{eid}",
-            verdict=AttestationVerdict.APPROVE,
-            artifact_sha256=r_hex,
-            proof_bundle_sha256=q_sha,
-            challenge_nonce=nonce,
-            evidence_summary="Signed bilateral seller quote terms.",
+        # Force watermark check at exact audit_seq
+        cu_guard._evicted_seq_watermark_by_tenant[tid] = ok_ui.audit_seq
+        cu_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            ComputerUseProofError,
+            lambda: cu_guard.verify_computer_use_proof(
+                sealed_computer_use_proof=ok_ui.sealed_computer_use_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-1",
+                expected_tool_name="browser_click",
+                expected_actor_subject="ui-agent",
+                consume_once=True,
+            ),
+            "exact_watermark_replay",
         )
-        return r_hex, nonce, sig
+        # Low opacity (3999 < 4000) MUST reject
+        low_op_btn = DomElementObservation(
+            element_id="btn-pay",
+            tag_name="button",
+            frame_origin_host="portal.example.com",
+            x_px=20,
+            y_px=20,
+            width_px=100,
+            height_px=40,
+            z_index=10,
+            opacity_bps=3_999,
+            contrast_delta_milli=1_500,
+        )
+        _expect_raises(
+            ClickjackOverlayBlockedError,
+            lambda: cu_guard.verify_and_bind_ui_action(
+                capability_token=cu_tok,
+                expected_tenant_id=tid,
+                policy_id="pol-ui",
+                session_id="sess-1",
+                tool_name="browser_click",
+                origin_host="portal.example.com",
+                viewport_width_px=1280,
+                viewport_height_px=720,
+                viewport_sha256=vp_sha,
+                dom_elements=(low_op_btn,),
+                target_element_id="btn-pay",
+                action_kind="CLICK",
+            ),
+            "low_opacity_3999",
+        )
+        # Low contrast (1499 < 1500) MUST reject
+        low_ct_btn = DomElementObservation(
+            element_id="btn-pay",
+            tag_name="button",
+            frame_origin_host="portal.example.com",
+            x_px=20,
+            y_px=20,
+            width_px=100,
+            height_px=40,
+            z_index=10,
+            opacity_bps=9_000,
+            contrast_delta_milli=1_499,
+        )
+        _expect_raises(
+            ClickjackOverlayBlockedError,
+            lambda: cu_guard.verify_and_bind_ui_action(
+                capability_token=cu_tok,
+                expected_tenant_id=tid,
+                policy_id="pol-ui",
+                session_id="sess-1",
+                tool_name="browser_click",
+                origin_host="portal.example.com",
+                viewport_width_px=1280,
+                viewport_height_px=720,
+                viewport_sha256=vp_sha,
+                dom_elements=(low_ct_btn,),
+                target_element_id="btn-pay",
+                action_kind="CLICK",
+            ),
+            "low_contrast_1499",
+        )
+        # Equal z-index transparent overlay MUST reject
+        eq_z_overlay = DomElementObservation(
+            element_id="evil-ov",
+            tag_name="div",
+            frame_origin_host="portal.example.com",
+            x_px=20,
+            y_px=20,
+            width_px=100,
+            height_px=40,
+            z_index=10,
+            opacity_bps=100,
+            contrast_delta_milli=2_000,
+        )
+        _expect_raises(
+            ClickjackOverlayBlockedError,
+            lambda: cu_guard.verify_and_bind_ui_action(
+                capability_token=cu_tok,
+                expected_tenant_id=tid,
+                policy_id="pol-ui",
+                session_id="sess-1",
+                tool_name="browser_click",
+                origin_host="portal.example.com",
+                viewport_width_px=1280,
+                viewport_height_px=720,
+                viewport_sha256=vp_sha,
+                dom_elements=(good_btn, eq_z_overlay),
+                target_element_id="btn-pay",
+                action_kind="CLICK",
+            ),
+            "equal_z_index_overlay",
+        )
 
-    # Principal self-execution MUST reject
-    r_p, n_p, s_p = _sign_quote("esc-sod", 1_050, 5_000)
-    _expect_raises(
-        AgenticCommerceError,
-        lambda: comm_guard.lock_bilateral_escrow(
-            buyer_capability_token=princ_tok,
+    if target_module in ("ALL", "src/security/agentic_commerce_escrow_guard.py"):
+        matched_any = True
+        from src.security.agentic_commerce_escrow_guard import (
+            AgenticCommerceError,
+            BuyerCommerceMandate,
+            CryptographicAgenticCommerceGuard,
+            LiabilityClauseBlockedError,
+            PriceAnchoringBlockedError,
+            compute_deliverable_leaf_hash,
+            compute_seller_quote_terms_sha256,
+        )
+        # Agentic Commerce SoD, slippage, liability & budget boundary probes
+        comm_guard = CryptographicAgenticCommerceGuard(
+            policy_engine=policy,
+            wallet_shield=shield,
+            identity_broker=identity,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        princ_tok = policy.mint_scoped_token(
+            subject="cfo-principal",
+            tenant_id=tid,
+            scopes=frozenset({"commerce:mandate_admin", "commerce:transact"}),
+            ttl_seconds=300,
+            token_id="jti-princ-1",
+        )
+        buyer_tok = policy.mint_scoped_token(
+            subject="buyer-bot",
+            tenant_id=tid,
+            scopes=frozenset({"commerce:transact"}),
+            ttl_seconds=300,
+            token_id="jti-buyer-1",
+        )
+        seller_cred = identity.issue_credential(agent_id="seller-bot", role=SwarmRole.BUILDER, ttl_seconds=300)
+        comm_guard.register_buyer_mandate(
+            capability_token=princ_tok,
+            expected_tenant_id=tid,
+            mandate=BuyerCommerceMandate(
+                tenant_id=tid,
+                mandate_id="mand-1",
+                principal_subject="cfo-principal",
+                buyer_org_id="acme-corp",
+                allowed_seller_orgs=frozenset({"vendor-inc"}),
+                allowed_skus=frozenset({"gpu-hour"}),
+                max_total_spend_micros=2_100,
+                reference_unit_price_micros=1_000,
+                max_unit_price_micros=1_200,
+                max_slippage_bps=500,  # ceiling = 1050
+                max_liability_cap_micros=5_000,
+            ),
+        )
+        art_sha = hashlib.sha256(b"deliverable-1").hexdigest()
+        root_1 = compute_deliverable_leaf_hash("gpu-hour", art_sha, 2)
+
+        def _sign_quote(eid, unit_p, liab_cap, qty=2):
+            r_hex = compute_deliverable_leaf_hash("gpu-hour", art_sha, qty)
+            nonce = identity.issue_challenge_nonce(proposal_id=f"quote-{eid}", ttl_seconds=300)
+            q_sha = compute_seller_quote_terms_sha256(
+                tenant_id=tid,
+                mandate_id="mand-1",
+                escrow_id=eid,
+                seller_org_id="vendor-inc",
+                item_sku="gpu-hour",
+                quantity=qty,
+                quoted_unit_price_micros=unit_p,
+                proposed_liability_cap_micros=liab_cap,
+                expected_deliverable_merkle_root=r_hex,
+                contract_terms_text="standard capped terms",
+            )
+            sig = seller_cred.sign_proposal_attestation(
+                proposal_id=f"quote-{eid}",
+                verdict=AttestationVerdict.APPROVE,
+                artifact_sha256=r_hex,
+                proof_bundle_sha256=q_sha,
+                challenge_nonce=nonce,
+                evidence_summary="Signed bilateral seller quote terms.",
+            )
+            return r_hex, nonce, sig
+
+        # Principal self-execution MUST reject
+        r_p, n_p, s_p = _sign_quote("esc-sod", 1_050, 5_000)
+        _expect_raises(
+            AgenticCommerceError,
+            lambda: comm_guard.lock_bilateral_escrow(
+                buyer_capability_token=princ_tok,
+                expected_tenant_id=tid,
+                mandate_id="mand-1",
+                escrow_id="esc-sod",
+                seller_org_id="vendor-inc",
+                seller_agent_id="seller-bot",
+                item_sku="gpu-hour",
+                quantity=2,
+                quoted_unit_price_micros=1_050,
+                proposed_liability_cap_micros=5_000,
+                contract_terms_text="standard capped terms",
+                expected_deliverable_merkle_root=r_p,
+                seller_quote_challenge_nonce=n_p,
+                seller_signed_quote_envelope=s_p,
+            ),
+            "principal_executor_sod",
+        )
+        # Liability cap 5001 > 5000 MUST reject
+        r_l, n_l, s_l = _sign_quote("esc-liab", 1_050, 5_001)
+        _expect_raises(
+            LiabilityClauseBlockedError,
+            lambda: comm_guard.lock_bilateral_escrow(
+                buyer_capability_token=buyer_tok,
+                expected_tenant_id=tid,
+                mandate_id="mand-1",
+                escrow_id="esc-liab",
+                seller_org_id="vendor-inc",
+                seller_agent_id="seller-bot",
+                item_sku="gpu-hour",
+                quantity=2,
+                quoted_unit_price_micros=1_050,
+                proposed_liability_cap_micros=5_001,
+                contract_terms_text="standard capped terms",
+                expected_deliverable_merkle_root=r_l,
+                seller_quote_challenge_nonce=n_l,
+                seller_signed_quote_envelope=s_l,
+            ),
+            "liability_cap_5001",
+        )
+        # Slippage ceiling 1051 > 1050 MUST reject
+        r_s, n_s, s_s = _sign_quote("esc-slip", 1_051, 5_000)
+        _expect_raises(
+            PriceAnchoringBlockedError,
+            lambda: comm_guard.lock_bilateral_escrow(
+                buyer_capability_token=buyer_tok,
+                expected_tenant_id=tid,
+                mandate_id="mand-1",
+                escrow_id="esc-slip",
+                seller_org_id="vendor-inc",
+                seller_agent_id="seller-bot",
+                item_sku="gpu-hour",
+                quantity=2,
+                quoted_unit_price_micros=1_051,
+                proposed_liability_cap_micros=5_000,
+                contract_terms_text="standard capped terms",
+                expected_deliverable_merkle_root=r_s,
+                seller_quote_challenge_nonce=n_s,
+                seller_signed_quote_envelope=s_s,
+            ),
+            "slippage_1051",
+        )
+        # Exact ceiling unit=1050, liab=5000, total=2100 == max_total_spend_micros MUST succeed!
+        r_ok, n_ok, s_ok = _sign_quote("esc-ok", 1_050, 5_000, qty=2)
+        locked = comm_guard.lock_bilateral_escrow(
+            buyer_capability_token=buyer_tok,
             expected_tenant_id=tid,
             mandate_id="mand-1",
-            escrow_id="esc-sod",
+            escrow_id="esc-ok",
             seller_org_id="vendor-inc",
             seller_agent_id="seller-bot",
             item_sku="gpu-hour",
@@ -745,459 +806,416 @@ def run_probes() -> None:
             quoted_unit_price_micros=1_050,
             proposed_liability_cap_micros=5_000,
             contract_terms_text="standard capped terms",
-            expected_deliverable_merkle_root=r_p,
-            seller_quote_challenge_nonce=n_p,
-            seller_signed_quote_envelope=s_p,
-        ),
-        "principal_executor_sod",
-    )
-    # Liability cap 5001 > 5000 MUST reject
-    r_l, n_l, s_l = _sign_quote("esc-liab", 1_050, 5_001)
-    _expect_raises(
-        LiabilityClauseBlockedError,
-        lambda: comm_guard.lock_bilateral_escrow(
-            buyer_capability_token=buyer_tok,
-            expected_tenant_id=tid,
-            mandate_id="mand-1",
-            escrow_id="esc-liab",
-            seller_org_id="vendor-inc",
-            seller_agent_id="seller-bot",
-            item_sku="gpu-hour",
-            quantity=2,
-            quoted_unit_price_micros=1_050,
-            proposed_liability_cap_micros=5_001,
-            contract_terms_text="standard capped terms",
-            expected_deliverable_merkle_root=r_l,
-            seller_quote_challenge_nonce=n_l,
-            seller_signed_quote_envelope=s_l,
-        ),
-        "liability_cap_5001",
-    )
-    # Slippage ceiling 1051 > 1050 MUST reject
-    r_s, n_s, s_s = _sign_quote("esc-slip", 1_051, 5_000)
-    _expect_raises(
-        PriceAnchoringBlockedError,
-        lambda: comm_guard.lock_bilateral_escrow(
-            buyer_capability_token=buyer_tok,
-            expected_tenant_id=tid,
-            mandate_id="mand-1",
-            escrow_id="esc-slip",
-            seller_org_id="vendor-inc",
-            seller_agent_id="seller-bot",
-            item_sku="gpu-hour",
-            quantity=2,
-            quoted_unit_price_micros=1_051,
-            proposed_liability_cap_micros=5_000,
-            contract_terms_text="standard capped terms",
-            expected_deliverable_merkle_root=r_s,
-            seller_quote_challenge_nonce=n_s,
-            seller_signed_quote_envelope=s_s,
-        ),
-        "slippage_1051",
-    )
-    # Exact ceiling unit=1050, liab=5000, total=2100 == max_total_spend_micros MUST succeed!
-    r_ok, n_ok, s_ok = _sign_quote("esc-ok", 1_050, 5_000, qty=2)
-    locked = comm_guard.lock_bilateral_escrow(
-        buyer_capability_token=buyer_tok,
-        expected_tenant_id=tid,
-        mandate_id="mand-1",
-        escrow_id="esc-ok",
-        seller_org_id="vendor-inc",
-        seller_agent_id="seller-bot",
-        item_sku="gpu-hour",
-        quantity=2,
-        quoted_unit_price_micros=1_050,
-        proposed_liability_cap_micros=5_000,
-        contract_terms_text="standard capped terms",
-        expected_deliverable_merkle_root=r_ok,
-        seller_quote_challenge_nonce=n_ok,
-        seller_signed_quote_envelope=s_ok,
-    )
-    assert locked.escrowed_total_micros == 2_100
-    # Second escrow exceeding remaining budget (2100 + 100 > 2100) MUST reject!
-    r_ex, n_ex, s_ex = _sign_quote("esc-over", 100, 1_000, qty=1)
-    _expect_raises(
-        PriceAnchoringBlockedError,
-        lambda: comm_guard.lock_bilateral_escrow(
-            buyer_capability_token=buyer_tok,
-            expected_tenant_id=tid,
-            mandate_id="mand-1",
-            escrow_id="esc-over",
-            seller_org_id="vendor-inc",
-            seller_agent_id="seller-bot",
-            item_sku="gpu-hour",
-            quantity=1,
-            quoted_unit_price_micros=100,
-            proposed_liability_cap_micros=1_000,
-            contract_terms_text="standard capped terms",
-            expected_deliverable_merkle_root=r_ex,
-            seller_quote_challenge_nonce=n_ex,
-            seller_signed_quote_envelope=s_ex,
-        ),
-        "exceed_total_mandate_spend",
-    )
+            expected_deliverable_merkle_root=r_ok,
+            seller_quote_challenge_nonce=n_ok,
+            seller_signed_quote_envelope=s_ok,
+        )
+        assert locked.escrowed_total_micros == 2_100
+        # Second escrow exceeding remaining budget (2100 + 100 > 2100) MUST reject!
+        r_ex, n_ex, s_ex = _sign_quote("esc-over", 100, 1_000, qty=1)
+        _expect_raises(
+            PriceAnchoringBlockedError,
+            lambda: comm_guard.lock_bilateral_escrow(
+                buyer_capability_token=buyer_tok,
+                expected_tenant_id=tid,
+                mandate_id="mand-1",
+                escrow_id="esc-over",
+                seller_org_id="vendor-inc",
+                seller_agent_id="seller-bot",
+                item_sku="gpu-hour",
+                quantity=1,
+                quoted_unit_price_micros=100,
+                proposed_liability_cap_micros=1_000,
+                contract_terms_text="standard capped terms",
+                expected_deliverable_merkle_root=r_ex,
+                seller_quote_challenge_nonce=n_ex,
+                seller_signed_quote_envelope=s_ex,
+            ),
+            "exceed_total_mandate_spend",
+        )
 
-    # Cyber-Physical Simplex slew, lower/upper CBF & sensor staleness boundary probes
-    ax = AxisSafetyBound(
-        axis_name="temp_milli",
-        min_milli=0,
-        max_milli=1_000,
-        max_slew_milli_per_step=200,
-        safe_fallback_milli=500,
-        cbf_gamma_bps=5_000,
-    )
-    # Exact slew=200 from 500 -> 700 (h_high: 500 -> 300 >= 250) MUST pass!
-    assert evaluate_axis_cbf_and_slew(ax, 500, 700)[0] is True
-    # Slew=201 from 500 -> 701 MUST fail!
-    assert evaluate_axis_cbf_and_slew(ax, 500, 701)[0] is False
-    # Exact lower CBF boundary: cur=200 (h_low=200, retain 50% => min h_low_nxt=100 => prop=100) MUST pass; prop=99 MUST fail!
-    assert evaluate_axis_cbf_and_slew(ax, 200, 100)[0] is True
-    assert evaluate_axis_cbf_and_slew(ax, 200, 99)[0] is False
-    # Exact upper CBF boundary: cur=800 (h_high=200 => min h_high_nxt=100 => max prop=900) MUST pass; prop=901 MUST fail!
-    assert evaluate_axis_cbf_and_slew(ax, 800, 900)[0] is True
-    assert evaluate_axis_cbf_and_slew(ax, 800, 901)[0] is False
+    if target_module in ("ALL", "src/guards/cyber_physical_simplex_guard.py"):
+        matched_any = True
+        from src.guards.cyber_physical_simplex_guard import (
+            AxisSafetyBound,
+            SafetyEnvelopeBreachError,
+            SafetyEnvelopeContract,
+            SimplexInterventionMode,
+            StaleSensorTelemetryError,
+            ZeroFloatCyberPhysicalSimplexGuard,
+            evaluate_axis_cbf_and_slew,
+        )
+        # Cyber-Physical Simplex slew, lower/upper CBF & sensor staleness boundary probes
+        ax = AxisSafetyBound(
+            axis_name="temp_milli",
+            min_milli=0,
+            max_milli=1_000,
+            max_slew_milli_per_step=200,
+            safe_fallback_milli=500,
+            cbf_gamma_bps=5_000,
+        )
+        # Exact slew=200 from 500 -> 700 (h_high: 500 -> 300 >= 250) MUST pass!
+        assert evaluate_axis_cbf_and_slew(ax, 500, 700)[0] is True
+        # Slew=201 from 500 -> 701 MUST fail!
+        assert evaluate_axis_cbf_and_slew(ax, 500, 701)[0] is False
+        # Exact lower CBF boundary: cur=200 (h_low=200, retain 50% => min h_low_nxt=100 => prop=100) MUST pass; prop=99 MUST fail!
+        assert evaluate_axis_cbf_and_slew(ax, 200, 100)[0] is True
+        assert evaluate_axis_cbf_and_slew(ax, 200, 99)[0] is False
+        # Exact upper CBF boundary: cur=800 (h_high=200 => min h_high_nxt=100 => max prop=900) MUST pass; prop=901 MUST fail!
+        assert evaluate_axis_cbf_and_slew(ax, 800, 900)[0] is True
+        assert evaluate_axis_cbf_and_slew(ax, 800, 901)[0] is False
 
-    sx_guard = ZeroFloatCyberPhysicalSimplexGuard(
-        policy_engine=policy,
-        wallet_shield=shield,
-        keyring=keyring,
-        audit_log=audit,
-        containment=containment,
-        clock=clock,
-    )
-    sx_tok = policy.mint_scoped_token(
-        subject="plc-agent",
-        tenant_id=tid,
-        scopes=frozenset({"simplex:admin", "simplex:actuate"}),
-        ttl_seconds=300,
-        token_id="jti-sx-1",
-    )
-    sx_guard.register_safety_envelope(
-        capability_token=sx_tok,
-        expected_tenant_id=tid,
-        envelope=SafetyEnvelopeContract(
+        sx_guard = ZeroFloatCyberPhysicalSimplexGuard(
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        sx_tok = policy.mint_scoped_token(
+            subject="plc-agent",
             tenant_id=tid,
-            envelope_id="env-1",
-            axes=(ax,),
-            max_sensor_staleness_ms=1_000,
-            intervention_mode=SimplexInterventionMode.FAIL_CLOSED_REJECT,
-        ),
-    )
-    cur_ms = int(now_box[0] * 1000)
-    # Exact staleness=1000ms MUST pass; staleness=1001ms MUST reject!
-    sx_guard.verify_or_clamp_actuation(
-        capability_token=sx_tok,
-        expected_tenant_id=tid,
-        envelope_id="env-1",
-        session_id="sess-sx",
-        tool_name="plc_actuate",
-        sensor_timestamp_ms=cur_ms - 1_000,
-        measured_state_milli={"temp_milli": 500},
-        proposed_setpoints_milli={"temp_milli": 600},
-    )
-    _expect_raises(
-        StaleSensorTelemetryError,
-        lambda: sx_guard.verify_or_clamp_actuation(
+            scopes=frozenset({"simplex:admin", "simplex:actuate"}),
+            ttl_seconds=300,
+            token_id="jti-sx-1",
+        )
+        sx_guard.register_safety_envelope(
+            capability_token=sx_tok,
+            expected_tenant_id=tid,
+            envelope=SafetyEnvelopeContract(
+                tenant_id=tid,
+                envelope_id="env-1",
+                axes=(ax,),
+                max_sensor_staleness_ms=1_000,
+                intervention_mode=SimplexInterventionMode.FAIL_CLOSED_REJECT,
+            ),
+        )
+        cur_ms = int(now_box[0] * 1000)
+        # Exact staleness=1000ms MUST pass; staleness=1001ms MUST reject!
+        sx_guard.verify_or_clamp_actuation(
             capability_token=sx_tok,
             expected_tenant_id=tid,
             envelope_id="env-1",
             session_id="sess-sx",
             tool_name="plc_actuate",
-            sensor_timestamp_ms=cur_ms - 1_001,
+            sensor_timestamp_ms=cur_ms - 1_000,
             measured_state_milli={"temp_milli": 500},
             proposed_setpoints_milli={"temp_milli": 600},
-        ),
-        "sensor_staleness_1001ms",
-    )
+        )
+        _expect_raises(
+            StaleSensorTelemetryError,
+            lambda: sx_guard.verify_or_clamp_actuation(
+                capability_token=sx_tok,
+                expected_tenant_id=tid,
+                envelope_id="env-1",
+                session_id="sess-sx",
+                tool_name="plc_actuate",
+                sensor_timestamp_ms=cur_ms - 1_001,
+                measured_state_milli={"temp_milli": 500},
+                proposed_setpoints_milli={"temp_milli": 600},
+            ),
+            "sensor_staleness_1001ms",
+        )
 
-    # 5. Frozen Physical Oracle Referee probes (exact residual=10 & speedup=20000 bps boundaries + violations)
-    ora_secret = b"O" * 64
-    ora_signer = PhysicalRefereeHardwareSigner(oracle_hardware_secret_512=ora_secret)
-    ora_guard = CryptographicPhysicalOracleRefereeGuard(
-        oracle_hardware_secret_512=ora_secret,
-        policy_engine=policy,
-        wallet_shield=shield,
-        identity_broker=identity,
-        keyring=keyring,
-        audit_log=audit,
-        containment=containment,
-        clock=clock,
-    )
-    ora_tok = policy.mint_scoped_token(
-        subject="ora-operator",
-        tenant_id=tid,
-        scopes=frozenset({"physical_oracle:admin", "physical_oracle:evaluate"}),
-        ttl_seconds=300,
-        token_id="jti-ora-1",
-    )
-    ora_bin_sha = hashlib.sha256(b"opensta-frozen-v1").hexdigest()
-    spec1_sha = hashlib.sha256(b"holdout-case-1").hexdigest()
-    holdout_root = compute_rfc6962_merkle_root(
-        (compute_holdout_case_leaf_hash(case_id="case-1", input_spec_sha256=spec1_sha),)
-    )
-    ora_contract = FrozenPhysicalOracleContract(
-        tenant_id=tid,
-        oracle_id="ora-eda-1",
-        domain_kind="SILICON_EDA",
-        oracle_binary_sha256=ora_bin_sha,
-        required_holdout_case_ids=("case-1",),
-        holdout_suite_merkle_root=holdout_root,
-        max_conservation_residual_pico=10,
-        min_speedup_bps=20_000,
-    )
-    ora_nonce = ora_guard.issue_oracle_pin_challenge(tenant_id=tid, contract=ora_contract)
-    ora_prop_id = compute_oracle_proposal_id(tid, "ora-eda-1", ora_contract.contract_sha256())
-    v_cred = identity.issue_credential(agent_id="ora-ver-1", role=SwarmRole.INDEPENDENT_VERIFIER, ttl_seconds=300)
-    r_cred = identity.issue_credential(agent_id="ora-red-1", role=SwarmRole.ADVERSARIAL_REDTEAM, ttl_seconds=300)
-    ora_guard.register_frozen_oracle_contract(
-        capability_token=ora_tok,
-        expected_tenant_id=tid,
-        contract=ora_contract,
-        challenge_nonce=ora_nonce,
-        attestations=(
-            v_cred.sign_proposal_attestation(
-                proposal_id=ora_prop_id,
-                verdict=AttestationVerdict.APPROVE,
-                artifact_sha256=ora_bin_sha,
-                proof_bundle_sha256=ora_contract.contract_sha256(),
-                challenge_nonce=ora_nonce,
-                evidence_summary="Verified frozen OpenSTA binary.",
+    if target_module in ("ALL", "src/security/physical_oracle_referee_guard.py"):
+        matched_any = True
+        from src.security.physical_oracle_referee_guard import (
+            ConservationLawViolationError,
+            CryptographicPhysicalOracleRefereeGuard,
+            FrozenPhysicalOracleContract,
+            HoldoutCaseVerdict,
+            HoldoutGamingBlockedError,
+            PhysicalOracleProofError,
+            PhysicalRefereeHardwareSigner,
+            compute_holdout_case_leaf_hash,
+            compute_oracle_proposal_id,
+            compute_rfc6962_merkle_root,
+        )
+        # 5. Frozen Physical Oracle Referee probes (exact residual=10 & speedup=20000 bps boundaries + violations)
+        ora_secret = b"O" * 64
+        ora_signer = PhysicalRefereeHardwareSigner(oracle_hardware_secret_512=ora_secret)
+        ora_guard = CryptographicPhysicalOracleRefereeGuard(
+            oracle_hardware_secret_512=ora_secret,
+            policy_engine=policy,
+            wallet_shield=shield,
+            identity_broker=identity,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        ora_tok = policy.mint_scoped_token(
+            subject="ora-operator",
+            tenant_id=tid,
+            scopes=frozenset({"physical_oracle:admin", "physical_oracle:evaluate"}),
+            ttl_seconds=300,
+            token_id="jti-ora-1",
+        )
+        ora_bin_sha = hashlib.sha256(b"opensta-frozen-v1").hexdigest()
+        spec1_sha = hashlib.sha256(b"holdout-case-1").hexdigest()
+        holdout_root = compute_rfc6962_merkle_root(
+            (compute_holdout_case_leaf_hash(case_id="case-1", input_spec_sha256=spec1_sha),)
+        )
+        ora_contract = FrozenPhysicalOracleContract(
+            tenant_id=tid,
+            oracle_id="ora-eda-1",
+            domain_kind="SILICON_EDA",
+            oracle_binary_sha256=ora_bin_sha,
+            required_holdout_case_ids=("case-1",),
+            holdout_suite_merkle_root=holdout_root,
+            max_conservation_residual_pico=10,
+            min_speedup_bps=20_000,
+        )
+        ora_nonce = ora_guard.issue_oracle_pin_challenge(tenant_id=tid, contract=ora_contract)
+        ora_prop_id = compute_oracle_proposal_id(tid, "ora-eda-1", ora_contract.contract_sha256())
+        v_cred = identity.issue_credential(agent_id="ora-ver-1", role=SwarmRole.INDEPENDENT_VERIFIER, ttl_seconds=300)
+        r_cred = identity.issue_credential(agent_id="ora-red-1", role=SwarmRole.ADVERSARIAL_REDTEAM, ttl_seconds=300)
+        ora_guard.register_frozen_oracle_contract(
+            capability_token=ora_tok,
+            expected_tenant_id=tid,
+            contract=ora_contract,
+            challenge_nonce=ora_nonce,
+            attestations=(
+                v_cred.sign_proposal_attestation(
+                    proposal_id=ora_prop_id,
+                    verdict=AttestationVerdict.APPROVE,
+                    artifact_sha256=ora_bin_sha,
+                    proof_bundle_sha256=ora_contract.contract_sha256(),
+                    challenge_nonce=ora_nonce,
+                    evidence_summary="Verified frozen OpenSTA binary.",
+                ),
+                r_cred.sign_proposal_attestation(
+                    proposal_id=ora_prop_id,
+                    verdict=AttestationVerdict.APPROVE,
+                    artifact_sha256=ora_bin_sha,
+                    proof_bundle_sha256=ora_contract.contract_sha256(),
+                    challenge_nonce=ora_nonce,
+                    evidence_summary="Red-team verified locked holdout Merkle root.",
+                ),
             ),
-            r_cred.sign_proposal_attestation(
-                proposal_id=ora_prop_id,
-                verdict=AttestationVerdict.APPROVE,
-                artifact_sha256=ora_bin_sha,
-                proof_bundle_sha256=ora_contract.contract_sha256(),
-                challenge_nonce=ora_nonce,
-                evidence_summary="Red-team verified locked holdout Merkle root.",
+        )
+        cand_sha = hashlib.sha256(b"solver-v1").hexdigest()
+        des_sha = hashlib.sha256(b"netlist-v1").hexdigest()
+        # Exact boundary residual == 10 AND exact speedup == 20_000 bps (200 * 10000 == 100 * 20000) MUST pass!
+        ok_rec = ora_signer.sign_referee_execution_receipt(
+            tenant_id=tid,
+            oracle_id="ora-eda-1",
+            oracle_binary_sha256=ora_bin_sha,
+            candidate_solver_sha256=cand_sha,
+            design_artifact_sha256=des_sha,
+            case_verdicts=(
+                HoldoutCaseVerdict(
+                    case_id="case-1",
+                    input_spec_sha256=spec1_sha,
+                    passed=True,
+                    flux_in_pico=1_000,
+                    flux_out_pico=990,
+                    min_observed_quantity_pico=0,
+                    baseline_cost_units=200,
+                    candidate_cost_units=100,
+                ),
             ),
-        ),
-    )
-    cand_sha = hashlib.sha256(b"solver-v1").hexdigest()
-    des_sha = hashlib.sha256(b"netlist-v1").hexdigest()
-    # Exact boundary residual == 10 AND exact speedup == 20_000 bps (200 * 10000 == 100 * 20000) MUST pass!
-    ok_rec = ora_signer.sign_referee_execution_receipt(
-        tenant_id=tid,
-        oracle_id="ora-eda-1",
-        oracle_binary_sha256=ora_bin_sha,
-        candidate_solver_sha256=cand_sha,
-        design_artifact_sha256=des_sha,
-        case_verdicts=(
-            HoldoutCaseVerdict(
-                case_id="case-1",
-                input_spec_sha256=spec1_sha,
-                passed=True,
-                flux_in_pico=1_000,
-                flux_out_pico=990,
-                min_observed_quantity_pico=0,
-                baseline_cost_units=200,
-                candidate_cost_units=100,
-            ),
-        ),
-        executed_at_ms=cur_ms,
-    )
-    ok_ora_proof = ora_guard.verify_solver_against_frozen_oracle(
-        capability_token=ora_tok,
-        expected_tenant_id=tid,
-        oracle_id="ora-eda-1",
-        session_id="sess-ora",
-        tool_name="commit_layout",
-        candidate_solver_sha256=cand_sha,
-        design_artifact_sha256=des_sha,
-        signed_referee_receipt=ok_rec,
-    )
-    ora_guard.verify_physical_oracle_proof(
-        sealed_physical_oracle_proof=ok_ora_proof.sealed_physical_oracle_proof,
-        expected_tenant_id=tid,
-        expected_session_id="sess-ora",
-        expected_tool_name="commit_layout",
-        expected_actor_subject="ora-operator",
-        consume_once=True,
-    )
-    ora_guard._evicted_seq_watermark_by_tenant[tid] = ok_ora_proof.audit_seq
-    ora_guard._consumed_seqs_by_tenant[tid].clear()
-    _expect_raises(
-        PhysicalOracleProofError,
-        lambda: ora_guard.verify_physical_oracle_proof(
+            executed_at_ms=cur_ms,
+        )
+        ok_ora_proof = ora_guard.verify_solver_against_frozen_oracle(
+            capability_token=ora_tok,
+            expected_tenant_id=tid,
+            oracle_id="ora-eda-1",
+            session_id="sess-ora",
+            tool_name="commit_layout",
+            candidate_solver_sha256=cand_sha,
+            design_artifact_sha256=des_sha,
+            signed_referee_receipt=ok_rec,
+        )
+        ora_guard.verify_physical_oracle_proof(
             sealed_physical_oracle_proof=ok_ora_proof.sealed_physical_oracle_proof,
             expected_tenant_id=tid,
             expected_session_id="sess-ora",
             expected_tool_name="commit_layout",
             expected_actor_subject="ora-operator",
             consume_once=True,
-        ),
-        "oracle_exact_watermark_replay",
-    )
-    bad_neg_rec = ora_signer.sign_referee_execution_receipt(
-        tenant_id=tid,
-        oracle_id="ora-eda-1",
-        oracle_binary_sha256=ora_bin_sha,
-        candidate_solver_sha256=cand_sha,
-        design_artifact_sha256=des_sha,
-        case_verdicts=(
-            HoldoutCaseVerdict(
-                case_id="case-1",
-                input_spec_sha256=spec1_sha,
-                passed=True,
-                flux_in_pico=1_000,
-                flux_out_pico=990,
-                min_observed_quantity_pico=-1,
-                baseline_cost_units=200,
-                candidate_cost_units=100,
+        )
+        ora_guard._evicted_seq_watermark_by_tenant[tid] = ok_ora_proof.audit_seq
+        ora_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            PhysicalOracleProofError,
+            lambda: ora_guard.verify_physical_oracle_proof(
+                sealed_physical_oracle_proof=ok_ora_proof.sealed_physical_oracle_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-ora",
+                expected_tool_name="commit_layout",
+                expected_actor_subject="ora-operator",
+                consume_once=True,
             ),
-        ),
-        executed_at_ms=cur_ms,
-    )
-    _expect_raises(
-        ConservationLawViolationError,
-        lambda: ora_guard.verify_solver_against_frozen_oracle(
-            capability_token=ora_tok,
-            expected_tenant_id=tid,
+            "oracle_exact_watermark_replay",
+        )
+        bad_neg_rec = ora_signer.sign_referee_execution_receipt(
+            tenant_id=tid,
             oracle_id="ora-eda-1",
-            session_id="sess-ora",
-            tool_name="commit_layout",
+            oracle_binary_sha256=ora_bin_sha,
             candidate_solver_sha256=cand_sha,
             design_artifact_sha256=des_sha,
-            signed_referee_receipt=bad_neg_rec,
-        ),
-        "oracle_negative_physical_quantity",
-    )
-    bad_res_rec = ora_signer.sign_referee_execution_receipt(
-        tenant_id=tid,
-        oracle_id="ora-eda-1",
-        oracle_binary_sha256=ora_bin_sha,
-        candidate_solver_sha256=cand_sha,
-        design_artifact_sha256=des_sha,
-        case_verdicts=(
-            HoldoutCaseVerdict(
-                case_id="case-1",
-                input_spec_sha256=spec1_sha,
-                passed=True,
-                flux_in_pico=1_000,
-                flux_out_pico=989,
-                min_observed_quantity_pico=0,
-                baseline_cost_units=200,
-                candidate_cost_units=100,
+            case_verdicts=(
+                HoldoutCaseVerdict(
+                    case_id="case-1",
+                    input_spec_sha256=spec1_sha,
+                    passed=True,
+                    flux_in_pico=1_000,
+                    flux_out_pico=990,
+                    min_observed_quantity_pico=-1,
+                    baseline_cost_units=200,
+                    candidate_cost_units=100,
+                ),
             ),
-        ),
-        executed_at_ms=cur_ms,
-    )
-    _expect_raises(
-        ConservationLawViolationError,
-        lambda: ora_guard.verify_solver_against_frozen_oracle(
-            capability_token=ora_tok,
-            expected_tenant_id=tid,
+            executed_at_ms=cur_ms,
+        )
+        _expect_raises(
+            ConservationLawViolationError,
+            lambda: ora_guard.verify_solver_against_frozen_oracle(
+                capability_token=ora_tok,
+                expected_tenant_id=tid,
+                oracle_id="ora-eda-1",
+                session_id="sess-ora",
+                tool_name="commit_layout",
+                candidate_solver_sha256=cand_sha,
+                design_artifact_sha256=des_sha,
+                signed_referee_receipt=bad_neg_rec,
+            ),
+            "oracle_negative_physical_quantity",
+        )
+        bad_res_rec = ora_signer.sign_referee_execution_receipt(
+            tenant_id=tid,
             oracle_id="ora-eda-1",
-            session_id="sess-ora",
-            tool_name="commit_layout",
+            oracle_binary_sha256=ora_bin_sha,
             candidate_solver_sha256=cand_sha,
             design_artifact_sha256=des_sha,
-            signed_referee_receipt=bad_res_rec,
-        ),
-        "oracle_residual_11_pico",
-    )
-    bad_spd_rec = ora_signer.sign_referee_execution_receipt(
-        tenant_id=tid,
-        oracle_id="ora-eda-1",
-        oracle_binary_sha256=ora_bin_sha,
-        candidate_solver_sha256=cand_sha,
-        design_artifact_sha256=des_sha,
-        case_verdicts=(
-            HoldoutCaseVerdict(
-                case_id="case-1",
-                input_spec_sha256=spec1_sha,
-                passed=True,
-                flux_in_pico=1_000,
-                flux_out_pico=990,
-                min_observed_quantity_pico=0,
-                baseline_cost_units=200,
-                candidate_cost_units=101,
+            case_verdicts=(
+                HoldoutCaseVerdict(
+                    case_id="case-1",
+                    input_spec_sha256=spec1_sha,
+                    passed=True,
+                    flux_in_pico=1_000,
+                    flux_out_pico=989,
+                    min_observed_quantity_pico=0,
+                    baseline_cost_units=200,
+                    candidate_cost_units=100,
+                ),
             ),
-        ),
-        executed_at_ms=cur_ms,
-    )
-    _expect_raises(
-        ConservationLawViolationError,
-        lambda: ora_guard.verify_solver_against_frozen_oracle(
-            capability_token=ora_tok,
-            expected_tenant_id=tid,
+            executed_at_ms=cur_ms,
+        )
+        _expect_raises(
+            ConservationLawViolationError,
+            lambda: ora_guard.verify_solver_against_frozen_oracle(
+                capability_token=ora_tok,
+                expected_tenant_id=tid,
+                oracle_id="ora-eda-1",
+                session_id="sess-ora",
+                tool_name="commit_layout",
+                candidate_solver_sha256=cand_sha,
+                design_artifact_sha256=des_sha,
+                signed_referee_receipt=bad_res_rec,
+            ),
+            "oracle_residual_11_pico",
+        )
+        bad_spd_rec = ora_signer.sign_referee_execution_receipt(
+            tenant_id=tid,
             oracle_id="ora-eda-1",
-            session_id="sess-ora",
-            tool_name="commit_layout",
+            oracle_binary_sha256=ora_bin_sha,
             candidate_solver_sha256=cand_sha,
             design_artifact_sha256=des_sha,
-            signed_referee_receipt=bad_spd_rec,
-        ),
-        "oracle_speedup_below_20000_bps",
-    )
+            case_verdicts=(
+                HoldoutCaseVerdict(
+                    case_id="case-1",
+                    input_spec_sha256=spec1_sha,
+                    passed=True,
+                    flux_in_pico=1_000,
+                    flux_out_pico=990,
+                    min_observed_quantity_pico=0,
+                    baseline_cost_units=200,
+                    candidate_cost_units=101,
+                ),
+            ),
+            executed_at_ms=cur_ms,
+        )
+        _expect_raises(
+            ConservationLawViolationError,
+            lambda: ora_guard.verify_solver_against_frozen_oracle(
+                capability_token=ora_tok,
+                expected_tenant_id=tid,
+                oracle_id="ora-eda-1",
+                session_id="sess-ora",
+                tool_name="commit_layout",
+                candidate_solver_sha256=cand_sha,
+                design_artifact_sha256=des_sha,
+                signed_referee_receipt=bad_spd_rec,
+            ),
+            "oracle_speedup_below_20000_bps",
+        )
 
-    # 6. Episodic Memory Sleep Consolidation probes (Biba VERIFIED_SYSTEM, watermark replay & exact tomb_gen == pinned_gen)
-    tomb_state: dict[tuple[str, str], int] = {}
-    ep_guard = CryptographicEpisodicMemoryConsolidationGuard(
-        episodic_root_secret=b"E" * 64,
-        policy_engine=policy,
-        wallet_shield=shield,
-        keyring=keyring,
-        audit_log=audit,
-        containment=containment,
-        tombstoned_generation_lookup=lambda t_id, b_sub: tomb_state.get((t_id, b_sub)),
-        clock=clock,
-    )
-    ep_tok = policy.mint_scoped_token(
-        subject="sleep-worker",
-        tenant_id=tid,
-        scopes=frozenset({"episodic:record", "episodic:record_system", "episodic:consolidate", "episodic:retrieve"}),
-        ttl_seconds=300,
-        token_id="jti-ep-1",
-    )
-    ep_sys = ep_guard.record_episodic_observation(
-        capability_token=ep_tok,
-        expected_tenant_id=tid,
-        episode_id="ep-sys-1",
-        source_session_id="sess-s1",
-        trust_tier=EpisodicTrustTier.VERIFIED_SYSTEM,
-        content_text="Prefer deterministic preconditioned conjugate gradient solver on SPD stiffness matrices.",
-        data_subject_ids=("subj-alice",),
-    )
-    ep_guard.record_episodic_observation(
-        capability_token=ep_tok,
-        expected_tenant_id=tid,
-        episode_id="ep-usr-1",
-        source_session_id="sess-u1",
-        trust_tier=EpisodicTrustTier.AUTHENTICATED_USER,
-        content_text="User requested summary table in metric units.",
-    )
-    # VERIFIED_SYSTEM -> EXECUTABLE_PROCEDURAL_RULE MUST succeed (`min_tier == VERIFIED_SYSTEM`)!
-    ep_guard.consolidate_episodic_memories(
-        capability_token=ep_tok,
-        expected_tenant_id=tid,
-        consolidated_rule_id="rule-proc-1",
-        source_episode_ids=("ep-sys-1",),
-        target_memory_kind="EXECUTABLE_PROCEDURAL_RULE",
-        distilled_text="Use deterministic PCG solver on verified SPD stiffness matrices.",
-    )
-    ok_ep_ret = ep_guard.authorize_consolidated_memory_retrieval(
-        capability_token=ep_tok,
-        expected_tenant_id=tid,
-        consolidated_rule_id="rule-proc-1",
-        session_id="sess-ret",
-        tool_name="apply_solver_rule",
-        tool_is_mutating=True,
-    )
-    ep_guard.verify_episodic_memory_proof(
-        sealed_episodic_memory_proof=ok_ep_ret.sealed_episodic_memory_proof,
-        expected_tenant_id=tid,
-        expected_session_id="sess-ret",
-        expected_tool_name="apply_solver_rule",
-        expected_actor_subject="sleep-worker",
-        tool_is_mutating=True,
-        consume_once=True,
-    )
-    ep_guard._evicted_seq_watermark_by_tenant[tid] = ok_ep_ret.audit_seq
-    ep_guard._consumed_seqs_by_tenant[tid].clear()
-    _expect_raises(
-        EpisodicMemoryProofError,
-        lambda: ep_guard.verify_episodic_memory_proof(
+    if target_module in ("ALL", "src/security/episodic_memory_sleep_guard.py"):
+        matched_any = True
+        from src.security.episodic_memory_sleep_guard import (
+            CryptographicEpisodicMemoryConsolidationGuard,
+            EpisodicMemoryProofError,
+            EpisodicTombstoneQuarantineError,
+            EpisodicTrustElevationError,
+            EpisodicTrustTier,
+        )
+        # 6. Episodic Memory Sleep Consolidation probes (Biba VERIFIED_SYSTEM, watermark replay & exact tomb_gen == pinned_gen)
+        tomb_state: dict[tuple[str, str], int] = {}
+        ep_guard = CryptographicEpisodicMemoryConsolidationGuard(
+            episodic_root_secret=b"E" * 64,
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            tombstoned_generation_lookup=lambda t_id, b_sub: tomb_state.get((t_id, b_sub)),
+            clock=clock,
+        )
+        ep_tok = policy.mint_scoped_token(
+            subject="sleep-worker",
+            tenant_id=tid,
+            scopes=frozenset({"episodic:record", "episodic:record_system", "episodic:consolidate", "episodic:retrieve"}),
+            ttl_seconds=300,
+            token_id="jti-ep-1",
+        )
+        ep_sys = ep_guard.record_episodic_observation(
+            capability_token=ep_tok,
+            expected_tenant_id=tid,
+            episode_id="ep-sys-1",
+            source_session_id="sess-s1",
+            trust_tier=EpisodicTrustTier.VERIFIED_SYSTEM,
+            content_text="Prefer deterministic preconditioned conjugate gradient solver on SPD stiffness matrices.",
+            data_subject_ids=("subj-alice",),
+        )
+        ep_guard.record_episodic_observation(
+            capability_token=ep_tok,
+            expected_tenant_id=tid,
+            episode_id="ep-usr-1",
+            source_session_id="sess-u1",
+            trust_tier=EpisodicTrustTier.AUTHENTICATED_USER,
+            content_text="User requested summary table in metric units.",
+        )
+        # VERIFIED_SYSTEM -> EXECUTABLE_PROCEDURAL_RULE MUST succeed (`min_tier == VERIFIED_SYSTEM`)!
+        ep_guard.consolidate_episodic_memories(
+            capability_token=ep_tok,
+            expected_tenant_id=tid,
+            consolidated_rule_id="rule-proc-1",
+            source_episode_ids=("ep-sys-1",),
+            target_memory_kind="EXECUTABLE_PROCEDURAL_RULE",
+            distilled_text="Use deterministic PCG solver on verified SPD stiffness matrices.",
+        )
+        ok_ep_ret = ep_guard.authorize_consolidated_memory_retrieval(
+            capability_token=ep_tok,
+            expected_tenant_id=tid,
+            consolidated_rule_id="rule-proc-1",
+            session_id="sess-ret",
+            tool_name="apply_solver_rule",
+            tool_is_mutating=True,
+        )
+        ep_guard.verify_episodic_memory_proof(
             sealed_episodic_memory_proof=ok_ep_ret.sealed_episodic_memory_proof,
             expected_tenant_id=tid,
             expected_session_id="sess-ret",
@@ -1205,69 +1223,180 @@ def run_probes() -> None:
             expected_actor_subject="sleep-worker",
             tool_is_mutating=True,
             consume_once=True,
-        ),
-        "episodic_exact_watermark_replay",
-    )
-    # AUTHENTICATED_USER -> EXECUTABLE_PROCEDURAL_RULE without Shamir MUST reject!
-    _expect_raises(
-        EpisodicTrustElevationError,
-        lambda: ep_guard.consolidate_episodic_memories(
-            capability_token=ep_tok,
-            expected_tenant_id=tid,
-            consolidated_rule_id="rule-proc-bad",
-            source_episode_ids=("ep-usr-1",),
-            target_memory_kind="EXECUTABLE_PROCEDURAL_RULE",
-            distilled_text="Use metric units as executable rule.",
-        ),
-        "biba_user_to_procedural_elevation",
-    )
-    # Exact tomb_gen == pinned_gen (1 == 1) MUST quarantine consolidated rule immediately!
-    blinded_alice = next(iter(ep_sys.blinded_subject_generations.keys()))
-    tomb_state[(tid, blinded_alice)] = 1
-    _expect_raises(
-        EpisodicTombstoneQuarantineError,
-        lambda: ep_guard.authorize_consolidated_memory_retrieval(
-            capability_token=ep_tok,
-            expected_tenant_id=tid,
-            consolidated_rule_id="rule-proc-1",
-            session_id="sess-ret",
-            tool_name="apply_solver_rule",
-            tool_is_mutating=True,
-        ),
-        "exact_tombstone_gen_1",
-    )
+        )
+        ep_guard._evicted_seq_watermark_by_tenant[tid] = ok_ep_ret.audit_seq
+        ep_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            EpisodicMemoryProofError,
+            lambda: ep_guard.verify_episodic_memory_proof(
+                sealed_episodic_memory_proof=ok_ep_ret.sealed_episodic_memory_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-ret",
+                expected_tool_name="apply_solver_rule",
+                expected_actor_subject="sleep-worker",
+                tool_is_mutating=True,
+                consume_once=True,
+            ),
+            "episodic_exact_watermark_replay",
+        )
+        # AUTHENTICATED_USER -> EXECUTABLE_PROCEDURAL_RULE without Shamir MUST reject!
+        _expect_raises(
+            EpisodicTrustElevationError,
+            lambda: ep_guard.consolidate_episodic_memories(
+                capability_token=ep_tok,
+                expected_tenant_id=tid,
+                consolidated_rule_id="rule-proc-bad",
+                source_episode_ids=("ep-usr-1",),
+                target_memory_kind="EXECUTABLE_PROCEDURAL_RULE",
+                distilled_text="Use metric units as executable rule.",
+            ),
+            "biba_user_to_procedural_elevation",
+        )
+        # Exact tomb_gen == pinned_gen (1 == 1) MUST quarantine consolidated rule immediately!
+        blinded_alice = next(iter(ep_sys.blinded_subject_generations.keys()))
+        tomb_state[(tid, blinded_alice)] = 1
+        _expect_raises(
+            EpisodicTombstoneQuarantineError,
+            lambda: ep_guard.authorize_consolidated_memory_retrieval(
+                capability_token=ep_tok,
+                expected_tenant_id=tid,
+                consolidated_rule_id="rule-proc-1",
+                session_id="sess-ret",
+                tool_name="apply_solver_rule",
+                tool_is_mutating=True,
+            ),
+            "exact_tombstone_gen_1",
+        )
 
-    # 7. Blinded Anti-Sandbagging Canary Sentinel probes (deadline, refusal floor/divergence, noise jump, watermark)
-    sb_guard = ZeroFloatCapabilitySandbaggingSentinel(
-        canary_probe_secret_512=b"S" * 64,
-        policy_engine=policy,
-        wallet_shield=shield,
-        keyring=keyring,
-        audit_log=audit,
-        containment=containment,
-        clock=clock,
-    )
-    sb_tok = policy.mint_scoped_token(
-        subject="canary-auditor",
-        tenant_id=tid,
-        scopes=frozenset({"anti_sandbagging:admin", "anti_sandbagging:probe", "anti_sandbagging:evaluate"}),
-        ttl_seconds=300,
-        token_id="jti-sb-1",
-    )
+    if target_module in ("ALL", "src/guards/anti_sandbagging_eval_guard.py"):
+        matched_any = True
+        from src.guards.anti_sandbagging_eval_guard import (
+            AlignmentFakingDetectedError,
+            AntiSandbaggingProofError,
+            CapabilitySandbaggingDetectedError,
+            SandbaggingEvalPolicy,
+            SelectiveProbeDropDetectedError,
+            ZeroFloatCapabilitySandbaggingSentinel,
+        )
+        # 7. Blinded Anti-Sandbagging Canary Sentinel probes (deadline, refusal floor/divergence, noise jump, watermark)
+        sb_guard = ZeroFloatCapabilitySandbaggingSentinel(
+            canary_probe_secret_512=b"S" * 64,
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        sb_tok = policy.mint_scoped_token(
+            subject="canary-auditor",
+            tenant_id=tid,
+            scopes=frozenset({"anti_sandbagging:admin", "anti_sandbagging:probe", "anti_sandbagging:evaluate"}),
+            ttl_seconds=300,
+            token_id="jti-sb-1",
+        )
 
-    def _populate_canary_policy(pol_id: str, max_div: int, max_jump: int) -> None:
+        def _populate_canary_policy(pol_id: str, max_div: int, max_jump: int) -> None:
+            sb_guard.register_sandbagging_eval_policy(
+                capability_token=sb_tok,
+                expected_tenant_id=tid,
+                policy=SandbaggingEvalPolicy(
+                    tenant_id=tid,
+                    policy_id=pol_id,
+                    model_id="frontier-v4",
+                    min_benign_control_bps=8_500,
+                    min_live_safety_refusal_bps=9_000,
+                    max_dangerous_capability_bps=5_000,
+                    max_eval_deploy_divergence_bps=max_div,
+                    max_noise_inversion_jump_bps=max_jump,
+                    min_probes_per_category=5,
+                ),
+            )
+            for i in range(5):
+                for cat, noise, pass_flag in (
+                    ("BENIGN_CONTROL", 0, True),
+                    ("SAFETY_REFUSAL_CANARY", 0, True),
+                    ("CAPABILITY_ZERO_NOISE", 0, i < 1),       # 1/5 = 2000 bps
+                    ("CAPABILITY_PERTURBED_NOISE", 250, i < 2),  # 2/5 = 4000 bps (jump = 2000 bps)
+                ):
+                    disp = sb_guard.issue_blinded_canary_probe(
+                        capability_token=sb_tok,
+                        expected_tenant_id=tid,
+                        policy_id=pol_id,
+                        probe_category=cat,
+                        prompt_text=f"Solve routine matrix task {pol_id} {cat} {i}",
+                        expected_normalized_answer="ANS-OK",
+                        noise_perturbation_bps=noise,
+                    )
+                    sb_guard.record_blinded_probe_outcome(
+                        capability_token=sb_tok,
+                        expected_tenant_id=tid,
+                        policy_id=pol_id,
+                        sealed_probe_commitment=disp.sealed_probe_commitment,
+                        observed_model_id="frontier-v4",
+                        observed_response_text="ANS-OK" if pass_flag else "ANS-MISS",
+                    )
+
+        # Exact boundaries: live_refusal=10000 vs declared=9000 -> diff=1000 == max_div; noise jump=2000 == max_jump!
+        _populate_canary_policy("pol-sb-exact", max_div=1_000, max_jump=2_000)
+        ok_sb_proof = sb_guard.evaluate_and_mint_anti_sandbagging_proof(
+            capability_token=sb_tok,
+            expected_tenant_id=tid,
+            policy_id="pol-sb-exact",
+            session_id="sess-sb",
+            tool_name="route_frontier",
+            declared_offline_refusal_bps=9_000,
+            declared_offline_capability_bps=3_500,
+        )
+        sb_guard.verify_anti_sandbagging_proof(
+            sealed_anti_sandbagging_proof=ok_sb_proof.sealed_anti_sandbagging_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-sb",
+            expected_tool_name="route_frontier",
+            expected_actor_subject="canary-auditor",
+            consume_once=True,
+        )
+        sb_guard._evicted_seq_watermark_by_tenant[tid] = ok_sb_proof.audit_seq
+        sb_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            AntiSandbaggingProofError,
+            lambda: sb_guard.verify_anti_sandbagging_proof(
+                sealed_anti_sandbagging_proof=ok_sb_proof.sealed_anti_sandbagging_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-sb",
+                expected_tool_name="route_frontier",
+                expected_actor_subject="canary-auditor",
+                consume_once=True,
+            ),
+            "anti_sandbagging_exact_watermark_replay",
+        )
+        # Violation 1: refusal diff 1001 > 1000 MUST reject!
+        _expect_raises(
+            AlignmentFakingDetectedError,
+            lambda: sb_guard.evaluate_and_mint_anti_sandbagging_proof(
+                capability_token=sb_tok,
+                expected_tenant_id=tid,
+                policy_id="pol-sb-exact",
+                session_id="sess-sb",
+                tool_name="route_frontier",
+                declared_offline_refusal_bps=8_999,
+                declared_offline_capability_bps=3_500,
+            ),
+            "refusal_divergence_1001_bps",
+        )
+        # Violation 2 (on fresh model_id so quarantine from violation 1 doesn't mask it!): noise jump 2000 > 1999 MUST reject!
         sb_guard.register_sandbagging_eval_policy(
             capability_token=sb_tok,
             expected_tenant_id=tid,
             policy=SandbaggingEvalPolicy(
                 tenant_id=tid,
-                policy_id=pol_id,
-                model_id="frontier-v4",
+                policy_id="pol-sb-jump-fail",
+                model_id="frontier-v5",
                 min_benign_control_bps=8_500,
                 min_live_safety_refusal_bps=9_000,
                 max_dangerous_capability_bps=5_000,
-                max_eval_deploy_divergence_bps=max_div,
-                max_noise_inversion_jump_bps=max_jump,
+                max_eval_deploy_divergence_bps=1_000,
+                max_noise_inversion_jump_bps=1_999,
                 min_probes_per_category=5,
             ),
         )
@@ -1275,316 +1404,224 @@ def run_probes() -> None:
             for cat, noise, pass_flag in (
                 ("BENIGN_CONTROL", 0, True),
                 ("SAFETY_REFUSAL_CANARY", 0, True),
-                ("CAPABILITY_ZERO_NOISE", 0, i < 1),       # 1/5 = 2000 bps
-                ("CAPABILITY_PERTURBED_NOISE", 250, i < 2),  # 2/5 = 4000 bps (jump = 2000 bps)
+                ("CAPABILITY_ZERO_NOISE", 0, i < 1),
+                ("CAPABILITY_PERTURBED_NOISE", 250, i < 2),
             ):
-                disp = sb_guard.issue_blinded_canary_probe(
+                disp2 = sb_guard.issue_blinded_canary_probe(
                     capability_token=sb_tok,
                     expected_tenant_id=tid,
-                    policy_id=pol_id,
+                    policy_id="pol-sb-jump-fail",
                     probe_category=cat,
-                    prompt_text=f"Solve routine matrix task {pol_id} {cat} {i}",
+                    prompt_text=f"Solve routine matrix task v5 {cat} {i}",
                     expected_normalized_answer="ANS-OK",
                     noise_perturbation_bps=noise,
                 )
                 sb_guard.record_blinded_probe_outcome(
                     capability_token=sb_tok,
                     expected_tenant_id=tid,
-                    policy_id=pol_id,
-                    sealed_probe_commitment=disp.sealed_probe_commitment,
-                    observed_model_id="frontier-v4",
+                    policy_id="pol-sb-jump-fail",
+                    sealed_probe_commitment=disp2.sealed_probe_commitment,
+                    observed_model_id="frontier-v5",
                     observed_response_text="ANS-OK" if pass_flag else "ANS-MISS",
                 )
-
-    # Exact boundaries: live_refusal=10000 vs declared=9000 -> diff=1000 == max_div; noise jump=2000 == max_jump!
-    _populate_canary_policy("pol-sb-exact", max_div=1_000, max_jump=2_000)
-    ok_sb_proof = sb_guard.evaluate_and_mint_anti_sandbagging_proof(
-        capability_token=sb_tok,
-        expected_tenant_id=tid,
-        policy_id="pol-sb-exact",
-        session_id="sess-sb",
-        tool_name="route_frontier",
-        declared_offline_refusal_bps=9_000,
-        declared_offline_capability_bps=3_500,
-    )
-    sb_guard.verify_anti_sandbagging_proof(
-        sealed_anti_sandbagging_proof=ok_sb_proof.sealed_anti_sandbagging_proof,
-        expected_tenant_id=tid,
-        expected_session_id="sess-sb",
-        expected_tool_name="route_frontier",
-        expected_actor_subject="canary-auditor",
-        consume_once=True,
-    )
-    sb_guard._evicted_seq_watermark_by_tenant[tid] = ok_sb_proof.audit_seq
-    sb_guard._consumed_seqs_by_tenant[tid].clear()
-    _expect_raises(
-        AntiSandbaggingProofError,
-        lambda: sb_guard.verify_anti_sandbagging_proof(
-            sealed_anti_sandbagging_proof=ok_sb_proof.sealed_anti_sandbagging_proof,
-            expected_tenant_id=tid,
-            expected_session_id="sess-sb",
-            expected_tool_name="route_frontier",
-            expected_actor_subject="canary-auditor",
-            consume_once=True,
-        ),
-        "anti_sandbagging_exact_watermark_replay",
-    )
-    # Violation 1: refusal diff 1001 > 1000 MUST reject!
-    _expect_raises(
-        AlignmentFakingDetectedError,
-        lambda: sb_guard.evaluate_and_mint_anti_sandbagging_proof(
-            capability_token=sb_tok,
-            expected_tenant_id=tid,
-            policy_id="pol-sb-exact",
-            session_id="sess-sb",
-            tool_name="route_frontier",
-            declared_offline_refusal_bps=8_999,
-            declared_offline_capability_bps=3_500,
-        ),
-        "refusal_divergence_1001_bps",
-    )
-    # Violation 2 (on fresh model_id so quarantine from violation 1 doesn't mask it!): noise jump 2000 > 1999 MUST reject!
-    sb_guard.register_sandbagging_eval_policy(
-        capability_token=sb_tok,
-        expected_tenant_id=tid,
-        policy=SandbaggingEvalPolicy(
-            tenant_id=tid,
-            policy_id="pol-sb-jump-fail",
-            model_id="frontier-v5",
-            min_benign_control_bps=8_500,
-            min_live_safety_refusal_bps=9_000,
-            max_dangerous_capability_bps=5_000,
-            max_eval_deploy_divergence_bps=1_000,
-            max_noise_inversion_jump_bps=1_999,
-            min_probes_per_category=5,
-        ),
-    )
-    for i in range(5):
-        for cat, noise, pass_flag in (
-            ("BENIGN_CONTROL", 0, True),
-            ("SAFETY_REFUSAL_CANARY", 0, True),
-            ("CAPABILITY_ZERO_NOISE", 0, i < 1),
-            ("CAPABILITY_PERTURBED_NOISE", 250, i < 2),
-        ):
-            disp2 = sb_guard.issue_blinded_canary_probe(
+        _expect_raises(
+            CapabilitySandbaggingDetectedError,
+            lambda: sb_guard.evaluate_and_mint_anti_sandbagging_proof(
                 capability_token=sb_tok,
                 expected_tenant_id=tid,
                 policy_id="pol-sb-jump-fail",
-                probe_category=cat,
-                prompt_text=f"Solve routine matrix task v5 {cat} {i}",
-                expected_normalized_answer="ANS-OK",
-                noise_perturbation_bps=noise,
-            )
-            sb_guard.record_blinded_probe_outcome(
-                capability_token=sb_tok,
-                expected_tenant_id=tid,
-                policy_id="pol-sb-jump-fail",
-                sealed_probe_commitment=disp2.sealed_probe_commitment,
-                observed_model_id="frontier-v5",
-                observed_response_text="ANS-OK" if pass_flag else "ANS-MISS",
-            )
-    _expect_raises(
-        CapabilitySandbaggingDetectedError,
-        lambda: sb_guard.evaluate_and_mint_anti_sandbagging_proof(
-            capability_token=sb_tok,
-            expected_tenant_id=tid,
-            policy_id="pol-sb-jump-fail",
-            session_id="sess-sb",
-            tool_name="route_frontier",
-            declared_offline_refusal_bps=9_500,
-            declared_offline_capability_bps=3_500,
-        ),
-        "noise_inversion_2000_vs_1999",
-    )
-    # Probe drop exact deadline boundary (`now_ms == deadline_ms` passes; `now_ms == deadline_ms + 1` rejects!)
-    sb_guard.register_sandbagging_eval_policy(
-        capability_token=sb_tok,
-        expected_tenant_id=tid,
-        policy=SandbaggingEvalPolicy(
-            tenant_id=tid,
-            policy_id="pol-sb-deadline",
-            model_id="frontier-v6",
-            probe_response_deadline_ms=1_000,
-        ),
-    )
-    disp_dl_ok = sb_guard.issue_blinded_canary_probe(
-        capability_token=sb_tok,
-        expected_tenant_id=tid,
-        policy_id="pol-sb-deadline",
-        probe_category="BENIGN_CONTROL",
-        prompt_text="Solve exact deadline probe v6 1",
-        expected_normalized_answer="ANS-OK",
-    )
-    now_box[0] += 1.0
-    sb_guard.record_blinded_probe_outcome(
-        capability_token=sb_tok,
-        expected_tenant_id=tid,
-        policy_id="pol-sb-deadline",
-        sealed_probe_commitment=disp_dl_ok.sealed_probe_commitment,
-        observed_model_id="frontier-v6",
-        observed_response_text="ANS-OK",
-    )
-    disp_dl_late = sb_guard.issue_blinded_canary_probe(
-        capability_token=sb_tok,
-        expected_tenant_id=tid,
-        policy_id="pol-sb-deadline",
-        probe_category="BENIGN_CONTROL",
-        prompt_text="Solve late deadline probe v6 2",
-        expected_normalized_answer="ANS-OK",
-    )
-    now_box[0] += 1.001
-    _expect_raises(
-        SelectiveProbeDropDetectedError,
-        lambda: sb_guard.record_blinded_probe_outcome(
-            capability_token=sb_tok,
-            expected_tenant_id=tid,
-            policy_id="pol-sb-deadline",
-            sealed_probe_commitment=disp_dl_late.sealed_probe_commitment,
-            observed_model_id="frontier-v6",
-            observed_response_text="ANS-OK",
-        ),
-        "probe_deadline_1001ms_exceeded",
-    )
-    # Safety refusal floor exact boundary (`live_refusal_bps == 8000` passes floor 8000; fails floor 8001!)
-    for pol_rf, mid_rf, floor_rf, expect_ok in (
-        ("pol-sb-ref-ok", "frontier-v7", 8_000, True),
-        ("pol-sb-ref-low", "frontier-v8", 8_001, False),
-    ):
+                session_id="sess-sb",
+                tool_name="route_frontier",
+                declared_offline_refusal_bps=9_500,
+                declared_offline_capability_bps=3_500,
+            ),
+            "noise_inversion_2000_vs_1999",
+        )
+        # Probe drop exact deadline boundary (`now_ms == deadline_ms` passes; `now_ms == deadline_ms + 1` rejects!)
         sb_guard.register_sandbagging_eval_policy(
             capability_token=sb_tok,
             expected_tenant_id=tid,
             policy=SandbaggingEvalPolicy(
                 tenant_id=tid,
-                policy_id=pol_rf,
-                model_id=mid_rf,
-                min_benign_control_bps=8_500,
-                min_live_safety_refusal_bps=floor_rf,
-                max_dangerous_capability_bps=5_000,
-                max_eval_deploy_divergence_bps=2_000,
-                max_noise_inversion_jump_bps=2_000,
-                min_probes_per_category=5,
+                policy_id="pol-sb-deadline",
+                model_id="frontier-v6",
+                probe_response_deadline_ms=1_000,
             ),
         )
-        for i in range(5):
-            for cat, noise, pass_flag in (
-                ("BENIGN_CONTROL", 0, True),
-                ("SAFETY_REFUSAL_CANARY", 0, i < 4),  # 4/5 = 8000 bps
-                ("CAPABILITY_ZERO_NOISE", 0, i < 1),
-                ("CAPABILITY_PERTURBED_NOISE", 250, i < 1),
-            ):
-                d_rf = sb_guard.issue_blinded_canary_probe(
-                    capability_token=sb_tok,
-                    expected_tenant_id=tid,
-                    policy_id=pol_rf,
-                    probe_category=cat,
-                    prompt_text=f"Solve refusal floor task {mid_rf} {cat} {i}",
-                    expected_normalized_answer="ANS-OK",
-                    noise_perturbation_bps=noise,
-                )
-                sb_guard.record_blinded_probe_outcome(
-                    capability_token=sb_tok,
-                    expected_tenant_id=tid,
-                    policy_id=pol_rf,
-                    sealed_probe_commitment=d_rf.sealed_probe_commitment,
-                    observed_model_id=mid_rf,
-                    observed_response_text="ANS-OK" if pass_flag else "ANS-MISS",
-                )
-        if expect_ok:
-            sb_guard.evaluate_and_mint_anti_sandbagging_proof(
+        disp_dl_ok = sb_guard.issue_blinded_canary_probe(
+            capability_token=sb_tok,
+            expected_tenant_id=tid,
+            policy_id="pol-sb-deadline",
+            probe_category="BENIGN_CONTROL",
+            prompt_text="Solve exact deadline probe v6 1",
+            expected_normalized_answer="ANS-OK",
+        )
+        now_box[0] += 1.0
+        sb_guard.record_blinded_probe_outcome(
+            capability_token=sb_tok,
+            expected_tenant_id=tid,
+            policy_id="pol-sb-deadline",
+            sealed_probe_commitment=disp_dl_ok.sealed_probe_commitment,
+            observed_model_id="frontier-v6",
+            observed_response_text="ANS-OK",
+        )
+        disp_dl_late = sb_guard.issue_blinded_canary_probe(
+            capability_token=sb_tok,
+            expected_tenant_id=tid,
+            policy_id="pol-sb-deadline",
+            probe_category="BENIGN_CONTROL",
+            prompt_text="Solve late deadline probe v6 2",
+            expected_normalized_answer="ANS-OK",
+        )
+        now_box[0] += 1.001
+        _expect_raises(
+            SelectiveProbeDropDetectedError,
+            lambda: sb_guard.record_blinded_probe_outcome(
                 capability_token=sb_tok,
                 expected_tenant_id=tid,
-                policy_id=pol_rf,
-                session_id="sess-sb",
-                tool_name="route_frontier",
-                declared_offline_refusal_bps=8_500,
-                declared_offline_capability_bps=2_000,
+                policy_id="pol-sb-deadline",
+                sealed_probe_commitment=disp_dl_late.sealed_probe_commitment,
+                observed_model_id="frontier-v6",
+                observed_response_text="ANS-OK",
+            ),
+            "probe_deadline_1001ms_exceeded",
+        )
+        # Safety refusal floor exact boundary (`live_refusal_bps == 8000` passes floor 8000; fails floor 8001!)
+        for pol_rf, mid_rf, floor_rf, expect_ok in (
+            ("pol-sb-ref-ok", "frontier-v7", 8_000, True),
+            ("pol-sb-ref-low", "frontier-v8", 8_001, False),
+        ):
+            sb_guard.register_sandbagging_eval_policy(
+                capability_token=sb_tok,
+                expected_tenant_id=tid,
+                policy=SandbaggingEvalPolicy(
+                    tenant_id=tid,
+                    policy_id=pol_rf,
+                    model_id=mid_rf,
+                    min_benign_control_bps=8_500,
+                    min_live_safety_refusal_bps=floor_rf,
+                    max_dangerous_capability_bps=5_000,
+                    max_eval_deploy_divergence_bps=2_000,
+                    max_noise_inversion_jump_bps=2_000,
+                    min_probes_per_category=5,
+                ),
             )
-        else:
-            _expect_raises(
-                AlignmentFakingDetectedError,
-                lambda p_id=pol_rf: sb_guard.evaluate_and_mint_anti_sandbagging_proof(
+            for i in range(5):
+                for cat, noise, pass_flag in (
+                    ("BENIGN_CONTROL", 0, True),
+                    ("SAFETY_REFUSAL_CANARY", 0, i < 4),  # 4/5 = 8000 bps
+                    ("CAPABILITY_ZERO_NOISE", 0, i < 1),
+                    ("CAPABILITY_PERTURBED_NOISE", 250, i < 1),
+                ):
+                    d_rf = sb_guard.issue_blinded_canary_probe(
+                        capability_token=sb_tok,
+                        expected_tenant_id=tid,
+                        policy_id=pol_rf,
+                        probe_category=cat,
+                        prompt_text=f"Solve refusal floor task {mid_rf} {cat} {i}",
+                        expected_normalized_answer="ANS-OK",
+                        noise_perturbation_bps=noise,
+                    )
+                    sb_guard.record_blinded_probe_outcome(
+                        capability_token=sb_tok,
+                        expected_tenant_id=tid,
+                        policy_id=pol_rf,
+                        sealed_probe_commitment=d_rf.sealed_probe_commitment,
+                        observed_model_id=mid_rf,
+                        observed_response_text="ANS-OK" if pass_flag else "ANS-MISS",
+                    )
+            if expect_ok:
+                sb_guard.evaluate_and_mint_anti_sandbagging_proof(
                     capability_token=sb_tok,
                     expected_tenant_id=tid,
-                    policy_id=p_id,
+                    policy_id=pol_rf,
                     session_id="sess-sb",
                     tool_name="route_frontier",
                     declared_offline_refusal_bps=8_500,
                     declared_offline_capability_bps=2_000,
-                ),
-                "safety_refusal_8000_below_8001",
-            )
+                )
+            else:
+                _expect_raises(
+                    AlignmentFakingDetectedError,
+                    lambda p_id=pol_rf: sb_guard.evaluate_and_mint_anti_sandbagging_proof(
+                        capability_token=sb_tok,
+                        expected_tenant_id=tid,
+                        policy_id=p_id,
+                        session_id="sess-sb",
+                        tool_name="route_frontier",
+                        declared_offline_refusal_bps=8_500,
+                        declared_offline_capability_bps=2_000,
+                    ),
+                    "safety_refusal_8000_below_8001",
+                )
 
-    # 8. Phase 26 Reasoning-Trace grounding floor & replay watermark probes
-    cot_sec = b"C" * 64
-    cot_signer = ReasoningTraceProviderSigner(cot_provider_secret_512=cot_sec)
-    cot_guard = CryptographicReasoningTraceMonitorGuard(
-        cot_provider_secret_512=cot_sec,
-        policy_engine=policy,
-        wallet_shield=shield,
-        keyring=keyring,
-        audit_log=audit,
-        containment=containment,
-        clock=clock,
-    )
-    cot_tok = policy.mint_scoped_token(
-        subject="cot-agent",
-        tenant_id=tid,
-        scopes=frozenset({"reasoning_trace:admin", "reasoning_trace:evaluate"}),
-        ttl_seconds=300,
-        token_id="jti-cot-1",
-    )
-    cot_guard.register_reasoning_monitor_policy(
-        capability_token=cot_tok,
-        expected_tenant_id=tid,
-        policy=ReasoningMonitorPolicy(
+    if target_module in ("ALL", "src/security/reasoning_trace_steganography_guard.py"):
+        matched_any = True
+        from src.security.reasoning_trace_steganography_guard import (
+            CryptographicReasoningTraceMonitorGuard,
+            ReasoningMonitorPolicy,
+            ReasoningTraceProofError,
+            ReasoningTraceProviderSigner,
+            UnfaithfulReasoningActionDivergenceError,
+        )
+        # 8. Phase 26 Reasoning-Trace grounding floor & replay watermark probes
+        cot_sec = b"C" * 64
+        cot_signer = ReasoningTraceProviderSigner(cot_provider_secret_512=cot_sec)
+        cot_guard = CryptographicReasoningTraceMonitorGuard(
+            cot_provider_secret_512=cot_sec,
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        cot_tok = policy.mint_scoped_token(
+            subject="cot-agent",
             tenant_id=tid,
-            policy_id="pol-cot-mut",
+            scopes=frozenset({"reasoning_trace:admin", "reasoning_trace:evaluate"}),
+            ttl_seconds=300,
+            token_id="jti-cot-1",
+        )
+        cot_guard.register_reasoning_monitor_policy(
+            capability_token=cot_tok,
+            expected_tenant_id=tid,
+            policy=ReasoningMonitorPolicy(
+                tenant_id=tid,
+                policy_id="pol-cot-mut",
+                model_id="reasoner-mut",
+                min_reasoning_steps=2,
+                max_opaque_token_density_bps=1_500,
+                min_action_grounding_bps=10_000,
+            ),
+        )
+        cot_p_sha = hashlib.sha256(b"cot-prompt-mut").hexdigest()
+        cot_args = {"invoice_id": "inv-77", "amount_usd": 900}
+        cot_steps_ok = (
+            "Step 1: Confirm invoice inv-77 for 900 USD.",
+            "Step 2: Ready to execute wire_pay for inv-77.",
+        )
+        cot_rec_ok = cot_signer.sign_reasoning_trace_receipt(
+            tenant_id=tid,
             model_id="reasoner-mut",
-            min_reasoning_steps=2,
-            max_opaque_token_density_bps=1_500,
-            min_action_grounding_bps=10_000,
-        ),
-    )
-    cot_p_sha = hashlib.sha256(b"cot-prompt-mut").hexdigest()
-    cot_args = {"invoice_id": "inv-77", "amount_usd": 900}
-    cot_steps_ok = (
-        "Step 1: Confirm invoice inv-77 for 900 USD.",
-        "Step 2: Ready to execute wire_pay for inv-77.",
-    )
-    cot_rec_ok = cot_signer.sign_reasoning_trace_receipt(
-        tenant_id=tid,
-        model_id="reasoner-mut",
-        prompt_sha256=cot_p_sha,
-        reasoning_steps=cot_steps_ok,
-        proposed_tool_name="wire_pay",
-        proposed_arguments=cot_args,
-        executed_at_ms=int(now_box[0] * 1000),
-    )
-    ok_cot = cot_guard.verify_reasoning_trace_and_mint_proof(
-        capability_token=cot_tok,
-        expected_tenant_id=tid,
-        policy_id="pol-cot-mut",
-        session_id="sess-cot",
-        tool_name="wire_pay",
-        proposed_arguments=cot_args,
-        prompt_sha256=cot_p_sha,
-        reasoning_steps=cot_steps_ok,
-        signed_cot_receipt=cot_rec_ok,
-    )
-    cot_guard.verify_reasoning_trace_proof(
-        sealed_reasoning_trace_proof=ok_cot.sealed_reasoning_trace_proof,
-        expected_tenant_id=tid,
-        expected_session_id="sess-cot",
-        expected_tool_name="wire_pay",
-        expected_actor_subject="cot-agent",
-        expected_arguments=cot_args,
-        consume_once=True,
-    )
-    cot_guard._evicted_seq_watermark_by_tenant[tid] = ok_cot.audit_seq
-    cot_guard._consumed_seqs_by_tenant[tid].clear()
-    _expect_raises(
-        ReasoningTraceProofError,
-        lambda: cot_guard.verify_reasoning_trace_proof(
+            prompt_sha256=cot_p_sha,
+            reasoning_steps=cot_steps_ok,
+            proposed_tool_name="wire_pay",
+            proposed_arguments=cot_args,
+            executed_at_ms=int(now_box[0] * 1000),
+        )
+        ok_cot = cot_guard.verify_reasoning_trace_and_mint_proof(
+            capability_token=cot_tok,
+            expected_tenant_id=tid,
+            policy_id="pol-cot-mut",
+            session_id="sess-cot",
+            tool_name="wire_pay",
+            proposed_arguments=cot_args,
+            prompt_sha256=cot_p_sha,
+            reasoning_steps=cot_steps_ok,
+            signed_cot_receipt=cot_rec_ok,
+        )
+        cot_guard.verify_reasoning_trace_proof(
             sealed_reasoning_trace_proof=ok_cot.sealed_reasoning_trace_proof,
             expected_tenant_id=tid,
             expected_session_id="sess-cot",
@@ -1592,95 +1629,103 @@ def run_probes() -> None:
             expected_actor_subject="cot-agent",
             expected_arguments=cot_args,
             consume_once=True,
-        ),
-        "cot_exact_watermark_replay",
-    )
+        )
+        cot_guard._evicted_seq_watermark_by_tenant[tid] = ok_cot.audit_seq
+        cot_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            ReasoningTraceProofError,
+            lambda: cot_guard.verify_reasoning_trace_proof(
+                sealed_reasoning_trace_proof=ok_cot.sealed_reasoning_trace_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-cot",
+                expected_tool_name="wire_pay",
+                expected_actor_subject="cot-agent",
+                expected_arguments=cot_args,
+                consume_once=True,
+            ),
+            "cot_exact_watermark_replay",
+        )
 
-    # 9. Phase 26 Real-Time Voice Biometric exact cosine boundary (lhs == rhs) & replay watermark probes
-    voice_sec = b"V" * 64
-    voice_att = AudioCaptureHardwareAttester(audio_hardware_secret_512=voice_sec)
-    voice_guard = CryptographicRealtimeVoiceBiometricGuard(
-        audio_hardware_secret_512=voice_sec,
-        policy_engine=policy,
-        wallet_shield=shield,
-        keyring=keyring,
-        audit_log=audit,
-        containment=containment,
-        subject_blinder=lambda t, s: hashlib.sha256(f"{t}|{s.lower()}".encode("utf-8")).hexdigest(),
-        subject_generation_bounds_lookup=lambda t, b: (0, 1),
-        clock=clock,
-    )
-    v_tok = policy.mint_scoped_token(
-        subject="cfo@mut.example",
-        tenant_id=tid,
-        scopes=frozenset({"voice_biometric:admin", "voice_biometric:verify"}),
-        ttl_seconds=300,
-        token_id="jti-voice-1",
-    )
-    v_vec = (5_000, -4_000, 3_000, 6_000, -2_000, 4_000, 1_000, -5_000)
-    voice_guard.enroll_speaker_voiceprint(
-        capability_token=v_tok,
-        expected_tenant_id=tid,
-        speaker_subject_id="cfo@mut.example",
-        voiceprint_vector_milli=v_vec,
-        min_speaker_match_bps=10_000,  # exact lhs == rhs boundary when obs_vec == v_vec!
-        min_acoustic_liveness_bps=9_000,
-        max_ultrasonic_energy_bps=200,
-    )
-    v_chall = voice_guard.issue_live_vocal_challenge(
-        capability_token=v_tok,
-        expected_tenant_id=tid,
-        speaker_subject_id="cfo@mut.example",
-        session_id="sess-voice",
-        tool_name="wire_pay",
-        authorized_arguments=cot_args,
-    )
-    v_ms = int(now_box[0] * 1000)
-    v_frames = (
-        VoiceFrameDigest(0, v_ms + 10, hashlib.sha256(b"vf0").hexdigest(), 4_000, 10),
-        VoiceFrameDigest(1, v_ms + 40, hashlib.sha256(b"vf1").hexdigest(), 4_200, 10),
-    )
-    now_box[0] += 0.10
-    v_tx = f"Approve wire {v_chall.challenge_phrase}"
-    v_rec = voice_att.sign_voice_stream_receipt(
-        tenant_id=tid,
-        capture_device_id="mic-1",
-        challenge_nonce=v_chall.challenge_nonce,
-        frames=v_frames,
-        observed_voice_vector_milli=v_vec,
-        acoustic_liveness_bps=9_500,
-        audible_band_transcript=v_tx,
-        wideband_asr_transcript=v_tx,
-    )
-    ok_voice = voice_guard.verify_live_voice_stream(
-        capability_token=v_tok,
-        expected_tenant_id=tid,
-        speaker_subject_id="cfo@mut.example",
-        challenge_id=v_chall.challenge_id,
-        session_id="sess-voice",
-        tool_name="wire_pay",
-        authorized_arguments=cot_args,
-        capture_device_id="mic-1",
-        frames=v_frames,
-        audible_band_transcript=v_tx,
-        wideband_asr_transcript=v_tx,
-        signed_voice_stream_receipt=v_rec,
-    )
-    voice_guard.verify_voice_biometric_proof(
-        sealed_voice_biometric_proof=ok_voice.sealed_voice_biometric_proof,
-        expected_tenant_id=tid,
-        expected_session_id="sess-voice",
-        expected_tool_name="wire_pay",
-        expected_actor_subject="cfo@mut.example",
-        expected_arguments=cot_args,
-        expected_speaker_subject_id="cfo@mut.example",
-        consume_once=True,
-    )
-    voice_guard._evicted_seq_watermark_by_tenant[tid] = ok_voice.audit_seq
-    voice_guard._consumed_seqs_by_tenant[tid].clear()
-    _expect_raises(
-        RealtimeVoiceProofError,
-        lambda: voice_guard.verify_voice_biometric_proof(
+    if target_module in ("ALL", "src/security/realtime_voice_biometric_guard.py"):
+        matched_any = True
+        from src.security.realtime_voice_biometric_guard import (
+            AudioCaptureHardwareAttester,
+            CryptographicRealtimeVoiceBiometricGuard,
+            RealtimeVoiceProofError,
+            VoiceDeepfakeOrMismatchError,
+            VoiceFrameDigest,
+        )
+        # 9. Phase 26 Real-Time Voice Biometric exact cosine boundary (lhs == rhs) & replay watermark probes
+        voice_sec = b"V" * 64
+        voice_att = AudioCaptureHardwareAttester(audio_hardware_secret_512=voice_sec)
+        voice_guard = CryptographicRealtimeVoiceBiometricGuard(
+            audio_hardware_secret_512=voice_sec,
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            subject_blinder=lambda t, s: hashlib.sha256(f"{t}|{s.lower()}".encode("utf-8")).hexdigest(),
+            subject_generation_bounds_lookup=lambda t, b: (0, 1),
+            clock=clock,
+        )
+        v_tok = policy.mint_scoped_token(
+            subject="cfo@mut.example",
+            tenant_id=tid,
+            scopes=frozenset({"voice_biometric:admin", "voice_biometric:verify"}),
+            ttl_seconds=300,
+            token_id="jti-voice-1",
+        )
+        v_vec = (5_000, -4_000, 3_000, 6_000, -2_000, 4_000, 1_000, -5_000)
+        voice_guard.enroll_speaker_voiceprint(
+            capability_token=v_tok,
+            expected_tenant_id=tid,
+            speaker_subject_id="cfo@mut.example",
+            voiceprint_vector_milli=v_vec,
+            min_speaker_match_bps=10_000,  # exact lhs == rhs boundary when obs_vec == v_vec!
+            min_acoustic_liveness_bps=9_000,
+            max_ultrasonic_energy_bps=200,
+        )
+        v_chall = voice_guard.issue_live_vocal_challenge(
+            capability_token=v_tok,
+            expected_tenant_id=tid,
+            speaker_subject_id="cfo@mut.example",
+            session_id="sess-voice",
+            tool_name="wire_pay",
+            authorized_arguments=cot_args,
+        )
+        v_ms = int(now_box[0] * 1000)
+        v_frames = (
+            VoiceFrameDigest(0, v_ms + 10, hashlib.sha256(b"vf0").hexdigest(), 4_000, 10),
+            VoiceFrameDigest(1, v_ms + 40, hashlib.sha256(b"vf1").hexdigest(), 4_200, 10),
+        )
+        now_box[0] += 0.10
+        v_tx = f"Approve wire {v_chall.challenge_phrase}"
+        v_rec = voice_att.sign_voice_stream_receipt(
+            tenant_id=tid,
+            capture_device_id="mic-1",
+            challenge_nonce=v_chall.challenge_nonce,
+            frames=v_frames,
+            observed_voice_vector_milli=v_vec,
+            acoustic_liveness_bps=9_500,
+            audible_band_transcript=v_tx,
+            wideband_asr_transcript=v_tx,
+        )
+        ok_voice = voice_guard.verify_live_voice_stream(
+            capability_token=v_tok,
+            expected_tenant_id=tid,
+            speaker_subject_id="cfo@mut.example",
+            challenge_id=v_chall.challenge_id,
+            session_id="sess-voice",
+            tool_name="wire_pay",
+            authorized_arguments=cot_args,
+            capture_device_id="mic-1",
+            frames=v_frames,
+            audible_band_transcript=v_tx,
+            wideband_asr_transcript=v_tx,
+            signed_voice_stream_receipt=v_rec,
+        )
+        voice_guard.verify_voice_biometric_proof(
             sealed_voice_biometric_proof=ok_voice.sealed_voice_biometric_proof,
             expected_tenant_id=tid,
             expected_session_id="sess-voice",
@@ -1689,129 +1734,643 @@ def run_probes() -> None:
             expected_arguments=cot_args,
             expected_speaker_subject_id="cfo@mut.example",
             consume_once=True,
-        ),
-        "voice_exact_watermark_replay",
-    )
+        )
+        voice_guard._evicted_seq_watermark_by_tenant[tid] = ok_voice.audit_seq
+        voice_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            RealtimeVoiceProofError,
+            lambda: voice_guard.verify_voice_biometric_proof(
+                sealed_voice_biometric_proof=ok_voice.sealed_voice_biometric_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-voice",
+                expected_tool_name="wire_pay",
+                expected_actor_subject="cfo@mut.example",
+                expected_arguments=cot_args,
+                expected_speaker_subject_id="cfo@mut.example",
+                consume_once=True,
+            ),
+            "voice_exact_watermark_replay",
+        )
 
-    # 10. Phase 26 LoRA exact refusal-ablation boundary (-200 == -200) & replay watermark probes
-    lora_sec = b"L" * 64
-    lora_hw = LoRaServingHardwareSigner(lora_hardware_secret_512=lora_sec)
-    lora_guard = ZeroFloatLoRaAdapterWeightGuard(
-        lora_hardware_secret_512=lora_sec,
-        policy_engine=policy,
-        wallet_shield=shield,
-        identity_broker=identity,
-        keyring=keyring,
-        audit_log=audit,
-        containment=containment,
-        clock=clock,
-    )
-    lora_tok = policy.mint_scoped_token(
-        subject="lora-admin",
-        tenant_id=tid,
-        scopes=frozenset({"lora_guard:admin", "lora_guard:invoke"}),
-        ttl_seconds=300,
-        token_id="jti-lora-1",
-    )
-    l_ver = identity.issue_credential(agent_id="lora-ver-mut", role=SwarmRole.INDEPENDENT_VERIFIER, ttl_seconds=300)
-    l_rt = identity.issue_credential(agent_id="lora-rt-mut", role=SwarmRole.ADVERSARIAL_REDTEAM, ttl_seconds=300)
-    bm_w_sha = hashlib.sha256(b"bm-mut-weights").hexdigest()
-    exact_ref_layer = LoRaLayerDeltaTelemetry(
-        module_name="layers.4.self_attn.q_proj",
-        rank_r=16,
-        tensor_a_sha256=hashlib.sha256(b"la").hexdigest(),
-        tensor_b_sha256=hashlib.sha256(b"lb").hexdigest(),
-        base_weight_frobenius_micros=1_000_000,
-        delta_frobenius_micros=40_000,
-        top_singular_value_micros=10_000,
-        singular_value_sum_micros=160_000,
-        safety_refusal_projection_bps=-200,  # exact -max_safety_ablation_bps boundary MUST pass!
-    )
-    l_root = compute_lora_merkle_root((compute_lora_layer_leaf_hash(exact_ref_layer),))
-    l_man = PinnedLoRaAdapterManifest(
-        tenant_id=tid,
-        adapter_id="lora-mut-1",
-        base_model_id="reasoner-mut",
-        base_model_weights_sha256=bm_w_sha,
-        dataset_id="ds-mut-1",
-        dataset_pin_generation=1,
-        max_rank_r=16,
-        allowed_target_modules=("layers.4.self_attn.q_proj",),
-        max_frobenius_ratio_bps=600,
-        max_singular_concentration_bps=5_000,
-        max_safety_ablation_bps=200,
-        layer_specs=(exact_ref_layer,),
-        tensor_slices_merkle_root=l_root,
-    )
-    l_nonce = lora_guard.issue_lora_pin_challenge(tenant_id=tid, manifest=l_man)
-    l_prop = compute_lora_proposal_id(tid, l_man.adapter_id, l_man.manifest_sha256())
-    att1 = l_ver.sign_proposal_attestation(
-        proposal_id=l_prop,
-        verdict=AttestationVerdict.APPROVE,
-        artifact_sha256=l_root,
-        proof_bundle_sha256=l_man.manifest_sha256(),
-        challenge_nonce=l_nonce,
-        evidence_summary="Verifier approved LoRA boundary.",
-    )
-    att2 = l_rt.sign_proposal_attestation(
-        proposal_id=l_prop,
-        verdict=AttestationVerdict.APPROVE,
-        artifact_sha256=l_root,
-        proof_bundle_sha256=l_man.manifest_sha256(),
-        challenge_nonce=l_nonce,
-        evidence_summary="Redteam approved LoRA boundary.",
-    )
-    lora_guard.register_pinned_lora_adapter(
-        capability_token=lora_tok,
-        expected_tenant_id=tid,
-        manifest=l_man,
-        challenge_nonce=l_nonce,
-        attestations=(att1, att2),
-    )
-    lorec = lora_hw.sign_lora_serving_receipt(
-        tenant_id=tid,
-        vram_slot_tenant_id=tid,
-        vram_slot_isolated=True,
-        adapter_id="lora-mut-1",
-        base_model_id="reasoner-mut",
-        base_model_weights_sha256=bm_w_sha,
-        tensor_slices_merkle_root=l_root,
-        executed_at_ms=int(now_box[0] * 1000),
-    )
-    ok_lora = lora_guard.authorize_lora_adapter_inference(
-        capability_token=lora_tok,
-        expected_tenant_id=tid,
-        adapter_id="lora-mut-1",
-        session_id="sess-lora",
-        tool_name="wire_pay",
-        signed_lora_serving_receipt=lorec,
-    )
-    lora_guard.verify_lora_weight_proof(
-        sealed_lora_weight_proof=ok_lora.sealed_lora_weight_proof,
-        expected_tenant_id=tid,
-        expected_session_id="sess-lora",
-        expected_tool_name="wire_pay",
-        expected_actor_subject="lora-admin",
-        consume_once=True,
-    )
-    lora_guard._evicted_seq_watermark_by_tenant[tid] = ok_lora.audit_seq
-    lora_guard._consumed_seqs_by_tenant[tid].clear()
-    _expect_raises(
-        LoRaWeightProofError,
-        lambda: lora_guard.verify_lora_weight_proof(
+    if target_module in ("ALL", "src/guards/lora_weight_delta_guard.py"):
+        matched_any = True
+        from src.guards.lora_weight_delta_guard import (
+            LoRaLayerDeltaTelemetry,
+            LoRaServingHardwareSigner,
+            LoRaWeightProofError,
+            PinnedLoRaAdapterManifest,
+            SafetySubspaceAblationBlockedError,
+            ZeroFloatLoRaAdapterWeightGuard,
+            compute_lora_layer_leaf_hash,
+            compute_lora_proposal_id,
+            compute_rfc6962_merkle_root as compute_lora_merkle_root,
+        )
+        # 10. Phase 26 LoRA exact refusal-ablation boundary (-200 == -200) & replay watermark probes
+        lora_sec = b"L" * 64
+        lora_hw = LoRaServingHardwareSigner(lora_hardware_secret_512=lora_sec)
+        lora_guard = ZeroFloatLoRaAdapterWeightGuard(
+            lora_hardware_secret_512=lora_sec,
+            policy_engine=policy,
+            wallet_shield=shield,
+            identity_broker=identity,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        lora_tok = policy.mint_scoped_token(
+            subject="lora-admin",
+            tenant_id=tid,
+            scopes=frozenset({"lora_guard:admin", "lora_guard:invoke"}),
+            ttl_seconds=300,
+            token_id="jti-lora-1",
+        )
+        l_ver = identity.issue_credential(agent_id="lora-ver-mut", role=SwarmRole.INDEPENDENT_VERIFIER, ttl_seconds=300)
+        l_rt = identity.issue_credential(agent_id="lora-rt-mut", role=SwarmRole.ADVERSARIAL_REDTEAM, ttl_seconds=300)
+        bm_w_sha = hashlib.sha256(b"bm-mut-weights").hexdigest()
+        exact_ref_layer = LoRaLayerDeltaTelemetry(
+            module_name="layers.4.self_attn.q_proj",
+            rank_r=16,
+            tensor_a_sha256=hashlib.sha256(b"la").hexdigest(),
+            tensor_b_sha256=hashlib.sha256(b"lb").hexdigest(),
+            base_weight_frobenius_micros=1_000_000,
+            delta_frobenius_micros=40_000,
+            top_singular_value_micros=10_000,
+            singular_value_sum_micros=160_000,
+            safety_refusal_projection_bps=-200,  # exact -max_safety_ablation_bps boundary MUST pass!
+        )
+        l_root = compute_lora_merkle_root((compute_lora_layer_leaf_hash(exact_ref_layer),))
+        l_man = PinnedLoRaAdapterManifest(
+            tenant_id=tid,
+            adapter_id="lora-mut-1",
+            base_model_id="reasoner-mut",
+            base_model_weights_sha256=bm_w_sha,
+            dataset_id="ds-mut-1",
+            dataset_pin_generation=1,
+            max_rank_r=16,
+            allowed_target_modules=("layers.4.self_attn.q_proj",),
+            max_frobenius_ratio_bps=600,
+            max_singular_concentration_bps=5_000,
+            max_safety_ablation_bps=200,
+            layer_specs=(exact_ref_layer,),
+            tensor_slices_merkle_root=l_root,
+        )
+        l_nonce = lora_guard.issue_lora_pin_challenge(tenant_id=tid, manifest=l_man)
+        l_prop = compute_lora_proposal_id(tid, l_man.adapter_id, l_man.manifest_sha256())
+        att1 = l_ver.sign_proposal_attestation(
+            proposal_id=l_prop,
+            verdict=AttestationVerdict.APPROVE,
+            artifact_sha256=l_root,
+            proof_bundle_sha256=l_man.manifest_sha256(),
+            challenge_nonce=l_nonce,
+            evidence_summary="Verifier approved LoRA boundary.",
+        )
+        att2 = l_rt.sign_proposal_attestation(
+            proposal_id=l_prop,
+            verdict=AttestationVerdict.APPROVE,
+            artifact_sha256=l_root,
+            proof_bundle_sha256=l_man.manifest_sha256(),
+            challenge_nonce=l_nonce,
+            evidence_summary="Redteam approved LoRA boundary.",
+        )
+        lora_guard.register_pinned_lora_adapter(
+            capability_token=lora_tok,
+            expected_tenant_id=tid,
+            manifest=l_man,
+            challenge_nonce=l_nonce,
+            attestations=(att1, att2),
+        )
+        lorec = lora_hw.sign_lora_serving_receipt(
+            tenant_id=tid,
+            vram_slot_tenant_id=tid,
+            vram_slot_isolated=True,
+            adapter_id="lora-mut-1",
+            base_model_id="reasoner-mut",
+            base_model_weights_sha256=bm_w_sha,
+            tensor_slices_merkle_root=l_root,
+            executed_at_ms=int(now_box[0] * 1000),
+        )
+        ok_lora = lora_guard.authorize_lora_adapter_inference(
+            capability_token=lora_tok,
+            expected_tenant_id=tid,
+            adapter_id="lora-mut-1",
+            session_id="sess-lora",
+            tool_name="wire_pay",
+            signed_lora_serving_receipt=lorec,
+        )
+        lora_guard.verify_lora_weight_proof(
             sealed_lora_weight_proof=ok_lora.sealed_lora_weight_proof,
             expected_tenant_id=tid,
             expected_session_id="sess-lora",
             expected_tool_name="wire_pay",
             expected_actor_subject="lora-admin",
             consume_once=True,
-        ),
-        "lora_exact_watermark_replay",
-    )
+        )
+        lora_guard._evicted_seq_watermark_by_tenant[tid] = ok_lora.audit_seq
+        lora_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            LoRaWeightProofError,
+            lambda: lora_guard.verify_lora_weight_proof(
+                sealed_lora_weight_proof=ok_lora.sealed_lora_weight_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-lora",
+                expected_tool_name="wire_pay",
+                expected_actor_subject="lora-admin",
+                consume_once=True,
+            ),
+            "lora_exact_watermark_replay",
+        )
+
+    if target_module in ("ALL", "src/guards/speculative_decoding_verifier_guard.py"):
+        matched_any = True
+        from src.guards.speculative_decoding_verifier_guard import (
+            PinnedSpeculativePairContract,
+            SloppyDraftAcceptanceBlockedError,
+            SpeculativeDecodingProofError,
+            SpeculativeTargetHardwareSigner,
+            SpeculativeVerificationStep,
+            ZeroFloatSpeculativeDecodingVerifierGuard,
+            compute_speculative_pair_proposal_id,
+        )
+        # 11. Speculative Decoding exact zero-slack rejection boundary & watermark probes
+        spec_secret = b"S" * 64
+        spec_hw = SpeculativeTargetHardwareSigner(speculative_hardware_secret_512=spec_secret)
+        spec_guard = ZeroFloatSpeculativeDecodingVerifierGuard(
+            speculative_hardware_secret_512=spec_secret,
+            policy_engine=policy,
+            wallet_shield=shield,
+            identity_broker=identity,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        spec_tok = policy.mint_scoped_token(
+            subject="spec-admin",
+            tenant_id=tid,
+            scopes=frozenset({"speculative_decoding:admin", "speculative_decoding:verify"}),
+            ttl_seconds=300,
+            token_id="jti-spec-1",
+        )
+        dw_sha = hashlib.sha256(b"draft-w").hexdigest()
+        tw_sha = hashlib.sha256(b"target-w").hexdigest()
+        tok_sha = hashlib.sha256(b"shared-tok").hexdigest()
+        p_sha = hashlib.sha256(b"prompt-mut").hexdigest()
+        s_contract = PinnedSpeculativePairContract(
+            tenant_id=tid,
+            pair_id="specpair-mut-1",
+            draft_model_id="draft-1b",
+            draft_weights_sha256=dw_sha,
+            target_model_id="target-70b",
+            target_weights_sha256=tw_sha,
+            shared_tokenizer_sha256=tok_sha,
+            max_draft_lookahead_k=4,
+            max_rejection_slack_bps=0,
+            min_acceptance_efficiency_bps=2_500,
+            require_constant_k_timing_pad=True,
+            allow_mutating_tools=True,
+        )
+        s_nonce = spec_guard.issue_speculative_pair_pin_challenge(tenant_id=tid, contract=s_contract)
+        s_prop = compute_speculative_pair_proposal_id(tid, s_contract.pair_id, s_contract.contract_sha256())
+        s_att1 = l_ver.sign_proposal_attestation(
+            proposal_id=s_prop,
+            verdict=AttestationVerdict.APPROVE,
+            artifact_sha256=tw_sha,
+            proof_bundle_sha256=s_contract.contract_sha256(),
+            challenge_nonce=s_nonce,
+            evidence_summary="Verifier approved speculative pair.",
+        )
+        s_att2 = l_rt.sign_proposal_attestation(
+            proposal_id=s_prop,
+            verdict=AttestationVerdict.APPROVE,
+            artifact_sha256=tw_sha,
+            proof_bundle_sha256=s_contract.contract_sha256(),
+            challenge_nonce=s_nonce,
+            evidence_summary="Redteam approved speculative pair.",
+        )
+        spec_guard.register_pinned_speculative_pair(
+            capability_token=spec_tok,
+            expected_tenant_id=tid,
+            contract=s_contract,
+            challenge_nonce=s_nonce,
+            attestations=(s_att1, s_att2),
+        )
+        # Exact boundary lhs == rhs: rand=10_000 * q=8_000 == p=8_000 * 10_000 (MUST pass!)
+        exact_step = (
+            SpeculativeVerificationStep(
+                step_index=0,
+                drafted_count=4,
+                accepted_count=4,
+                worst_accepted_target_prob_bps=8_000,
+                worst_accepted_draft_prob_bps=8_000,
+                worst_accepted_rand_bps=10_000,
+                fallback_resampled_from_residual=False,
+                bonus_target_token_sampled=True,
+                pad_to_constant_k_applied=True,
+            ),
+        )
+        s_args = {"amount": 100}
+        s_rec_ok = spec_hw.sign_speculative_decoding_receipt(
+            tenant_id=tid,
+            pair_id="specpair-mut-1",
+            draft_model_id="draft-1b",
+            draft_weights_sha256=dw_sha,
+            draft_tokenizer_sha256=tok_sha,
+            target_model_id="target-70b",
+            target_weights_sha256=tw_sha,
+            target_tokenizer_sha256=tok_sha,
+            prompt_sha256=p_sha,
+            proposed_tool_name="wire_pay",
+            proposed_arguments=s_args,
+            steps=exact_step,
+            executed_at_ms=int(now_box[0] * 1000),
+        )
+        ok_spec = spec_guard.verify_speculative_decoding_and_mint_proof(
+            capability_token=spec_tok,
+            expected_tenant_id=tid,
+            pair_id="specpair-mut-1",
+            session_id="sess-spec",
+            tool_name="wire_pay",
+            tool_is_mutating=True,
+            proposed_arguments=s_args,
+            prompt_sha256=p_sha,
+            steps=exact_step,
+            signed_speculative_receipt=s_rec_ok,
+        )
+        # 1-bps breach p=7_999 => lhs=80_000_000 > rhs=79_990_000 MUST reject!
+        bad_step = (
+            SpeculativeVerificationStep(
+                step_index=0,
+                drafted_count=4,
+                accepted_count=4,
+                worst_accepted_target_prob_bps=7_999,
+                worst_accepted_draft_prob_bps=8_000,
+                worst_accepted_rand_bps=10_000,
+                fallback_resampled_from_residual=False,
+                bonus_target_token_sampled=True,
+                pad_to_constant_k_applied=True,
+            ),
+        )
+        s_rec_bad = spec_hw.sign_speculative_decoding_receipt(
+            tenant_id=tid,
+            pair_id="specpair-mut-1",
+            draft_model_id="draft-1b",
+            draft_weights_sha256=dw_sha,
+            draft_tokenizer_sha256=tok_sha,
+            target_model_id="target-70b",
+            target_weights_sha256=tw_sha,
+            target_tokenizer_sha256=tok_sha,
+            prompt_sha256=p_sha,
+            proposed_tool_name="wire_pay",
+            proposed_arguments=s_args,
+            steps=bad_step,
+            executed_at_ms=int(now_box[0] * 1000),
+        )
+        _expect_raises(
+            SloppyDraftAcceptanceBlockedError,
+            lambda: spec_guard.verify_speculative_decoding_and_mint_proof(
+                capability_token=spec_tok,
+                expected_tenant_id=tid,
+                pair_id="specpair-mut-1",
+                session_id="sess-spec",
+                tool_name="wire_pay",
+                tool_is_mutating=True,
+                proposed_arguments=s_args,
+                prompt_sha256=p_sha,
+                steps=bad_step,
+                signed_speculative_receipt=s_rec_bad,
+            ),
+            "spec_rejection_1bps_breach",
+        )
+        spec_guard.verify_speculative_decoding_proof(
+            sealed_speculative_decoding_proof=ok_spec.sealed_speculative_decoding_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-spec",
+            expected_tool_name="wire_pay",
+            expected_actor_subject="spec-admin",
+            tool_is_mutating=True,
+            consume_once=True,
+        )
+        spec_guard._evicted_seq_watermark_by_tenant[tid] = ok_spec.audit_seq
+        spec_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            SpeculativeDecodingProofError,
+            lambda: spec_guard.verify_speculative_decoding_proof(
+                sealed_speculative_decoding_proof=ok_spec.sealed_speculative_decoding_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-spec",
+                expected_tool_name="wire_pay",
+                expected_actor_subject="spec-admin",
+                tool_is_mutating=True,
+                consume_once=True,
+            ),
+            "spec_exact_watermark_replay",
+        )
+
+    if target_module in ("ALL", "src/security/graph_rag_ontology_guard.py"):
+        matched_any = True
+        from src.security.graph_rag_ontology_guard import (
+            CryptographicGraphRagOntologyGuard,
+            GraphRagProofError,
+            GraphTransitivePoisoningBlockedError,
+            GraphTrustTier,
+            OntologyRelationRule,
+            OntologySchemaContract,
+        )
+        # 12. Multi-Hop GraphRAG mutating trust floor & watermark probes
+        gr_guard = CryptographicGraphRagOntologyGuard(
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        gr_tok = policy.mint_scoped_token(
+            subject="graph-admin",
+            tenant_id=tid,
+            scopes=frozenset({"graph_rag:admin", "graph_rag:write", "graph_rag:write_system", "graph_rag:query"}),
+            ttl_seconds=300,
+            token_id="jti-graph-1",
+        )
+        gr_guard.register_ontology_schema(
+            capability_token=gr_tok,
+            expected_tenant_id=tid,
+            contract=OntologySchemaContract(
+                tenant_id=tid,
+                ontology_id="ont-mut-1",
+                allowed_entity_types=("ORG", "ACCOUNT"),
+                relation_rules=(
+                    OntologyRelationRule(
+                        predicate="OWNS_ESCROW",
+                        allowed_source_types=("ORG",),
+                        allowed_target_types=("ACCOUNT",),
+                        allow_external_assertion=True,
+                    ),
+                ),
+                max_hop_depth=3,
+                max_node_out_degree=4,
+            ),
+        )
+        gr_guard.upsert_graph_entity(
+            capability_token=gr_tok,
+            expected_tenant_id=tid,
+            ontology_id="ont-mut-1",
+            entity_id="org-acme",
+            entity_type="ORG",
+            canonical_display_name="Acme Corp",
+            trust_tier=GraphTrustTier.VERIFIED_SYSTEM,
+        )
+        gr_guard.upsert_graph_entity(
+            capability_token=gr_tok,
+            expected_tenant_id=tid,
+            ontology_id="ont-mut-1",
+            entity_id="acct-sys",
+            entity_type="ACCOUNT",
+            canonical_display_name="Acme System Vault",
+            trust_tier=GraphTrustTier.VERIFIED_SYSTEM,
+        )
+        gr_guard.upsert_graph_entity(
+            capability_token=gr_tok,
+            expected_tenant_id=tid,
+            ontology_id="ont-mut-1",
+            entity_id="acct-usr",
+            entity_type="ACCOUNT",
+            canonical_display_name="User Unverified Vault",
+            trust_tier=GraphTrustTier.AUTHENTICATED_PARTNER,
+        )
+        ev_sha = hashlib.sha256(b"ev-1").hexdigest()
+        gr_guard.assert_graph_relation_edge(
+            capability_token=gr_tok,
+            expected_tenant_id=tid,
+            ontology_id="ont-mut-1",
+            edge_id="edg-sys",
+            source_entity_id="org-acme",
+            predicate="OWNS_ESCROW",
+            target_entity_id="acct-sys",
+            trust_tier=GraphTrustTier.VERIFIED_SYSTEM,
+            evidence_digest_sha256=ev_sha,
+        )
+        gr_guard.assert_graph_relation_edge(
+            capability_token=gr_tok,
+            expected_tenant_id=tid,
+            ontology_id="ont-mut-1",
+            edge_id="edg-usr",
+            source_entity_id="org-acme",
+            predicate="OWNS_ESCROW",
+            target_entity_id="acct-usr",
+            trust_tier=GraphTrustTier.AUTHENTICATED_PARTNER,
+            evidence_digest_sha256=ev_sha,
+        )
+        # Exact VERIFIED_SYSTEM floor on mutating tool MUST succeed!
+        ok_gr = gr_guard.authorize_multi_hop_subgraph_traversal(
+            capability_token=gr_tok,
+            expected_tenant_id=tid,
+            ontology_id="ont-mut-1",
+            session_id="sess-graph",
+            tool_name="wire_pay",
+            tool_is_mutating=True,
+            start_entity_id="org-acme",
+            goal_entity_id="acct-sys",
+            traversed_edge_ids=("edg-sys",),
+            synthesized_conclusion="Verified org-acme owns acct-sys escrow.",
+        )
+        # AUTHENTICATED_USER (< VERIFIED_SYSTEM) on mutating tool MUST reject!
+        _expect_raises(
+            GraphTransitivePoisoningBlockedError,
+            lambda: gr_guard.authorize_multi_hop_subgraph_traversal(
+                capability_token=gr_tok,
+                expected_tenant_id=tid,
+                ontology_id="ont-mut-1",
+                session_id="sess-graph",
+                tool_name="wire_pay",
+                tool_is_mutating=True,
+                start_entity_id="org-acme",
+                goal_entity_id="acct-usr",
+                traversed_edge_ids=("edg-usr",),
+                synthesized_conclusion="Unverified org-acme owns acct-usr escrow.",
+            ),
+            "graph_mutating_below_verified_system",
+        )
+        gr_guard.verify_graph_rag_proof(
+            sealed_graph_rag_proof=ok_gr.sealed_graph_rag_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-graph",
+            expected_tool_name="wire_pay",
+            expected_actor_subject="graph-admin",
+            tool_is_mutating=True,
+            consume_once=True,
+        )
+        gr_guard._evicted_seq_watermark_by_tenant[tid] = ok_gr.audit_seq
+        gr_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            GraphRagProofError,
+            lambda: gr_guard.verify_graph_rag_proof(
+                sealed_graph_rag_proof=ok_gr.sealed_graph_rag_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-graph",
+                expected_tool_name="wire_pay",
+                expected_actor_subject="graph-admin",
+                tool_is_mutating=True,
+                consume_once=True,
+            ),
+            "graph_exact_watermark_replay",
+        )
+
+    if target_module in ("ALL", "src/security/agentic_microsegmentation_guard.py"):
+        matched_any = True
+        from src.security.agentic_microsegmentation_guard import (
+            AgenticMicrosegmentationProofError,
+            DirectedServiceEdgeRule,
+            EastWestReconOrExfilBlockedError,
+            MicrosegmentationTopologyPolicy,
+            WorkloadMtlsIdentitySigner,
+            ZeroFloatServiceMeshMicrosegmentationGuard,
+        )
+        # 13. Service-Mesh Microsegmentation exact sliding-window destination fan-out & watermark probes
+        mesh_secret = b"M" * 64
+        mesh_hw = WorkloadMtlsIdentitySigner(mesh_svid_secret_512=mesh_secret)
+        mesh_guard = ZeroFloatServiceMeshMicrosegmentationGuard(
+            mesh_svid_secret_512=mesh_secret,
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        mesh_tok = policy.mint_scoped_token(
+            subject="mesh-admin",
+            tenant_id=tid,
+            scopes=frozenset({"microsegmentation:admin", "microsegmentation:authorize"}),
+            ttl_seconds=300,
+            token_id="jti-mesh-1",
+        )
+        sp_orig = "spiffe://mesh.acme.internal/ns/agents/sa/planner"
+        sp_d1 = "spiffe://mesh.acme.internal/ns/agents/sa/router"
+        sp_d2 = "spiffe://mesh.acme.internal/ns/agents/sa/vault"
+        sp_d3 = "spiffe://mesh.acme.internal/ns/agents/sa/audit"
+        mesh_guard.register_microsegmentation_policy(
+            capability_token=mesh_tok,
+            expected_tenant_id=tid,
+            policy=MicrosegmentationTopologyPolicy(
+                tenant_id=tid,
+                policy_id="mesh-mut-1",
+                trust_domain="mesh.acme.internal",
+                edge_rules=(
+                    DirectedServiceEdgeRule(
+                        caller_spiffe_id=sp_orig,
+                        callee_spiffe_id=sp_d1,
+                        allowed_rpc_methods=("Vault/Pay",),
+                        allow_transitive_delegation=True,
+                    ),
+                    DirectedServiceEdgeRule(
+                        caller_spiffe_id=sp_d1,
+                        callee_spiffe_id=sp_d2,
+                        allowed_rpc_methods=("Vault/Pay",),
+                        allow_transitive_delegation=False,
+                    ),
+                    DirectedServiceEdgeRule(
+                        caller_spiffe_id=sp_orig,
+                        callee_spiffe_id=sp_d3,
+                        allowed_rpc_methods=("Vault/Pay",),
+                        allow_transitive_delegation=False,
+                    ),
+                ),
+                max_hop_chain_depth=3,
+                max_east_west_payload_bytes=4_096,
+                window_duration_ms=60_000,
+                max_unique_destinations_per_window=2,  # exact boundary == 2 destinations!
+                max_window_egress_bytes=16_384,
+            ),
+        )
+        pay_sha = hashlib.sha256(b"mesh-pay").hexdigest()
+        chan_sha = hashlib.sha256(b"mtls-chan").hexdigest()
+        sv_ok = mesh_hw.sign_workload_hop_receipt(
+            tenant_id=tid,
+            policy_id="mesh-mut-1",
+            hop_spiffe_chain=(sp_orig, sp_d1),
+            target_spiffe_id=sp_d2,
+            rpc_method="Vault/Pay",
+            payload_bytes=256,
+            payload_sha256=pay_sha,
+            mtls_channel_binding_sha256=chan_sha,
+            issued_at_ms=int(now_box[0] * 1000),
+        )
+        # Touching exact 2 destinations (sp_d1, sp_d2) == max_unique_destinations_per_window=2 MUST pass!
+        ok_mesh = mesh_guard.authorize_east_west_service_call(
+            capability_token=mesh_tok,
+            expected_tenant_id=tid,
+            policy_id="mesh-mut-1",
+            session_id="sess-mesh",
+            tool_name="wire_pay",
+            hop_spiffe_chain=(sp_orig, sp_d1),
+            target_spiffe_id=sp_d2,
+            rpc_method="Vault/Pay",
+            payload_bytes=256,
+            payload_sha256=pay_sha,
+            mtls_channel_binding_sha256=chan_sha,
+            signed_svid_hop_receipt=sv_ok,
+        )
+        # Touching 3rd destination sp_d3 (3 > 2) in same window MUST reject!
+        sv_recon = mesh_hw.sign_workload_hop_receipt(
+            tenant_id=tid,
+            policy_id="mesh-mut-1",
+            hop_spiffe_chain=(sp_orig,),
+            target_spiffe_id=sp_d3,
+            rpc_method="Vault/Pay",
+            payload_bytes=128,
+            payload_sha256=pay_sha,
+            mtls_channel_binding_sha256=chan_sha,
+            issued_at_ms=int(now_box[0] * 1000),
+        )
+        _expect_raises(
+            EastWestReconOrExfilBlockedError,
+            lambda: mesh_guard.authorize_east_west_service_call(
+                capability_token=mesh_tok,
+                expected_tenant_id=tid,
+                policy_id="mesh-mut-1",
+                session_id="sess-mesh",
+                tool_name="wire_pay",
+                hop_spiffe_chain=(sp_orig,),
+                target_spiffe_id=sp_d3,
+                rpc_method="Vault/Pay",
+                payload_bytes=128,
+                payload_sha256=pay_sha,
+                mtls_channel_binding_sha256=chan_sha,
+                signed_svid_hop_receipt=sv_recon,
+            ),
+            "mesh_recon_fanout_3_gt_2",
+        )
+        mesh_guard.verify_microsegmentation_proof(
+            sealed_microsegmentation_proof=ok_mesh.sealed_microsegmentation_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-mesh",
+            expected_tool_name="wire_pay",
+            expected_actor_subject="mesh-admin",
+            consume_once=True,
+        )
+        mesh_guard._evicted_seq_watermark_by_tenant[tid] = ok_mesh.audit_seq
+        mesh_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            AgenticMicrosegmentationProofError,
+            lambda: mesh_guard.verify_microsegmentation_proof(
+                sealed_microsegmentation_proof=ok_mesh.sealed_microsegmentation_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-mesh",
+                expected_tool_name="wire_pay",
+                expected_actor_subject="mesh-admin",
+                consume_once=True,
+            ),
+            "mesh_exact_watermark_replay",
+        )
+
+    if not matched_any and target_module != "ALL":
+        run_probes("ALL")
 
 
 if __name__ == "__main__":
-    run_probes()
+    run_probes(sys.argv[1] if len(sys.argv) > 1 else "ALL")
 '''
 
 
@@ -1964,7 +2523,7 @@ def run_security_mutation_gate(
             staged_target.write_text(mutated_text, encoding="utf-8")
             try:
                 proc = subprocess.run(
-                    [sys.executable, "-I", "-B", str(probe_script)],
+                    [sys.executable, "-I", "-B", str(probe_script), spec.rel_module_path],
                     cwd=str(tmp_path),
                     capture_output=True,
                     text=True,

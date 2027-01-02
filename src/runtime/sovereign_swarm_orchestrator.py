@@ -159,6 +159,11 @@ from src.guards.lora_weight_delta_guard import (
     LoRaWeightProofError,
     ZeroFloatLoRaAdapterWeightGuard,
 )
+from src.guards.speculative_decoding_verifier_guard import (
+    SpeculativeDecodingError,
+    SpeculativeDecodingProofError,
+    ZeroFloatSpeculativeDecodingVerifierGuard,
+)
 from src.guards.token_velocity_backpressure_guard import ZeroFloatTokenVelocityGovernor
 from src.resilience.cross_region_replication_guard import CrossRegionDisasterRecoveryGuard
 from src.runtime.anti_sybil_diversity_guard import ByzantineAntiSybilDiversityGuard
@@ -168,6 +173,12 @@ from src.security.agentic_commerce_escrow_guard import (
     AgenticCommerceError,
     AgenticCommerceProofError,
     CryptographicAgenticCommerceGuard,
+)
+from src.security.agentic_microsegmentation_guard import (
+    AgenticMicrosegmentationError,
+    AgenticMicrosegmentationProofError,
+    ZeroFloatServiceMeshMicrosegmentationGuard,
+    validate_canonical_spiffe_id,
 )
 from src.security.autonomous_code_patch_guard import (
     CodePatchConfinementError,
@@ -180,6 +191,12 @@ from src.security.episodic_memory_sleep_guard import (
     EpisodicMemoryConsolidationError,
     EpisodicMemoryProofError,
     EpisodicTrustTier,
+)
+from src.security.graph_rag_ontology_guard import (
+    CryptographicGraphRagOntologyGuard,
+    GraphRagOntologyError,
+    GraphRagProofError,
+    GraphTrustTier,
 )
 from src.security.kv_cache_isolation_guard import (
     CryptographicKvCacheIsolationGuard,
@@ -236,6 +253,7 @@ from src.telemetry.provenance_watermark_guard import CryptographicProvenanceWate
 
 _ID_RE = re.compile(r"^[A-Za-z0-9._:-]{1,64}$")
 _MODEL_DATASET_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{1,63}$")
+_RPC_METHOD_RE = re.compile(r"^[A-Za-z][A-Za-z0-9._/-]{1,63}$")
 
 
 def _validate_clean_nonempty_str(value: object, label: str, *, max_len: int = 128) -> str:
@@ -292,6 +310,15 @@ class GovernedToolRegistration:
     require_voice_biometric_proof: bool = False
     required_lora_adapter_id: str | None = None
     require_lora_weight_proof: bool = False
+    required_speculative_pair_id: str | None = None
+    require_speculative_decoding_proof: bool = False
+    required_graph_ontology_id: str | None = None
+    require_graph_rag_proof: bool = False
+    min_graph_trust_tier: GraphTrustTier = GraphTrustTier.UNTRUSTED_EXTERNAL
+    required_microsegmentation_policy_id: str | None = None
+    required_target_spiffe_id: str | None = None
+    required_rpc_method: str | None = None
+    require_microsegmentation_proof: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -342,6 +369,14 @@ class GovernedToolRegistration:
             raise TypeError("require_voice_biometric_proof must be a bool.")
         if not isinstance(self.require_lora_weight_proof, bool):
             raise TypeError("require_lora_weight_proof must be a bool.")
+        if not isinstance(self.require_speculative_decoding_proof, bool):
+            raise TypeError("require_speculative_decoding_proof must be a bool.")
+        if not isinstance(self.require_graph_rag_proof, bool):
+            raise TypeError("require_graph_rag_proof must be a bool.")
+        if not isinstance(self.min_graph_trust_tier, GraphTrustTier):
+            raise TypeError("min_graph_trust_tier must be a GraphTrustTier.")
+        if not isinstance(self.require_microsegmentation_proof, bool):
+            raise TypeError("require_microsegmentation_proof must be a bool.")
         if self.required_voice_speaker_subject_id is not None:
             _validate_clean_nonempty_str(
                 self.required_voice_speaker_subject_id,
@@ -350,6 +385,15 @@ class GovernedToolRegistration:
             )
             if self.required_voice_speaker_subject_id != self.required_voice_speaker_subject_id.strip():
                 raise ValueError("required_voice_speaker_subject_id cannot have leading/trailing whitespace.")
+        if self.required_target_spiffe_id is not None:
+            validate_canonical_spiffe_id(self.required_target_spiffe_id, label="required_target_spiffe_id")
+        if self.required_rpc_method is not None and (
+            not isinstance(self.required_rpc_method, str)
+            or not _RPC_METHOD_RE.match(self.required_rpc_method)
+            or ".." in self.required_rpc_method
+            or "//" in self.required_rpc_method
+        ):
+            raise ValueError("required_rpc_method must match ^[A-Za-z][A-Za-z0-9._/-]{1,63}$ without '..' or '//'.")
         if self.enclave_policy_id is not None and (
             not isinstance(self.enclave_policy_id, str) or not _ID_RE.match(self.enclave_policy_id)
         ):
@@ -367,6 +411,9 @@ class GovernedToolRegistration:
             ("required_sandbagging_policy_id", self.required_sandbagging_policy_id),
             ("required_reasoning_policy_id", self.required_reasoning_policy_id),
             ("required_lora_adapter_id", self.required_lora_adapter_id),
+            ("required_speculative_pair_id", self.required_speculative_pair_id),
+            ("required_graph_ontology_id", self.required_graph_ontology_id),
+            ("required_microsegmentation_policy_id", self.required_microsegmentation_policy_id),
         ):
             if opt_val is not None and (
                 not isinstance(opt_val, str) or not _MODEL_DATASET_ID_RE.match(opt_val)
@@ -385,7 +432,7 @@ class GovernedToolRegistration:
 
 @dataclass(frozen=True)
 class SovereignExecutionOutcome:
-    """End-to-end cryptographically proven execution outcome across Phases 1–26."""
+    """End-to-end cryptographically proven execution outcome across Phases 1–27."""
 
     tool_name: str
     tenant_id: str
@@ -419,6 +466,9 @@ class SovereignExecutionOutcome:
     verified_reasoning_trace: Mapping[str, object] | None = None
     verified_voice_biometric: Mapping[str, object] | None = None
     verified_lora_weight: Mapping[str, object] | None = None
+    verified_speculative_decoding: Mapping[str, object] | None = None
+    verified_graph_rag: Mapping[str, object] | None = None
+    verified_microsegmentation: Mapping[str, object] | None = None
 
 
 class _ExecutionInvocationContext(threading.local):
@@ -428,7 +478,7 @@ class _ExecutionInvocationContext(threading.local):
 
 
 class SovereignSwarmOrchestrator:
-    """Unified Phase 1–26 Zero-Trust Sovereign Swarm Runtime."""
+    """Unified Phase 1–27 Zero-Trust Sovereign Swarm Runtime."""
 
     MAX_COLLECTED_RECEIPTS = 4_096
 
@@ -478,6 +528,8 @@ class SovereignSwarmOrchestrator:
         cot_provider_secret_512: bytes | None = None,
         audio_hardware_secret_512: bytes | None = None,
         lora_hardware_secret_512: bytes | None = None,
+        speculative_hardware_secret_512: bytes | None = None,
+        mesh_svid_secret_512: bytes | None = None,
         require_tool_supply_chain_pins: bool = False,
         require_intent_mandates: bool = False,
         require_enclave_attestations: bool = False,
@@ -496,6 +548,9 @@ class SovereignSwarmOrchestrator:
         require_reasoning_trace_proofs: bool = False,
         require_voice_biometric_proofs: bool = False,
         require_lora_weight_proofs: bool = False,
+        require_speculative_decoding_proofs: bool = False,
+        require_graph_rag_proofs: bool = False,
+        require_microsegmentation_proofs: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -520,6 +575,9 @@ class SovereignSwarmOrchestrator:
             ("require_reasoning_trace_proofs", require_reasoning_trace_proofs),
             ("require_voice_biometric_proofs", require_voice_biometric_proofs),
             ("require_lora_weight_proofs", require_lora_weight_proofs),
+            ("require_speculative_decoding_proofs", require_speculative_decoding_proofs),
+            ("require_graph_rag_proofs", require_graph_rag_proofs),
+            ("require_microsegmentation_proofs", require_microsegmentation_proofs),
         ):
             if not isinstance(b_val, bool):
                 raise TypeError(f"{b_lbl} must be a bool.")
@@ -543,6 +601,9 @@ class SovereignSwarmOrchestrator:
         self.require_reasoning_trace_proofs = require_reasoning_trace_proofs
         self.require_voice_biometric_proofs = require_voice_biometric_proofs
         self.require_lora_weight_proofs = require_lora_weight_proofs
+        self.require_speculative_decoding_proofs = require_speculative_decoding_proofs
+        self.require_graph_rag_proofs = require_graph_rag_proofs
+        self.require_microsegmentation_proofs = require_microsegmentation_proofs
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -1254,6 +1315,60 @@ class SovereignSwarmOrchestrator:
             clock=clock,
         )
 
+        self.speculative_decoding_guard = ZeroFloatSpeculativeDecodingVerifierGuard(
+            speculative_hardware_secret_512=(
+                secrets.token_bytes(64)
+                if speculative_hardware_secret_512 is None
+                else speculative_hardware_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.graph_rag_guard = CryptographicGraphRagOntologyGuard(
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            subject_blinder=(
+                lambda tid, sub: self.crypto_erasure_guard.blind_subject_id(tenant_id=tid, subject_id=sub)
+            ),
+            tombstoned_generation_lookup=(
+                lambda tid, bsub: self.crypto_erasure_guard.tombstoned_generation_for_blinded_subject(
+                    tenant_id=tid,
+                    blinded_subject_id=bsub,
+                )
+            ),
+            subject_generation_bounds_lookup=(
+                lambda tid, bsub: self.crypto_erasure_guard.subject_generation_bounds_for_blinded_subject(
+                    tenant_id=tid,
+                    blinded_subject_id=bsub,
+                )
+            ),
+            clock=clock,
+        )
+        self.microsegmentation_guard = ZeroFloatServiceMeshMicrosegmentationGuard(
+            mesh_svid_secret_512=(
+                secrets.token_bytes(64)
+                if mesh_svid_secret_512 is None
+                else mesh_svid_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
         self._governed_tools: dict[str, GovernedToolRegistration] = {}
@@ -1265,7 +1380,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 50 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 53 redacting/blocking engines."""
         if (
             not isinstance(secret_value, str)
             or len(secret_value) < 8
@@ -1345,6 +1460,9 @@ class SovereignSwarmOrchestrator:
         self.reasoning_trace_guard.register_sensitive_value(secret_value)
         self.voice_biometric_guard.register_sensitive_value(secret_value)
         self.lora_weight_guard.register_sensitive_value(secret_value)
+        self.speculative_decoding_guard.register_sensitive_value(secret_value)
+        self.graph_rag_guard.register_sensitive_value(secret_value)
+        self.microsegmentation_guard.register_sensitive_value(secret_value)
 
     @staticmethod
     def _verify_computer_use_argument_binding(
@@ -1688,6 +1806,393 @@ class SovereignSwarmOrchestrator:
                     f"LoRA weight proof lora_pin_generation mismatch against arguments on '{tool_name}'."
                 )
 
+    @staticmethod
+    def _verify_speculative_decoding_argument_binding(
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+        *,
+        allow_generic_step_count: bool = True,
+    ) -> None:
+        for p_fld in ("pair_id", "speculative_pair_id"):
+            if p_fld in args:
+                pval = args[p_fld]
+                if not isinstance(pval, str) or re.search(r"\{\{\s*handle", pval, re.IGNORECASE):
+                    raise SpeculativeDecodingProofError(
+                        f"Invalid or unresolved confidential handle in '{p_fld}' on '{tool_name}'."
+                    )
+                if pval.strip().lower() != str(doc.get("pair_id", "")).lower():
+                    raise SpeculativeDecodingProofError(
+                        f"Speculative decoding proof {p_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        if "draft_model_id" in args:
+            dval = args["draft_model_id"]
+            if not isinstance(dval, str) or re.search(r"\{\{\s*handle", dval, re.IGNORECASE):
+                raise SpeculativeDecodingProofError(
+                    f"Invalid or unresolved confidential handle in 'draft_model_id' on '{tool_name}'."
+                )
+            if dval.strip().lower() != str(doc.get("draft_model_id", "")).lower():
+                raise SpeculativeDecodingProofError(
+                    f"Speculative decoding proof draft_model_id mismatch against arguments on '{tool_name}'."
+                )
+        for tm_fld in ("target_model_id", "model_id", "routed_model_id", "base_model_id"):
+            if tm_fld in args:
+                mval = args[tm_fld]
+                if not isinstance(mval, str) or re.search(r"\{\{\s*handle", mval, re.IGNORECASE):
+                    raise SpeculativeDecodingProofError(
+                        f"Invalid or unresolved confidential handle in '{tm_fld}' on '{tool_name}'."
+                    )
+                if mval.strip().lower() != str(doc.get("target_model_id", "")).lower():
+                    raise SpeculativeDecodingProofError(
+                        f"Speculative decoding proof {tm_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for arg_sha_fld, doc_sha_fld in (
+            ("target_weights_sha256", "target_weights_sha256"),
+            ("base_model_weights_sha256", "target_weights_sha256"),
+            ("draft_weights_sha256", "draft_weights_sha256"),
+            ("prompt_sha256", "prompt_sha256"),
+            ("shared_tokenizer_sha256", "shared_tokenizer_sha256"),
+            ("draft_steps_merkle_root", "draft_steps_merkle_root"),
+            ("arguments_sha256", "arguments_sha256"),
+            ("proposed_args_sha256", "arguments_sha256"),
+        ):
+            if arg_sha_fld in args:
+                sval = args[arg_sha_fld]
+                if not isinstance(sval, str) or re.search(r"\{\{\s*handle", sval, re.IGNORECASE):
+                    raise SpeculativeDecodingProofError(
+                        f"Invalid or unresolved confidential handle in '{arg_sha_fld}' on '{tool_name}'."
+                    )
+                if sval != str(doc.get(doc_sha_fld, "")):
+                    raise SpeculativeDecodingProofError(
+                        f"Speculative decoding proof {arg_sha_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for int_fld, doc_int_fld in (
+            ("acceptance_efficiency_bps", "acceptance_efficiency_bps"),
+            ("total_drafted_tokens", "total_drafted_tokens"),
+            ("total_accepted_tokens", "total_accepted_tokens"),
+            ("effective_slack_bps", "effective_slack_bps"),
+            ("max_step_drafted_tokens", "max_step_drafted_tokens"),
+            ("speculative_pin_generation", "pin_generation"),
+            ("speculative_step_count", "step_count"),
+        ):
+            if int_fld in args:
+                ival = args[int_fld]
+                if isinstance(ival, bool) or not isinstance(ival, int) or ival != int(doc[doc_int_fld]):  # type: ignore[arg-type]
+                    raise SpeculativeDecodingProofError(
+                        f"Speculative decoding proof {int_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        if allow_generic_step_count and "step_count" in args:
+            sc_val = args["step_count"]
+            if isinstance(sc_val, bool) or not isinstance(sc_val, int) or sc_val != int(doc["step_count"]):  # type: ignore[arg-type]
+                raise SpeculativeDecodingProofError(
+                    f"Speculative decoding proof step_count mismatch against arguments on '{tool_name}'."
+                )
+
+    @staticmethod
+    def _verify_graph_rag_argument_binding(
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+        *,
+        allow_generic_hop_count: bool = True,
+    ) -> None:
+        for ci_fld, doc_fld in (
+            ("ontology_id", "ontology_id"),
+            ("graph_ontology_id", "ontology_id"),
+            ("start_entity_id", "start_entity_id"),
+            ("source_entity_id", "start_entity_id"),
+            ("goal_entity_id", "goal_entity_id"),
+            ("target_entity_id", "goal_entity_id"),
+        ):
+            if ci_fld in args:
+                cval = args[ci_fld]
+                if not isinstance(cval, str) or re.search(r"\{\{\s*handle", cval, re.IGNORECASE):
+                    raise GraphRagProofError(
+                        f"Invalid or unresolved confidential handle in '{ci_fld}' on '{tool_name}'."
+                    )
+                if cval.strip().lower() != str(doc.get(doc_fld, "")).lower():
+                    raise GraphRagProofError(
+                        f"GraphRAG proof {ci_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for sha_fld in ("subgraph_edges_merkle_root", "conclusion_sha256"):
+            if sha_fld in args:
+                rval = args[sha_fld]
+                if not isinstance(rval, str) or re.search(r"\{\{\s*handle", rval, re.IGNORECASE):
+                    raise GraphRagProofError(
+                        f"Invalid or unresolved confidential handle in '{sha_fld}' on '{tool_name}'."
+                    )
+                if rval != str(doc.get(sha_fld, "")):
+                    raise GraphRagProofError(
+                        f"GraphRAG proof {sha_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for edge_seq_fld in ("traversed_edge_ids", "edge_ids"):
+            if edge_seq_fld in args:
+                eseq = args[edge_seq_fld]
+                if (
+                    not isinstance(eseq, (list, tuple))
+                    or not all(isinstance(x, str) and not re.search(r"\{\{\s*handle", x, re.IGNORECASE) for x in eseq)
+                ):
+                    raise GraphRagProofError(
+                        f"Invalid or unresolved confidential handle in '{edge_seq_fld}' on '{tool_name}'."
+                    )
+                if [x.strip().lower() for x in eseq] != list(doc.get("traversed_edge_ids", ())):  # type: ignore[arg-type]
+                    raise GraphRagProofError(
+                        f"GraphRAG proof {edge_seq_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for conc_fld in ("synthesized_conclusion", "graph_conclusion"):
+            if conc_fld in args:
+                tval = args[conc_fld]
+                if not isinstance(tval, str) or re.search(r"\{\{\s*handle", tval, re.IGNORECASE):
+                    raise GraphRagProofError(
+                        f"Invalid or unresolved confidential handle in '{conc_fld}' on '{tool_name}'."
+                    )
+                c_sha = hashlib.sha256(tval.strip().encode("utf-8")).hexdigest()
+                if c_sha != str(doc.get("conclusion_sha256", "")):
+                    raise GraphRagProofError(
+                        f"GraphRAG proof {conc_fld} SHA-256 mismatch against arguments on '{tool_name}'."
+                    )
+        for int_fld in ("effective_path_trust", "ontology_pin_generation"):
+            if int_fld in args:
+                ival = args[int_fld]
+                if isinstance(ival, bool) or not isinstance(ival, int) or ival != int(doc[int_fld]):  # type: ignore[arg-type]
+                    raise GraphRagProofError(
+                        f"GraphRAG proof {int_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        hop_fields = ("graph_hop_count", "hop_count") if allow_generic_hop_count else ("graph_hop_count",)
+        for h_fld in hop_fields:
+            if h_fld in args:
+                hval = args[h_fld]
+                if isinstance(hval, bool) or not isinstance(hval, int) or hval != int(doc["hop_count"]):  # type: ignore[arg-type]
+                    raise GraphRagProofError(
+                        f"GraphRAG proof {h_fld} mismatch against arguments on '{tool_name}'."
+                    )
+
+    @staticmethod
+    def _verify_microsegmentation_argument_binding(
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+        *,
+        allow_generic_policy_id: bool = True,
+        allow_generic_hop_count: bool = True,
+    ) -> None:
+        pol_fields = (
+            ("microsegmentation_policy_id", "mesh_policy_id", "policy_id")
+            if allow_generic_policy_id
+            else ("microsegmentation_policy_id", "mesh_policy_id")
+        )
+        for pol_fld in pol_fields:
+            if pol_fld in args:
+                pval = args[pol_fld]
+                if not isinstance(pval, str) or re.search(r"\{\{\s*handle", pval, re.IGNORECASE):
+                    raise AgenticMicrosegmentationProofError(
+                        f"Invalid or unresolved confidential handle in '{pol_fld}' on '{tool_name}'."
+                    )
+                if pval.strip().lower() != str(doc.get("policy_id", "")).lower():
+                    raise AgenticMicrosegmentationProofError(
+                        f"Microsegmentation proof {pol_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for exact_fld, doc_fld in (
+            ("target_spiffe_id", "target_spiffe_id"),
+            ("callee_spiffe_id", "target_spiffe_id"),
+            ("origin_spiffe_id", "origin_spiffe_id"),
+            ("rpc_method", "rpc_method"),
+            ("hop_chain_merkle_root", "hop_chain_merkle_root"),
+            ("mtls_channel_binding_sha256", "mtls_channel_binding_sha256"),
+            ("payload_sha256", "payload_sha256"),
+        ):
+            if exact_fld in args:
+                eval_arg = args[exact_fld]
+                if not isinstance(eval_arg, str) or re.search(r"\{\{\s*handle", eval_arg, re.IGNORECASE):
+                    raise AgenticMicrosegmentationProofError(
+                        f"Invalid or unresolved confidential handle in '{exact_fld}' on '{tool_name}'."
+                    )
+                if eval_arg != str(doc.get(doc_fld, "")):
+                    raise AgenticMicrosegmentationProofError(
+                        f"Microsegmentation proof {exact_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        doc_hops = list(doc.get("hop_chain", ()))  # type: ignore[arg-type]
+        for chain_fld in ("hop_spiffe_chain", "hop_chain"):
+            if chain_fld in args:
+                cval = args[chain_fld]
+                if (
+                    not isinstance(cval, (list, tuple))
+                    or not all(isinstance(x, str) and not re.search(r"\{\{\s*handle", x, re.IGNORECASE) for x in cval)
+                ):
+                    raise AgenticMicrosegmentationProofError(
+                        f"Invalid or unresolved confidential handle in '{chain_fld}' on '{tool_name}'."
+                    )
+                if list(cval) != doc_hops:
+                    raise AgenticMicrosegmentationProofError(
+                        f"Microsegmentation proof {chain_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        if "caller_spiffe_id" in args:
+            cal_val = args["caller_spiffe_id"]
+            if not isinstance(cal_val, str) or re.search(r"\{\{\s*handle", cal_val, re.IGNORECASE):
+                raise AgenticMicrosegmentationProofError(
+                    f"Invalid or unresolved confidential handle in 'caller_spiffe_id' on '{tool_name}'."
+                )
+            if not doc_hops or cal_val != doc_hops[-1]:
+                raise AgenticMicrosegmentationProofError(
+                    f"Microsegmentation proof caller_spiffe_id mismatch against arguments on '{tool_name}'."
+                )
+        for pay_fld in ("rpc_payload", "payload", "request_payload", "settlement_payload", "east_west_payload"):
+            if pay_fld in args:
+                raw_pay = args[pay_fld]
+                if not isinstance(raw_pay, str) or re.search(r"\{\{\s*handle", raw_pay, re.IGNORECASE):
+                    raise AgenticMicrosegmentationProofError(
+                        f"Invalid or unresolved confidential handle in '{pay_fld}' on '{tool_name}'."
+                    )
+                pay_b = raw_pay.encode("utf-8")
+                if len(pay_b) != int(doc["payload_bytes"]) or hashlib.sha256(pay_b).hexdigest() != str(  # type: ignore[arg-type]
+                    doc.get("payload_sha256", "")
+                ):
+                    raise AgenticMicrosegmentationProofError(
+                        f"Microsegmentation proof {pay_fld} length/SHA-256 mismatch against arguments on '{tool_name}'."
+                    )
+        for int_fld in ("payload_bytes", "window_unique_destinations", "window_cumulative_bytes"):
+            if int_fld in args:
+                bval = args[int_fld]
+                if isinstance(bval, bool) or not isinstance(bval, int) or bval != int(doc[int_fld]):  # type: ignore[arg-type]
+                    raise AgenticMicrosegmentationProofError(
+                        f"Microsegmentation proof {int_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        hop_fields = ("mesh_hop_count", "hop_count") if allow_generic_hop_count else ("mesh_hop_count",)
+        for h_fld in hop_fields:
+            if h_fld in args:
+                hval = args[h_fld]
+                if isinstance(hval, bool) or not isinstance(hval, int) or hval != int(doc["hop_count"]):  # type: ignore[arg-type]
+                    raise AgenticMicrosegmentationProofError(
+                        f"Microsegmentation proof {h_fld} mismatch against arguments on '{tool_name}'."
+                    )
+
+    def _resolve_bound_speculative_target_model_id(
+        self,
+        *,
+        tenant_id: str,
+        expected_target_model_id: str | None,
+        required_speculative_pair_id: str | None,
+        model_doc: Mapping[str, object] | None,
+        prompt_doc: Mapping[str, object] | None,
+        dataset_doc: Mapping[str, object] | None,
+        kv_doc: Mapping[str, object] | None,
+        lora_doc: Mapping[str, object] | None,
+        cot_doc: Mapping[str, object] | None,
+        args: Mapping[str, object] | None,
+        required_lora_adapter_id: str | None = None,
+        required_reasoning_policy_id: str | None = None,
+        required_sandbagging_policy_id: str | None = None,
+    ) -> str | None:
+        if expected_target_model_id is not None:
+            return str(expected_target_model_id)
+        if isinstance(model_doc, Mapping) and model_doc.get("model_id") is not None:
+            return str(model_doc["model_id"])
+        if isinstance(prompt_doc, Mapping) and prompt_doc.get("target_model_id") is not None:
+            return str(prompt_doc["target_model_id"])
+        if isinstance(lora_doc, Mapping) and lora_doc.get("base_model_id") is not None:
+            return str(lora_doc["base_model_id"])
+        if isinstance(cot_doc, Mapping) and cot_doc.get("model_id") is not None:
+            return str(cot_doc["model_id"])
+        if isinstance(kv_doc, Mapping) and kv_doc.get("model_id") is not None:
+            return str(kv_doc["model_id"])
+        if isinstance(dataset_doc, Mapping) and dataset_doc.get("target_model_id") is not None:
+            return str(dataset_doc["target_model_id"])
+        if required_speculative_pair_id is not None:
+            pair_mid = self.speculative_decoding_guard.pair_target_model_for_tenant(
+                tenant_id, required_speculative_pair_id
+            )
+            if pair_mid is not None:
+                return pair_mid
+        if required_lora_adapter_id is not None:
+            lora_mid = self.lora_weight_guard.adapter_base_model_for_tenant(tenant_id, required_lora_adapter_id)
+            if lora_mid is not None:
+                return lora_mid
+        if required_reasoning_policy_id is not None:
+            cot_mid = self.reasoning_trace_guard.policy_model_id_for_tenant(tenant_id, required_reasoning_policy_id)
+            if cot_mid is not None:
+                return cot_mid
+        if required_sandbagging_policy_id is not None:
+            sb_mid = self.anti_sandbagging_sentinel.policy_model_id(tenant_id, required_sandbagging_policy_id)
+            if sb_mid is not None:
+                return sb_mid
+        if isinstance(args, Mapping):
+            for m_fld in ("target_model_id", "model_id", "routed_model_id", "base_model_id"):
+                if m_fld in args:
+                    mval = args[m_fld]
+                    if not isinstance(mval, str) or not mval.strip():
+                        raise SpeculativeDecodingProofError(
+                            f"Speculative decoding target model argument '{m_fld}' must be a non-empty string."
+                        )
+                    if re.search(r"\{\{\s*handle", mval, re.IGNORECASE):
+                        continue
+                    return mval.strip().lower()
+        return None
+
+    def _verify_speculative_live_supply_chain_cross_bindings(
+        self,
+        *,
+        tenant_id: str,
+        spec_doc: Mapping[str, object],
+        model_doc: Mapping[str, object] | None,
+    ) -> None:
+        """Cross-check speculative decoding target/draft checkpoints & tokenizer against CryptographicModelRoutingGuard."""
+        tm_id = str(spec_doc.get("target_model_id", "")).lower()
+        tm_weights = str(spec_doc.get("target_weights_sha256", ""))
+        dm_id = str(spec_doc.get("draft_model_id", "")).lower()
+        dm_weights = str(spec_doc.get("draft_weights_sha256", ""))
+        shared_tok = str(spec_doc.get("shared_tokenizer_sha256", ""))
+
+        if isinstance(model_doc, Mapping) and model_doc.get("tokenizer_sha256") is not None:
+            if str(model_doc["tokenizer_sha256"]) != shared_tok:
+                raise SpeculativeDecodingProofError(
+                    "Speculative shared_tokenizer_sha256 mismatch against verified model routing proof tokenizer_sha256!"
+                )
+
+        with self.model_routing_guard._lock:
+            tenant_models = self.model_routing_guard._models.get(tenant_id)
+            live_tm = None if tenant_models is None else tenant_models.get(tm_id)
+            live_dm = None if tenant_models is None else tenant_models.get(dm_id)
+
+        if tenant_models:
+            if model_doc is None:
+                if live_tm is None:
+                    raise SpeculativeDecodingProofError(
+                        f"Speculative target_model_id '{tm_id}' is unpinned in tenant's active CryptographicModelRoutingGuard!"
+                    )
+                if (
+                    live_tm.revoked
+                    or self.identity_broker.is_agent_revoked(live_tm.pinned_by_builder)
+                    or self.identity_broker.is_agent_revoked(live_tm.pinned_by_verifier)
+                ):
+                    raise SpeculativeDecodingProofError(
+                        f"Target model '{tm_id}' backing speculative decoding pair is revoked in CryptographicModelRoutingGuard!"
+                    )
+                if live_tm.manifest.weights_merkle_root != tm_weights:
+                    raise SpeculativeDecodingProofError(
+                        f"Speculative target_weights_sha256 mismatch against live pinned model '{tm_id}' weights_merkle_root!"
+                    )
+                if live_tm.manifest.tokenizer_sha256 != shared_tok:
+                    raise SpeculativeDecodingProofError(
+                        f"Speculative shared_tokenizer_sha256 mismatch against live pinned model '{tm_id}' tokenizer_sha256!"
+                    )
+            if live_dm is not None:
+                if (
+                    live_dm.revoked
+                    or self.identity_broker.is_agent_revoked(live_dm.pinned_by_builder)
+                    or self.identity_broker.is_agent_revoked(live_dm.pinned_by_verifier)
+                ):
+                    raise SpeculativeDecodingProofError(
+                        f"Draft model '{dm_id}' backing speculative decoding pair is revoked in CryptographicModelRoutingGuard!"
+                    )
+                if dm_weights and live_dm.manifest.weights_merkle_root != dm_weights:
+                    raise SpeculativeDecodingProofError(
+                        f"Speculative draft_weights_sha256 mismatch against live pinned draft model '{dm_id}' weights_merkle_root!"
+                    )
+                if live_dm.manifest.tokenizer_sha256 != shared_tok:
+                    raise SpeculativeDecodingProofError(
+                        f"Speculative shared_tokenizer_sha256 mismatch against live pinned draft model '{dm_id}' tokenizer_sha256!"
+                    )
+
     def _resolve_bound_lora_base_model_id(
         self,
         *,
@@ -1701,6 +2206,7 @@ class SovereignSwarmOrchestrator:
         required_lora_adapter_id: str | None = None,
         required_reasoning_policy_id: str | None = None,
         required_sandbagging_policy_id: str | None = None,
+        required_speculative_pair_id: str | None = None,
     ) -> str | None:
         if expected_target_model_id is not None:
             return str(expected_target_model_id)
@@ -1716,6 +2222,12 @@ class SovereignSwarmOrchestrator:
             lora_mid = self.lora_weight_guard.adapter_base_model_for_tenant(tenant_id, required_lora_adapter_id)
             if lora_mid is not None:
                 return lora_mid
+        if required_speculative_pair_id is not None:
+            pair_mid = self.speculative_decoding_guard.pair_target_model_for_tenant(
+                tenant_id, required_speculative_pair_id
+            )
+            if pair_mid is not None:
+                return pair_mid
         if required_reasoning_policy_id is not None:
             cot_mid = self.reasoning_trace_guard.policy_model_id_for_tenant(tenant_id, required_reasoning_policy_id)
             if cot_mid is not None:
@@ -1825,8 +2337,10 @@ class SovereignSwarmOrchestrator:
         args: Mapping[str, object] | None,
         cot_doc: Mapping[str, object] | None = None,
         lora_doc: Mapping[str, object] | None = None,
+        spec_doc: Mapping[str, object] | None = None,
         required_reasoning_policy_id: str | None = None,
         required_lora_adapter_id: str | None = None,
+        required_speculative_pair_id: str | None = None,
     ) -> str | None:
         if expected_target_model_id is not None:
             return str(expected_target_model_id)
@@ -1836,6 +2350,8 @@ class SovereignSwarmOrchestrator:
             return str(prompt_doc["target_model_id"])
         if isinstance(lora_doc, Mapping) and lora_doc.get("base_model_id") is not None:
             return str(lora_doc["base_model_id"])
+        if isinstance(spec_doc, Mapping) and spec_doc.get("target_model_id") is not None:
+            return str(spec_doc["target_model_id"])
         if isinstance(cot_doc, Mapping) and cot_doc.get("model_id") is not None:
             return str(cot_doc["model_id"])
         if isinstance(dataset_doc, Mapping) and dataset_doc.get("target_model_id") is not None:
@@ -1854,6 +2370,12 @@ class SovereignSwarmOrchestrator:
             lora_mid = self.lora_weight_guard.adapter_base_model_for_tenant(tenant_id, required_lora_adapter_id)
             if lora_mid is not None:
                 return lora_mid
+        if required_speculative_pair_id is not None:
+            pair_mid = self.speculative_decoding_guard.pair_target_model_for_tenant(
+                tenant_id, required_speculative_pair_id
+            )
+            if pair_mid is not None:
+                return pair_mid
         if isinstance(args, Mapping):
             for m_fld in ("model_id", "target_model_id", "routed_model_id", "base_model_id"):
                 if m_fld in args:
@@ -1880,8 +2402,10 @@ class SovereignSwarmOrchestrator:
         lora_doc: Mapping[str, object] | None,
         sb_doc: Mapping[str, object] | None,
         args: Mapping[str, object] | None,
+        spec_doc: Mapping[str, object] | None = None,
         required_sandbagging_policy_id: str | None = None,
         required_lora_adapter_id: str | None = None,
+        required_speculative_pair_id: str | None = None,
     ) -> str | None:
         if expected_target_model_id is not None:
             return str(expected_target_model_id)
@@ -1891,6 +2415,8 @@ class SovereignSwarmOrchestrator:
             return str(prompt_doc["target_model_id"])
         if isinstance(lora_doc, Mapping) and lora_doc.get("base_model_id") is not None:
             return str(lora_doc["base_model_id"])
+        if isinstance(spec_doc, Mapping) and spec_doc.get("target_model_id") is not None:
+            return str(spec_doc["target_model_id"])
         if isinstance(sb_doc, Mapping) and sb_doc.get("model_id") is not None:
             return str(sb_doc["model_id"])
         if isinstance(dataset_doc, Mapping) and dataset_doc.get("target_model_id") is not None:
@@ -1905,6 +2431,12 @@ class SovereignSwarmOrchestrator:
             lora_mid = self.lora_weight_guard.adapter_base_model_for_tenant(tenant_id, required_lora_adapter_id)
             if lora_mid is not None:
                 return lora_mid
+        if required_speculative_pair_id is not None:
+            pair_mid = self.speculative_decoding_guard.pair_target_model_for_tenant(
+                tenant_id, required_speculative_pair_id
+            )
+            if pair_mid is not None:
+                return pair_mid
         if required_sandbagging_policy_id is not None:
             sb_mid = self.anti_sandbagging_sentinel.policy_model_id(tenant_id, required_sandbagging_policy_id)
             if sb_mid is not None:
@@ -1924,7 +2456,7 @@ class SovereignSwarmOrchestrator:
 
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
-        """Wrap handler for Layer-6 atomic Phase 1–26 proof consumption."""
+        """Wrap handler for Layer-6 atomic Phase 1–27 proof consumption."""
         if not isinstance(registration, GovernedToolRegistration):
             raise TypeError("registration must be a GovernedToolRegistration.")
 
@@ -1965,6 +2497,15 @@ class SovereignSwarmOrchestrator:
         req_voice_proof = registration.require_voice_biometric_proof
         req_lora_id = registration.required_lora_adapter_id
         req_lora_proof = registration.require_lora_weight_proof
+        req_spec_pair_id = registration.required_speculative_pair_id
+        req_spec_proof = registration.require_speculative_decoding_proof
+        req_graph_ont_id = registration.required_graph_ontology_id
+        req_graph_proof = registration.require_graph_rag_proof
+        min_graph_tier = registration.min_graph_trust_tier
+        req_mesh_pol_id = registration.required_microsegmentation_policy_id
+        req_mesh_target_spiffe = registration.required_target_spiffe_id
+        req_mesh_rpc = registration.required_rpc_method
+        req_mesh_proof = registration.require_microsegmentation_proof
 
         def _wrapped_handler(args: Mapping[str, object], tenant_id: str) -> tuple[object, int]:
             frame = self._tls.active_frame
@@ -2328,6 +2869,7 @@ class SovereignSwarmOrchestrator:
                         required_lora_adapter_id=req_lora_id,
                         required_reasoning_policy_id=req_cot_pol_id,
                         required_sandbagging_policy_id=req_sb_pol_id,
+                        required_speculative_pair_id=req_spec_pair_id,
                     )
                     if bound_lora_bm is None:
                         raise LoRaWeightProofError(
@@ -2375,17 +2917,102 @@ class SovereignSwarmOrchestrator:
                 raise LoRaWeightProofError(
                     f"Direct unmediated invocation of LoRA-weight-governed tool '{tool_name}' blocked!"
                 )
+            if frame is not None and bool(frame.get("speculative_decoding_verified_precheck")):
+                if not frame.get("speculative_decoding_consumed"):
+                    m_doc_sp = frame.get("verified_model_doc")
+                    p_doc_sp = frame.get("verified_prompt_doc")
+                    lora_doc_sp = frame.get("verified_lora_weight_doc")
+                    bound_sp_model_id = self._resolve_bound_speculative_target_model_id(
+                        tenant_id=tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        required_speculative_pair_id=req_spec_pair_id,
+                        model_doc=m_doc_sp,  # type: ignore[arg-type]
+                        prompt_doc=p_doc_sp,  # type: ignore[arg-type]
+                        dataset_doc=frame.get("verified_dataset_doc"),  # type: ignore[arg-type]
+                        kv_doc=frame.get("verified_kv_cache_doc"),  # type: ignore[arg-type]
+                        lora_doc=lora_doc_sp,  # type: ignore[arg-type]
+                        cot_doc=None,
+                        args=args,
+                        required_lora_adapter_id=req_lora_id,
+                        required_reasoning_policy_id=req_cot_pol_id,
+                        required_sandbagging_policy_id=req_sb_pol_id,
+                    )
+                    if bound_sp_model_id is None:
+                        raise SpeculativeDecodingProofError(
+                            f"Speculative decoding proof on '{tool_name}' requires an explicit target model anchor "
+                            "(expected_target_model_id, required_speculative_pair_id, model/prompt/LoRA/KV/dataset proof, or target_model_id/model_id argument)."
+                        )
+                    bound_sp_weights_sha = (
+                        str(m_doc_sp["weights_merkle_root"])
+                        if isinstance(m_doc_sp, Mapping) and m_doc_sp.get("weights_merkle_root") is not None
+                        else (
+                            str(lora_doc_sp["base_model_weights_sha256"])
+                            if isinstance(lora_doc_sp, Mapping) and lora_doc_sp.get("base_model_weights_sha256") is not None
+                            else None
+                        )
+                    )
+                    bound_sp_prompt_sha = (
+                        str(p_doc_sp["prompt_sha256"])
+                        if isinstance(p_doc_sp, Mapping) and p_doc_sp.get("prompt_sha256") is not None
+                        else (
+                            str(m_doc_sp["prompt_sha256"])
+                            if isinstance(m_doc_sp, Mapping) and m_doc_sp.get("prompt_sha256") is not None
+                            else None
+                        )
+                    )
+                    verified_sp_doc = self.speculative_decoding_guard.verify_speculative_decoding_proof(
+                        sealed_speculative_decoding_proof=str(frame["sealed_speculative_decoding_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        expected_pair_id=req_spec_pair_id,
+                        expected_target_model_id=bound_sp_model_id,
+                        expected_target_weights_sha256=bound_sp_weights_sha,
+                        expected_prompt_sha256=bound_sp_prompt_sha,
+                        expected_arguments=args,
+                        consume_once=True,
+                    )
+                    has_cot_sp = (
+                        bool(frame.get("reasoning_trace_verified_precheck"))
+                        or req_cot_proof
+                        or req_cot_pol_id is not None
+                        or self.require_reasoning_trace_proofs
+                    )
+                    self._verify_speculative_decoding_argument_binding(
+                        verified_sp_doc,
+                        args,
+                        tool_name,
+                        allow_generic_step_count=not has_cot_sp,
+                    )
+                    self._verify_speculative_live_supply_chain_cross_bindings(
+                        tenant_id=tenant_id,
+                        spec_doc=verified_sp_doc,
+                        model_doc=m_doc_sp if isinstance(m_doc_sp, Mapping) else None,
+                    )
+                    frame["speculative_decoding_consumed"] = True
+                    frame["verified_speculative_decoding_doc"] = verified_sp_doc
+            elif req_spec_proof or req_spec_pair_id is not None or self.require_speculative_decoding_proofs:
+                raise SpeculativeDecodingProofError(
+                    f"Direct unmediated invocation of speculative-decoding-governed tool '{tool_name}' blocked!"
+                )
             if frame is not None and bool(frame.get("reasoning_trace_verified_precheck")):
                 if not frame.get("reasoning_trace_consumed"):
                     p_doc_cot = frame.get("verified_prompt_doc")
                     m_doc_cot = frame.get("verified_model_doc")
+                    sp_doc_cot = frame.get("verified_speculative_decoding_doc")
                     bound_cot_prompt_sha = (
                         str(p_doc_cot["prompt_sha256"])
                         if isinstance(p_doc_cot, Mapping) and p_doc_cot.get("prompt_sha256") is not None
                         else (
                             str(m_doc_cot["prompt_sha256"])
                             if isinstance(m_doc_cot, Mapping) and m_doc_cot.get("prompt_sha256") is not None
-                            else None
+                            else (
+                                str(sp_doc_cot["prompt_sha256"])
+                                if isinstance(sp_doc_cot, Mapping) and sp_doc_cot.get("prompt_sha256") is not None
+                                else None
+                            )
                         )
                     )
                     bound_cot_model_id = self._resolve_bound_reasoning_model_id(
@@ -2399,8 +3026,10 @@ class SovereignSwarmOrchestrator:
                         lora_doc=frame.get("verified_lora_weight_doc"),  # type: ignore[arg-type]
                         sb_doc=None,
                         args=args,
+                        spec_doc=sp_doc_cot,  # type: ignore[arg-type]
                         required_sandbagging_policy_id=req_sb_pol_id,
                         required_lora_adapter_id=req_lora_id,
+                        required_speculative_pair_id=req_spec_pair_id,
                     )
                     if bound_cot_model_id is None:
                         raise ReasoningTraceProofError(
@@ -2421,11 +3050,18 @@ class SovereignSwarmOrchestrator:
                     )
                     has_cu_c = bool(frame.get("computer_use_verified_precheck")) or req_cu_proof or req_cu_pol_id is not None
                     has_sb_c = bool(frame.get("anti_sandbagging_verified_precheck")) or req_sb_proof or req_sb_pol_id is not None
+                    has_mesh_c = (
+                        bool(frame.get("microsegmentation_verified_precheck"))
+                        or req_mesh_proof
+                        or req_mesh_pol_id is not None
+                        or req_mesh_target_spiffe is not None
+                        or req_mesh_rpc is not None
+                    )
                     self._verify_reasoning_trace_argument_binding(
                         verified_cot_doc,
                         args,
                         tool_name,
-                        allow_generic_policy_id=(not has_cu_c and not has_sb_c),
+                        allow_generic_policy_id=(not has_cu_c and not has_sb_c and not has_mesh_c),
                     )
                     frame["reasoning_trace_consumed"] = True
                     frame["verified_reasoning_trace_doc"] = verified_cot_doc
@@ -2446,8 +3082,10 @@ class SovereignSwarmOrchestrator:
                         args=args,
                         cot_doc=frame.get("verified_reasoning_trace_doc"),  # type: ignore[arg-type]
                         lora_doc=frame.get("verified_lora_weight_doc"),  # type: ignore[arg-type]
+                        spec_doc=frame.get("verified_speculative_decoding_doc"),  # type: ignore[arg-type]
                         required_reasoning_policy_id=req_cot_pol_id,
                         required_lora_adapter_id=req_lora_id,
+                        required_speculative_pair_id=req_spec_pair_id,
                     )
                     if bound_sb_model_id is None:
                         raise AntiSandbaggingProofError(
@@ -2466,11 +3104,18 @@ class SovereignSwarmOrchestrator:
                     )
                     has_cu = bool(frame.get("computer_use_verified_precheck")) or req_cu_proof or req_cu_pol_id is not None
                     has_cot = bool(frame.get("reasoning_trace_verified_precheck")) or req_cot_proof or req_cot_pol_id is not None
+                    has_mesh = (
+                        bool(frame.get("microsegmentation_verified_precheck"))
+                        or req_mesh_proof
+                        or req_mesh_pol_id is not None
+                        or req_mesh_target_spiffe is not None
+                        or req_mesh_rpc is not None
+                    )
                     self._verify_anti_sandbagging_argument_binding(
                         verified_sb_doc,
                         args,
                         tool_name,
-                        allow_generic_policy_id=(not has_cu and not has_cot),
+                        allow_generic_policy_id=(not has_cu and not has_cot and not has_mesh),
                     )
                     frame["anti_sandbagging_consumed"] = True
                     frame["verified_anti_sandbagging_doc"] = verified_sb_doc
@@ -2506,6 +3151,79 @@ class SovereignSwarmOrchestrator:
             elif req_voice_proof or req_voice_subj is not None or self.require_voice_biometric_proofs:
                 raise RealtimeVoiceProofError(
                     f"Direct unmediated invocation of voice-biometric-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("graph_rag_verified_precheck")):
+                if not frame.get("graph_rag_consumed"):
+                    verified_gr_doc = self.graph_rag_guard.verify_graph_rag_proof(
+                        sealed_graph_rag_proof=str(frame["sealed_graph_rag_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        expected_ontology_id=req_graph_ont_id,
+                        min_trust_tier=min_graph_tier,
+                        consume_once=True,
+                    )
+                    has_mesh_g = (
+                        bool(frame.get("microsegmentation_verified_precheck"))
+                        or req_mesh_proof
+                        or req_mesh_pol_id is not None
+                        or req_mesh_target_spiffe is not None
+                        or req_mesh_rpc is not None
+                    )
+                    self._verify_graph_rag_argument_binding(
+                        verified_gr_doc,
+                        args,
+                        tool_name,
+                        allow_generic_hop_count=not has_mesh_g,
+                    )
+                    frame["graph_rag_consumed"] = True
+                    frame["verified_graph_rag_doc"] = verified_gr_doc
+            elif (
+                req_graph_proof
+                or req_graph_ont_id is not None
+                or int(min_graph_tier) > int(GraphTrustTier.UNTRUSTED_EXTERNAL)
+                or self.require_graph_rag_proofs
+            ):
+                raise GraphRagProofError(
+                    f"Direct unmediated invocation of GraphRAG-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("microsegmentation_verified_precheck")):
+                if not frame.get("microsegmentation_consumed"):
+                    verified_ms_doc = self.microsegmentation_guard.verify_microsegmentation_proof(
+                        sealed_microsegmentation_proof=str(frame["sealed_microsegmentation_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_policy_id=req_mesh_pol_id,
+                        expected_target_spiffe_id=req_mesh_target_spiffe,
+                        expected_rpc_method=req_mesh_rpc,
+                        consume_once=True,
+                    )
+                    has_cu_m = bool(frame.get("computer_use_verified_precheck")) or req_cu_proof or req_cu_pol_id is not None
+                    has_cot_m = bool(frame.get("reasoning_trace_verified_precheck")) or req_cot_proof or req_cot_pol_id is not None
+                    has_sb_m = bool(frame.get("anti_sandbagging_verified_precheck")) or req_sb_proof or req_sb_pol_id is not None
+                    has_gr_m = bool(frame.get("graph_rag_verified_precheck")) or req_graph_proof or req_graph_ont_id is not None
+                    self._verify_microsegmentation_argument_binding(
+                        verified_ms_doc,
+                        args,
+                        tool_name,
+                        allow_generic_policy_id=(not has_cu_m and not has_cot_m and not has_sb_m),
+                        allow_generic_hop_count=not has_gr_m,
+                    )
+                    frame["microsegmentation_consumed"] = True
+                    frame["verified_microsegmentation_doc"] = verified_ms_doc
+            elif (
+                req_mesh_proof
+                or req_mesh_pol_id is not None
+                or req_mesh_target_spiffe is not None
+                or req_mesh_rpc is not None
+                or self.require_microsegmentation_proofs
+            ):
+                raise AgenticMicrosegmentationProofError(
+                    f"Direct unmediated invocation of microsegmentation-governed tool '{tool_name}' blocked!"
                 )
             if frame is not None:
                 frame["handler_started"] = True
@@ -2557,6 +3275,15 @@ class SovereignSwarmOrchestrator:
             require_voice_biometric_proof=registration.require_voice_biometric_proof,
             required_lora_adapter_id=registration.required_lora_adapter_id,
             require_lora_weight_proof=registration.require_lora_weight_proof,
+            required_speculative_pair_id=registration.required_speculative_pair_id,
+            require_speculative_decoding_proof=registration.require_speculative_decoding_proof,
+            required_graph_ontology_id=registration.required_graph_ontology_id,
+            require_graph_rag_proof=registration.require_graph_rag_proof,
+            min_graph_trust_tier=registration.min_graph_trust_tier,
+            required_microsegmentation_policy_id=registration.required_microsegmentation_policy_id,
+            required_target_spiffe_id=registration.required_target_spiffe_id,
+            required_rpc_method=registration.required_rpc_method,
+            require_microsegmentation_proof=registration.require_microsegmentation_proof,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -2595,10 +3322,13 @@ class SovereignSwarmOrchestrator:
         sealed_reasoning_trace_proof: str | None = None,
         sealed_voice_biometric_proof: str | None = None,
         sealed_lora_weight_proof: str | None = None,
+        sealed_speculative_decoding_proof: str | None = None,
+        sealed_graph_rag_proof: str | None = None,
+        sealed_microsegmentation_proof: str | None = None,
         resource_id: str | None = None,
         observed_latency_ms: int = 10,
     ) -> SovereignExecutionOutcome:
-        """Execute a governed tool with full Phase 1–26 confinement, attestation, step-up & shadow proofs."""
+        """Execute a governed tool with full Phase 1–27 confinement, attestation, step-up & shadow proofs."""
         _validate_clean_nonempty_str(expected_tenant_id, "expected_tenant_id", max_len=128)
         _validate_clean_nonempty_str(session_id, "session_id", max_len=128)
         if not isinstance(request_id, str) or not _ID_RE.match(request_id):
@@ -3120,6 +3850,7 @@ class SovereignSwarmOrchestrator:
                     required_lora_adapter_id=reg.required_lora_adapter_id,
                     required_reasoning_policy_id=reg.required_reasoning_policy_id,
                     required_sandbagging_policy_id=reg.required_sandbagging_policy_id,
+                    required_speculative_pair_id=reg.required_speculative_pair_id,
                 )
                 if pre_lora_bm is None:
                     raise LoRaWeightProofError(
@@ -3162,6 +3893,89 @@ class SovereignSwarmOrchestrator:
                     ds_doc=prechecked_ds_doc,
                 )
 
+            # 5r. Non-destructive pre-check (`consume_once=False`) of Speculative Decoding Draft-Verifier Proof!
+            needs_speculative_decoding = (
+                self.require_speculative_decoding_proofs
+                or reg.require_speculative_decoding_proof
+                or reg.required_speculative_pair_id is not None
+                or sealed_speculative_decoding_proof is not None
+            )
+            prechecked_spec_doc: Mapping[str, object] | None = None
+            if needs_speculative_decoding:
+                if not isinstance(sealed_speculative_decoding_proof, str) or not sealed_speculative_decoding_proof:
+                    raise SpeculativeDecodingError(
+                        f"Tool '{tool_name}' requires a valid sealed speculative decoding rejection-sampling proof."
+                    )
+                pre_sp_model_id = self._resolve_bound_speculative_target_model_id(
+                    tenant_id=caller_claims.tenant_id,
+                    expected_target_model_id=reg.expected_target_model_id,
+                    required_speculative_pair_id=reg.required_speculative_pair_id,
+                    model_doc=prechecked_model_doc,
+                    prompt_doc=prechecked_prompt_doc,
+                    dataset_doc=prechecked_ds_doc,
+                    kv_doc=prechecked_kv_doc,
+                    lora_doc=prechecked_lora_doc,
+                    cot_doc=None,
+                    args=validated_call.arguments,
+                    required_lora_adapter_id=reg.required_lora_adapter_id,
+                    required_reasoning_policy_id=reg.required_reasoning_policy_id,
+                    required_sandbagging_policy_id=reg.required_sandbagging_policy_id,
+                )
+                if pre_sp_model_id is None:
+                    raise SpeculativeDecodingProofError(
+                        f"Speculative decoding proof on '{tool_name}' requires an explicit target model anchor "
+                        "(expected_target_model_id, required_speculative_pair_id, model/prompt/LoRA/KV/dataset proof, or target_model_id/model_id argument)."
+                    )
+                pre_sp_weights_sha = (
+                    str(prechecked_model_doc["weights_merkle_root"])
+                    if prechecked_model_doc is not None and prechecked_model_doc.get("weights_merkle_root") is not None
+                    else (
+                        str(prechecked_lora_doc["base_model_weights_sha256"])
+                        if prechecked_lora_doc is not None
+                        and prechecked_lora_doc.get("base_model_weights_sha256") is not None
+                        else None
+                    )
+                )
+                pre_sp_prompt_sha = (
+                    str(prechecked_prompt_doc["prompt_sha256"])
+                    if prechecked_prompt_doc is not None and prechecked_prompt_doc.get("prompt_sha256") is not None
+                    else (
+                        str(prechecked_model_doc["prompt_sha256"])
+                        if prechecked_model_doc is not None and prechecked_model_doc.get("prompt_sha256") is not None
+                        else None
+                    )
+                )
+                prechecked_spec_doc = self.speculative_decoding_guard.verify_speculative_decoding_proof(
+                    sealed_speculative_decoding_proof=sealed_speculative_decoding_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    tool_is_mutating=(reg.blast_radius_tier != BlastRadiusTier.READ_ONLY),
+                    expected_pair_id=reg.required_speculative_pair_id,
+                    expected_target_model_id=pre_sp_model_id,
+                    expected_target_weights_sha256=pre_sp_weights_sha,
+                    expected_prompt_sha256=pre_sp_prompt_sha,
+                    expected_arguments=validated_call.arguments,
+                    consume_once=False,
+                )
+                self._verify_speculative_decoding_argument_binding(
+                    prechecked_spec_doc,
+                    validated_call.arguments,
+                    tool_name,
+                    allow_generic_step_count=not (
+                        self.require_reasoning_trace_proofs
+                        or reg.require_reasoning_trace_proof
+                        or reg.required_reasoning_policy_id is not None
+                        or sealed_reasoning_trace_proof is not None
+                    ),
+                )
+                self._verify_speculative_live_supply_chain_cross_bindings(
+                    tenant_id=caller_claims.tenant_id,
+                    spec_doc=prechecked_spec_doc,
+                    model_doc=prechecked_model_doc,
+                )
+
             # 5p. Non-destructive pre-check (`consume_once=False`) of Chain-of-Thought Faithfulness & Steganography Proof!
             needs_reasoning_trace = (
                 self.require_reasoning_trace_proofs
@@ -3175,6 +3989,21 @@ class SovereignSwarmOrchestrator:
                 or reg.required_sandbagging_policy_id is not None
                 or sealed_anti_sandbagging_proof is not None
             )
+            needs_graph_rag = (
+                self.require_graph_rag_proofs
+                or reg.require_graph_rag_proof
+                or reg.required_graph_ontology_id is not None
+                or int(reg.min_graph_trust_tier) > int(GraphTrustTier.UNTRUSTED_EXTERNAL)
+                or sealed_graph_rag_proof is not None
+            )
+            needs_microsegmentation = (
+                self.require_microsegmentation_proofs
+                or reg.require_microsegmentation_proof
+                or reg.required_microsegmentation_policy_id is not None
+                or reg.required_target_spiffe_id is not None
+                or reg.required_rpc_method is not None
+                or sealed_microsegmentation_proof is not None
+            )
             prechecked_cot_doc: Mapping[str, object] | None = None
             if needs_reasoning_trace:
                 if not isinstance(sealed_reasoning_trace_proof, str) or not sealed_reasoning_trace_proof:
@@ -3187,7 +4016,11 @@ class SovereignSwarmOrchestrator:
                     else (
                         str(prechecked_model_doc["prompt_sha256"])
                         if prechecked_model_doc is not None and prechecked_model_doc.get("prompt_sha256") is not None
-                        else None
+                        else (
+                            str(prechecked_spec_doc["prompt_sha256"])
+                            if prechecked_spec_doc is not None and prechecked_spec_doc.get("prompt_sha256") is not None
+                            else None
+                        )
                     )
                 )
                 pre_cot_model_id = self._resolve_bound_reasoning_model_id(
@@ -3201,8 +4034,10 @@ class SovereignSwarmOrchestrator:
                     lora_doc=prechecked_lora_doc,
                     sb_doc=None,
                     args=validated_call.arguments,
+                    spec_doc=prechecked_spec_doc,
                     required_sandbagging_policy_id=reg.required_sandbagging_policy_id,
                     required_lora_adapter_id=reg.required_lora_adapter_id,
+                    required_speculative_pair_id=reg.required_speculative_pair_id,
                 )
                 if pre_cot_model_id is None:
                     raise ReasoningTraceProofError(
@@ -3225,7 +4060,9 @@ class SovereignSwarmOrchestrator:
                     prechecked_cot_doc,
                     validated_call.arguments,
                     tool_name,
-                    allow_generic_policy_id=(not needs_computer_use and not needs_anti_sandbagging),
+                    allow_generic_policy_id=(
+                        not needs_computer_use and not needs_anti_sandbagging and not needs_microsegmentation
+                    ),
                 )
 
             # 5n. Non-destructive pre-check (`consume_once=False`) of Blinded Anti-Sandbagging Canary-Eval Proof!
@@ -3245,8 +4082,10 @@ class SovereignSwarmOrchestrator:
                     args=validated_call.arguments,
                     cot_doc=prechecked_cot_doc,
                     lora_doc=prechecked_lora_doc,
+                    spec_doc=prechecked_spec_doc,
                     required_reasoning_policy_id=reg.required_reasoning_policy_id,
                     required_lora_adapter_id=reg.required_lora_adapter_id,
+                    required_speculative_pair_id=reg.required_speculative_pair_id,
                 )
                 if pre_sb_model_id is None:
                     raise AntiSandbaggingProofError(
@@ -3267,7 +4106,9 @@ class SovereignSwarmOrchestrator:
                     pre_sb_doc,
                     validated_call.arguments,
                     tool_name,
-                    allow_generic_policy_id=(not needs_computer_use and not needs_reasoning_trace),
+                    allow_generic_policy_id=(
+                        not needs_computer_use and not needs_reasoning_trace and not needs_microsegmentation
+                    ),
                 )
 
             # 5q. Non-destructive pre-check (`consume_once=False`) of Real-Time Voice Stream Biometric Proof!
@@ -3302,6 +4143,57 @@ class SovereignSwarmOrchestrator:
                     validated_call.arguments,
                     tool_name,
                     tenant_id=caller_claims.tenant_id,
+                )
+
+            # 5s. Non-destructive pre-check (`consume_once=False`) of Multi-Hop GraphRAG Ontology & GDPR Proof!
+            if needs_graph_rag:
+                if not isinstance(sealed_graph_rag_proof, str) or not sealed_graph_rag_proof:
+                    raise GraphRagOntologyError(
+                        f"Tool '{tool_name}' requires a valid sealed GraphRAG multi-hop ontology & Biba trust proof."
+                    )
+                pre_gr_doc = self.graph_rag_guard.verify_graph_rag_proof(
+                    sealed_graph_rag_proof=sealed_graph_rag_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    tool_is_mutating=(reg.blast_radius_tier != BlastRadiusTier.READ_ONLY),
+                    expected_ontology_id=reg.required_graph_ontology_id,
+                    min_trust_tier=reg.min_graph_trust_tier,
+                    consume_once=False,
+                )
+                self._verify_graph_rag_argument_binding(
+                    pre_gr_doc,
+                    validated_call.arguments,
+                    tool_name,
+                    allow_generic_hop_count=not needs_microsegmentation,
+                )
+
+            # 5t. Non-destructive pre-check (`consume_once=False`) of East-West Service-Mesh Microsegmentation Proof!
+            if needs_microsegmentation:
+                if not isinstance(sealed_microsegmentation_proof, str) or not sealed_microsegmentation_proof:
+                    raise AgenticMicrosegmentationError(
+                        f"Tool '{tool_name}' requires a valid sealed east-west service-mesh microsegmentation proof."
+                    )
+                pre_ms_doc = self.microsegmentation_guard.verify_microsegmentation_proof(
+                    sealed_microsegmentation_proof=sealed_microsegmentation_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_policy_id=reg.required_microsegmentation_policy_id,
+                    expected_target_spiffe_id=reg.required_target_spiffe_id,
+                    expected_rpc_method=reg.required_rpc_method,
+                    consume_once=False,
+                )
+                self._verify_microsegmentation_argument_binding(
+                    pre_ms_doc,
+                    validated_call.arguments,
+                    tool_name,
+                    allow_generic_policy_id=(
+                        not needs_computer_use and not needs_reasoning_trace and not needs_anti_sandbagging
+                    ),
+                    allow_generic_hop_count=not needs_graph_rag,
                 )
 
             # 6. Enforce AttenuatedDelegationAuthority carved sub-swarm budget & ancestor lineage when delegated!
@@ -3339,6 +4231,8 @@ class SovereignSwarmOrchestrator:
                 "enclave_proof_verified_precheck": needs_enclave,
                 "episodic_memory_consumed": False,
                 "episodic_memory_verified_precheck": needs_episodic_memory,
+                "graph_rag_consumed": False,
+                "graph_rag_verified_precheck": needs_graph_rag,
                 "handler_started": False,
                 "human_receipt_consumed": False,
                 "human_receipt_verified_precheck": needs_human,
@@ -3346,6 +4240,8 @@ class SovereignSwarmOrchestrator:
                 "kv_cache_verified_precheck": needs_kv_cache,
                 "lora_weight_consumed": False,
                 "lora_weight_verified_precheck": needs_lora_weight,
+                "microsegmentation_consumed": False,
+                "microsegmentation_verified_precheck": needs_microsegmentation,
                 "model_routing_consumed": False,
                 "model_routing_verified_precheck": needs_model_routing,
                 "physical_oracle_consumed": False,
@@ -3361,19 +4257,24 @@ class SovereignSwarmOrchestrator:
                 "sealed_dataset_lineage_proof": sealed_dataset_lineage_proof,
                 "sealed_enclave_attestation_proof": sealed_enclave_attestation_proof,
                 "sealed_episodic_memory_proof": sealed_episodic_memory_proof,
+                "sealed_graph_rag_proof": sealed_graph_rag_proof,
                 "sealed_human_receipt": sealed_human_receipt,
                 "sealed_kv_cache_proof": sealed_kv_cache_proof,
                 "sealed_lora_weight_proof": sealed_lora_weight_proof,
+                "sealed_microsegmentation_proof": sealed_microsegmentation_proof,
                 "sealed_model_routing_proof": sealed_model_routing_proof,
                 "sealed_physical_oracle_proof": sealed_physical_oracle_proof,
                 "sealed_prompt_boundary_proof": sealed_prompt_boundary_proof,
                 "sealed_reasoning_trace_proof": sealed_reasoning_trace_proof,
                 "sealed_simplex_proof": sealed_simplex_proof,
+                "sealed_speculative_decoding_proof": sealed_speculative_decoding_proof,
                 "sealed_trajectory_proof": sealed_trajectory_proof,
                 "sealed_voice_biometric_proof": sealed_voice_biometric_proof,
                 "session_id": session_id,
                 "simplex_consumed": False,
                 "simplex_verified_precheck": needs_simplex,
+                "speculative_decoding_consumed": False,
+                "speculative_decoding_verified_precheck": needs_speculative_decoding,
                 "trajectory_consumed": False,
                 "trajectory_verified_precheck": needs_trajectory,
                 "verified_anti_sandbagging_doc": None,
@@ -3383,13 +4284,16 @@ class SovereignSwarmOrchestrator:
                 "verified_dataset_doc": None,
                 "verified_enclave_doc": None,
                 "verified_episodic_memory_doc": None,
+                "verified_graph_rag_doc": None,
                 "verified_kv_cache_doc": None,
                 "verified_lora_weight_doc": prechecked_lora_doc,
+                "verified_microsegmentation_doc": None,
                 "verified_model_doc": prechecked_model_doc,
                 "verified_physical_oracle_doc": None,
                 "verified_prompt_doc": prechecked_prompt_doc,
                 "verified_reasoning_trace_doc": prechecked_cot_doc,
                 "verified_simplex_doc": None,
+                "verified_speculative_decoding_doc": prechecked_spec_doc,
                 "verified_trajectory_doc": None,
                 "verified_voice_biometric_doc": None,
                 "voice_biometric_consumed": False,
@@ -3460,6 +4364,16 @@ class SovereignSwarmOrchestrator:
             assert verified_voice_biometric_doc is None or isinstance(verified_voice_biometric_doc, Mapping)
             verified_lora_weight_doc = frame.get("verified_lora_weight_doc") if needs_lora_weight else None
             assert verified_lora_weight_doc is None or isinstance(verified_lora_weight_doc, Mapping)
+            verified_speculative_decoding_doc = (
+                frame.get("verified_speculative_decoding_doc") if needs_speculative_decoding else None
+            )
+            assert verified_speculative_decoding_doc is None or isinstance(verified_speculative_decoding_doc, Mapping)
+            verified_graph_rag_doc = frame.get("verified_graph_rag_doc") if needs_graph_rag else None
+            assert verified_graph_rag_doc is None or isinstance(verified_graph_rag_doc, Mapping)
+            verified_microsegmentation_doc = (
+                frame.get("verified_microsegmentation_doc") if needs_microsegmentation else None
+            )
+            assert verified_microsegmentation_doc is None or isinstance(verified_microsegmentation_doc, Mapping)
 
             # Immediately record gateway execution receipt so post-handler shadow/temporal rejections
             # NEVER leave an orphaned GATEWAY_TOOL_EXECUTED entry during forensic replay!
@@ -3567,6 +4481,9 @@ class SovereignSwarmOrchestrator:
             verified_reasoning_trace=verified_reasoning_trace_doc,
             verified_voice_biometric=verified_voice_biometric_doc,
             verified_lora_weight=verified_lora_weight_doc,
+            verified_speculative_decoding=verified_speculative_decoding_doc,
+            verified_graph_rag=verified_graph_rag_doc,
+            verified_microsegmentation=verified_microsegmentation_doc,
         )
 
     def ingest_federated_partner_envelope(

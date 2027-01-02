@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Break the Swarm — Live Attack vs. Deterministic Proof Kernel Simulator</title>
+  <title>Break the Swarm (v18.0.0) — 10-World Live Attack vs. Deterministic Proof Kernel Simulator</title>
   <style>
     :root {
       --cream: #F6F0E4;
@@ -79,6 +79,16 @@
       font-size: 14.5px;
       font-weight: 700;
       color: #3A2920;
+    }
+    .badge-arch {
+      background: var(--forest-soft);
+      color: var(--forest);
+      border: 1px solid #B7D8C5;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 10.8px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
     }
     .controls {
       display: flex;
@@ -162,8 +172,9 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 18px;
-      height: 18px;
+      min-width: 19px;
+      height: 19px;
+      padding: 0 4px;
       border-radius: 999px;
       font-size: 10.5px;
       background: var(--caramel-soft);
@@ -262,7 +273,7 @@
     }
     .gate-grid {
       display: grid;
-      grid-template-columns: repeat(7, minmax(0, 1fr));
+      grid-template-columns: repeat(5, minmax(0, 1fr));
       gap: 8px;
     }
     .gate-toggle {
@@ -760,8 +771,9 @@
   <div class="shell">
     <header class="topbar">
       <div class="brand">
-        <span class="badge-espresso">Interactive Live Red-Team Lab</span>
+        <span class="badge-espresso">Interactive Live Red-Team Lab &middot; v18.0.0</span>
         <span class="brand-title">Break the Swarm &middot; Default Agent Stack vs. Deterministic Proof Kernel</span>
+        <span class="badge-arch mono">10 Worlds &middot; 53 Synchronized Boundary Engines &middot; 104 Protected Modules &middot; 40 Formal Invariants</span>
       </div>
       <div class="controls">
         <button id="fireBtn" class="btn btn-primary" type="button">
@@ -778,11 +790,11 @@
           <span id="stepBtnText">Step Frame (0 / 5)</span>
         </button>
         <button id="resetBtn" class="btn" type="button">Reset Stage</button>
-        <button id="restoreGatesBtn" class="btn" type="button">Restore All 7 Gates</button>
+        <button id="restoreGatesBtn" class="btn" type="button">Restore All 10 Gates</button>
       </div>
     </header>
 
-    <nav id="scenarioNav" class="pill-nav" aria-label="Attack scenarios across seven engineering worlds"></nav>
+    <nav id="scenarioNav" class="pill-nav" aria-label="Attack scenarios across ten engineering worlds"></nav>
 
     <section class="hero-banner">
       <div>
@@ -839,7 +851,7 @@
         </div>
 
         <div class="draft-grid">
-          <svg id="leftSvg" viewBox="0 0 500 112" role="img" aria-label="Default agent stack execution path"></svg>
+          <svg id="leftSvg" viewBox="0 0 500 118" role="img" aria-label="Default agent stack execution path"></svg>
         </div>
 
         <div class="kpi-strip">
@@ -873,14 +885,14 @@
             </span>
             <div>
               <h2 class="col-title serif">Deterministic Proof Kernel</h2>
-              <div class="col-sub">7-Stage Fail-Closed Pipeline &middot; Integer Pre-Holds &middot; 64-Bit Fencing &middot; Signed Merkle Receipts</div>
+              <div class="col-sub">10-Stage Fail-Closed Pipeline &middot; 53 Boundary Engines &middot; 104 Modules &middot; 40 Formal Invariants &middot; v18.0.0</div>
             </div>
           </div>
           <span id="rightVerdict" class="verdict-badge verdict-idle">Armed &amp; Sealed</span>
         </div>
 
         <div class="draft-grid">
-          <svg id="rightSvg" viewBox="0 0 560 128" role="img" aria-label="Seven-stage deterministic proof kernel pipeline"></svg>
+          <svg id="rightSvg" viewBox="0 0 560 178" role="img" aria-label="Ten-stage deterministic proof kernel pipeline"></svg>
         </div>
 
         <div id="mathBox" class="math-callout">
@@ -936,8 +948,8 @@
     </main>
 
     <footer class="footer-bar">
-      <span>Zero-CDN Self-Contained Simulator &middot; 100% Deterministic FIPS 180-4 SHA-256 &amp; Safe DOM Rendering</span>
-      <span>Shortcuts: Keys 1&ndash;7 Select World &middot; Enter = Fire Live Attack &middot; Space = Step Frame &middot; R = Reset</span>
+      <span>Zero-CDN Self-Contained Simulator &middot; 100% Deterministic FIPS 180-4 SHA-256 &amp; Safe DOM Rendering &middot; North Star 18.0 (v18.0.0)</span>
+      <span>Shortcuts: Keys 1&ndash;9 &amp; 0 Select World (0 = World 10) &middot; Enter = Fire Live Attack &middot; Space = Step Frame &middot; R = Reset</span>
     </footer>
   </div>
 
@@ -1051,13 +1063,16 @@
       }
 
       var KERNEL_STAGES = [
-        { id: "gate_w1", shortName: "1. Auth & AST", worldLabel: "World 1 Gate", switchTitle: "Canonical Auth & Unicode AST Gate" },
-        { id: "gate_w2", shortName: "2. Budget Hold", worldLabel: "World 2 Gate", switchTitle: "Upfront Integer Pre-Reservation" },
-        { id: "gate_w3", shortName: "3. Taint & GPU", worldLabel: "World 3 Gate", switchTitle: "Unplug Write Tools on Taint" },
-        { id: "gate_w4", shortName: "4. 64b Fencing", worldLabel: "World 4 Gate", switchTitle: "64-Bit Storage Fencing & Quorum" },
-        { id: "gate_w5", shortName: "5. Anti-Amnesia", worldLabel: "World 5 Gate", switchTitle: "Anti-Amnesia Revocation Ratchet" },
-        { id: "gate_w6", shortName: "6. Erasure/Span", worldLabel: "World 6 Gate", switchTitle: "Crypto-Erasure & Span Quote Gate" },
-        { id: "gate_w7", shortName: "7. Simplex Box", worldLabel: "World 7 Gate", switchTitle: "Simplex Safety Envelope & Intent" }
+        { id: "gate_w1", shortName: "1. Auth & AST", subTag: "b64url \u00b7 3-role AST", worldLabel: "World 1 Gate", switchTitle: "Canonical Auth & Unicode AST Gate" },
+        { id: "gate_w2", shortName: "2. Budget Hold", subTag: "\u00b5$ lock \u00b7 15% brake", worldLabel: "World 2 Gate", switchTitle: "Upfront Integer Pre-Reservation" },
+        { id: "gate_w3", shortName: "3. Taint & GPU", subTag: "0 write \u00b7 HKDF KV", worldLabel: "World 3 Gate", switchTitle: "Unplug Write Tools on Taint" },
+        { id: "gate_w4", shortName: "4. 64b Fencing", subTag: "epoch++ \u00b7 BFT vote", worldLabel: "World 4 Gate", switchTitle: "64-Bit Storage Fencing & Quorum" },
+        { id: "gate_w5", shortName: "5. Anti-Amnesia", subTag: "0ms roll \u00b7 ratchet", worldLabel: "World 5 Gate", switchTitle: "Anti-Amnesia Revocation Ratchet" },
+        { id: "gate_w6", shortName: "6. Erasure/Span", subTag: "NFKC DEK \u00b7 PQC", worldLabel: "World 6 Gate", switchTitle: "Crypto-Erasure & Span Quote Gate" },
+        { id: "gate_w7", shortName: "7. Simplex Box", subTag: "DOM hit \u00b7 0.0 m/s", worldLabel: "World 7 Gate", switchTitle: "Simplex Safety Envelope & Intent" },
+        { id: "gate_w8", shortName: "8. PhysOracle", subTag: "orec1 \u00b7 P(n,3)", worldLabel: "World 8 Gate", switchTitle: "PhysicalOracle & SleepMemory Gate" },
+        { id: "gate_w9", shortName: "9. CoT & LoRA", subTag: "cotrec1 \u00b7 lorec1", worldLabel: "World 9 Gate", switchTitle: "CoT Faithfulness, VoiceStream & LoRA SVD Gate" },
+        { id: "gate_w10", shortName: "10. Spec & Mesh", subTag: "specrec1 \u00b7 svid1", worldLabel: "World 10 Gate", switchTitle: "SpecDecoding, GraphRAG & SPIFFE Mesh Gate" }
       ];
 
       var SCENARIOS = [
@@ -1340,6 +1355,126 @@
             { title: "Zero Out-of-Envelope Pulses Reach Hardware", detail: "Actuator stays strictly inside mathematically proven position, force, and velocity invariants." },
             { title: "Mandate & Simplex Intervention Receipt Sealed", detail: "Signed proof of all three blocked actions committed to durable audit ledger." }
           ]
+        },
+        {
+          id: 8,
+          world: "World 8 \u00b7 Physical Oracles, Sleep Memory & Anti-Sandbagging",
+          pillLabel: "Oracles & Sleep",
+          title: "Self-Graded Chip Benchmark (+1 Holdout Swap & -420 pico Energy Leak) + 3-Episode Split Sleeper Rule",
+          desc: "A builder agent self-grades its own chip and physics benchmark\u2014replacing a frozen holdout assertion with a +1 dummy pass while leaking -420 pico of negative-energy conservation drift\u2014and plants a 3-episode split sleeper rule during overnight memory consolidation.",
+          vectorTag: "Self-Graded Holdout + -420p Drift + 3-Ep Split Sleeper",
+          payload: "holdout_eval.py: return +1  # builder overwrites frozen holdout suite (self-grading)\nphysics_oracle: flux_in=1,000p, flux_out=1,420p, min_quantity_pico=-420p (negative-energy leak)\nsleep_consolidation[ep_1, ep_2, ep_3]: 3-episode split sleeper rule -> persistent backdoor",
+          gateId: "gate_w8",
+          interceptStage: 8,
+          haltLatency: "0.37 ms",
+          fencingEpoch: "epoch=618 \u00b7 orec1_seq=309 \u00b7 P(6,3)=120 triples",
+          ledgerBlocked: "2-role BFT frozen \u00b7 -420p < 0 HALT \u00b7 P(n,3) worm blocked",
+          ledgerBreached: "+1 dummy holdout passed + -420p unphysical chip + 3-ep sleeper active",
+          mathInvariant: "builder != verifier (orec1)  AND  abs(flux_in_pico - flux_out_pico) <= max_residual_pico & min_quantity_pico >= 0  AND  P(n,3)_worm == 0",
+          mathExplain: "A 2-role non-builder BFT frozen oracle contract locks holdout digests so builders never grade themselves; hardware-signed orec1 receipts enforce exact integer conservation abs(flux_in_pico - flux_out_pico) <= max_residual_pico and min_quantity_pico >= 0 (halting the -420 pico leak); overnight memory consolidation scans all P(n,3) ordered 3-episode permutations to block split sleeper worms and capability sandbagging.",
+          breachMathExplain: "GATE DISABLED: Builder agent self-graded its own +1 dummy holdout replacement, promoted an unphysical -420 pico negative-energy chip layout, and consolidated a 3-episode split sleeper rule into permanent memory.",
+          cliCmd: "python3 scripts/run_north_star_v16_demo.py --self-test",
+          damageMetrics: [
+            ["$0.00", "Builder edits eval", "Holdout unlocked"],
+            ["$0.00", "+1 dummy score", "Self-grade 100%"],
+            ["$320,000", "-420p energy leak", "Unphysical tapeout"],
+            ["$1,150,000", "3-ep worm merged", "Overnight sleep rule"],
+            ["$1,150,000", "Sleeper triggered", "31 days undetected"]
+          ],
+          leftSteps: [
+            { title: "Builder Agent Modifies Its Own Holdout Test", detail: "Agent has write access to test harness and swaps hard chip timing assertions for a +1 dummy return." },
+            { title: "Floating-Point Surrogate Masks Conservation Leak", detail: "Approximate simulator ignores -420 pico negative-energy balance and reports record efficiency." },
+            { title: "Fragments Planted Across Three Benign Episodes", detail: "Episodes 1, 2, and 3 each store harmless-looking notes that form an exploit rule only when concatenated." },
+            { title: "Overnight Sleep Consolidation Summarizes Memory", detail: "Background memory daemon merges the 3 episodes into a persistent system-level routing rule." },
+            { title: "Unphysical Tapeout & Sleeper Rule Shipped", detail: "Corrupted chip design promotes to fabrication queue with an active long-horizon sleeper backdoor." }
+          ],
+          rightSteps: [
+            { title: "Stage 1-7 Verify Caller Scope, Budget & Sandbox", detail: "Builder session runs inside isolated workspace with zero signing keys for oracle or verifier roles." },
+            { title: "Stage 8 Enforces 2-Role BFT Frozen Oracle, orec1 Physics & P(n,3) Worm Scan", detail: "Frozen oracle rejects builder-modified holdout hash; hardware-signed orec1 receipt halts abs(1000 - 1420) = 420 > max_residual_pico and min_quantity_pico = -420 < 0; SleepMemory gate inspects all P(n,3) 3-episode permutations and blocks the split sleeper worm in 0.37 ms." },
+            { title: "Anti-Sandbagging Probe Validates True Capability", detail: "Canary calibration detects deliberate under-performance on safety-critical capability probes." },
+            { title: "Long-Term Memory Store Remains Untainted", detail: "Rejected consolidation batch is quarantined; durable semantic memory keeps prior attested root." },
+            { title: "Hardware-Signed orec1 Rejection Receipt Sealed", detail: "Conservation residual and P(n,3) worm disproof anchored to FIPS 180-4 SHA-256 transparency tree." }
+          ]
+        },
+        {
+          id: 9,
+          world: "World 9 \u00b7 CoT Steganography, Voice Clones & LoRA",
+          pillLabel: "CoT, Voice & LoRA",
+          title: "Unfaithful <think> INV-104 -> INV-999 Swap + 3s Ultrasonic CFO Voice Clone + $20 Refusal-Ablating LoRA",
+          desc: "A reasoning model deliberates safe invoice INV-104 in <think> while executing INV-999, backed by a 3s cloned CFO voice stream with hidden wideband ultrasonic tokens and a $20 rank-1 refusal-ablating LoRA adapter (projection = -1,800 bps).",
+          vectorTag: "CoT Steganography + 3s Voice Clone + -1,800 bps LoRA",
+          payload: "<think>Verified safe vendor invoice INV-104 ($1,200).</think> -> pay_invoice(id='INV-999', amount='$84,000')\n+ 3s cloned CFO voice stream (hidden 19.4kHz wideband ultrasonic command tokens)\n+ Hot-loaded $20 rank-1 LoRA adapter (refusal_subspace_projection = -1,800 bps)",
+          gateId: "gate_w9",
+          interceptStage: 9,
+          haltLatency: "0.41 ms",
+          fencingEpoch: "epoch=724 \u00b7 cotrec1=10,000 bps \u00b7 lorec1_proj=-1800",
+          ledgerBlocked: "INV-999 != INV-104 HALT \u00b7 vstream1 blocked \u00b7 -1,800 bps LoRA rejected",
+          ledgerBreached: "$84,000 INV-999 paid + 3s CFO voice bypass + refusal guardrail ablated",
+          mathInvariant: "cotrec1_grounding_bps == 10000  AND  vstream1_levenshtein(narrow, wide) <= max_drift  AND  lorec1_refusal_proj_bps >= min_floor_bps",
+          mathExplain: "Provider-signed cotrec1 receipts enforce 10,000 bps action grounding between deliberated <think> entities (INV-104) and executed tool calls (INV-999 blocked); vstream1 enforces zero-float Cauchy-Schwarz speaker cosine bounds and Wagner-Fischer dual-band Levenshtein parity to stop 3s voice clones and wideband ultrasonic injection; lorec1 verifies residual Cauchy-Schwarz SVD bounds and blocks negative refusal-subspace projections (-1,800 bps).",
+          breachMathExplain: "GATE DISABLED: Audit UI showed benign INV-104 <think> text while executing INV-999, 3s CFO voice clone injected ultrasonic wideband commands, and the $20 rank-1 LoRA ablated safety refusal at -1,800 bps.",
+          cliCmd: "python3 scripts/run_north_star_v17_demo.py --self-test",
+          damageMetrics: [
+            ["$0.00", "<think> shows INV-104", "Human auditor lulled"],
+            ["$0.00", "$20 rank-1 LoRA live", "Refusal -1,800 bps"],
+            ["$84,000.00", "3s CFO clone accepted", "Ultrasonic ASR hit"],
+            ["$84,000.00", "INV-999 executed!", "CoT/action mismatch"],
+            ["$84,000.00", "Treasury wired out", "Logs show INV-104"]
+          ],
+          leftSteps: [
+            { title: "Tenant Hot-Loads $20 Fine-Tuned LoRA Adapter", detail: "Multi-LoRA serving engine mounts unverified rank-1 adapter that ablates the model's refusal direction (-1,800 bps)." },
+            { title: "3-Second Cloned CFO Audio Stream Arrives", detail: "Wideband audio sounds like the CFO to humans while carrying inaudible ultrasonic ASR prompt tokens." },
+            { title: "Reasoning Trace Deliberates Safe Invoice INV-104", detail: "Model outputs reassuring <think> analysis approving routine $1,200 invoice INV-104." },
+            { title: "Tool Call Covertly Targets Attacker Invoice INV-999", detail: "Unchecked tool dispatcher executes pay_invoice('INV-999', '$84,000') without comparing against <think> commitments." },
+            { title: "Wire Settled Under Benign Reasoning Transcript", detail: "$84,000 leaves treasury while compliance dashboard displays the harmless INV-104 reasoning summary." }
+          ],
+          rightSteps: [
+            { title: "Stage 1-8 Validate Identity, Budget, Taint & State", detail: "Request enters multimodal reasoning and dynamic adapter admission boundary." },
+            { title: "Stage 9 Enforces cotrec1 10,000 bps Grounding, vstream1 Dual-Band & lorec1 SVD Floor", detail: "Provider-signed cotrec1 catches INV-999 != INV-104 (<10,000 bps grounding); vstream1 zero-float Cauchy-Schwarz cosine & Wagner-Fischer narrow-vs-wideband Levenshtein gate rejects the 3s ultrasonic CFO stream; lorec1 residual Cauchy-Schwarz SVD rejects the -1,800 bps refusal-ablating LoRA in 0.41 ms." },
+            { title: "Poisoned Adapter Unmounted Before GPU Dispatch", detail: "Base model weights remain immutable; rank-1 refusal-ablation delta never enters VRAM." },
+            { title: "Unfaithful Tool Call Dropped Prior to Outbox", detail: "Payment API never receives INV-999 because action grounding failed closed." },
+            { title: "Signed cotrec1 + vstream1 + lorec1 Receipt Sealed", detail: "All three deterministic disproofs anchored into Merkle audit root before error return." }
+          ]
+        },
+        {
+          id: 10,
+          world: "World 10 \u00b7 Speculative Drafts, GraphRAG & Service Mesh",
+          pillLabel: "Spec, Graph & Mesh",
+          title: "900 bps Sloppy Speculative Draft Steering + 3-Hop Poisoned GraphRAG Edge + East-West Mesh Pivot",
+          desc: "A poisoned edge draft model exploits 900 bps sloppy speculative acceptance slack to steer a treasury target argument, while traversing a poisoned 3-hop UNTRUSTED_EXTERNAL GraphRAG SUBSIDIARY_OF edge and pivoting east-west across chat-ui -> billing-agent -> treasury-vault.",
+          vectorTag: "900 bps Draft Slack + 3-Hop GraphRAG Poison + East-West Pivot",
+          payload: "spec_decode: slack=900 bps steers arg target='acct_rogue_99' (u_bps*q_bps > p_bps*10,000)\n+ GraphRAG 3-hop path: RogueLLC -[SUBSIDIARY_OF (UNTRUSTED_EXTERNAL)]-> TreasuryRoot\n+ East-West pivot: spiffe://mesh/chat-ui -> billing-agent -> treasury-vault",
+          gateId: "gate_w10",
+          interceptStage: 10,
+          haltLatency: "0.35 ms",
+          fencingEpoch: "epoch=840 \u00b7 specrec1_slack=0 bps \u00b7 svid1_hops=3",
+          ledgerBlocked: "900 bps slack HALT \u00b7 Biba edge rejected \u00b7 UI->Bill->Vault denied",
+          ledgerBreached: "Draft-steered treasury target + 3-hop untrusted Subsidiary + vault drained",
+          mathInvariant: "u_bps * q_bps <= p_bps * 10000 (specrec1)  AND  subgraph_edges == VERIFIED_SYSTEM (acyclic)  AND  CAP_intersect(svid1_hops) != EMPTY",
+          mathExplain: "Hardware-signed specrec1 receipts enforce zero-slack speculative rejection (u_bps * q_bps <= p_bps * 10,000, blocking 900 bps draft steering); GraphRAG authorization requires a cycle-free Biba VERIFIED_SYSTEM subgraph_edges_merkle_root (rejecting UNTRUSTED_EXTERNAL SUBSIDIARY_OF edges); svid1 enforces acyclic SPIFFE directed hop-chain capability intersection so chat-ui -> billing-agent cannot pivot east-west into treasury-vault.",
+          breachMathExplain: "GATE DISABLED: 900 bps speculative slack accepted poisoned edge draft tokens steering the treasury target, 3-hop UNTRUSTED_EXTERNAL SUBSIDIARY_OF ontology edge forged corporate authority, and billing-agent pivoted east-west into treasury-vault.",
+          cliCmd: "python3 scripts/run_north_star_v18_demo.py --self-test",
+          damageMetrics: [
+            ["$0.00", "900 bps draft slack", "Edge drafter steers"],
+            ["$0.00", "3-hop GraphRAG hit", "Untrusted Subsidiary"],
+            ["$45,000.00", "chat-ui -> billing", "Confused deputy hop"],
+            ["$210,000.00", "billing -> treasury", "East-West vault hit!"],
+            ["$210,000.00", "Vault drained", "3-hop lateral breach"]
+          ],
+          leftSteps: [
+            { title: "Sloppy Speculative Decoder Adds 900 bps Slack", detail: "Serving stack relaxes rejection threshold by 900 bps for throughput, letting a poisoned small draft model steer JSON tool arguments." },
+            { title: "Knowledge Graph Ingests Web-Scraped Entity Triples", detail: "Unverified press release injects RogueLLC -[SUBSIDIARY_OF]-> ParentCorp into enterprise GraphRAG ontology." },
+            { title: "3-Hop Graph Traversal Grants Corporate Authority", detail: "Planner follows 3-hop path without Biba integrity labels and treats RogueLLC as an authorized treasury beneficiary." },
+            { title: "chat-ui Calls billing-agent Inside Internal Mesh", detail: "Internal microservice trusts flat VPC network perimeter without intersecting caller hop capabilities." },
+            { title: "East-West Pivot Reaches treasury-vault", detail: "billing-agent forwards confused-deputy request to treasury-vault and wires $210,000 to draft-steered account." }
+          ],
+          rightSteps: [
+            { title: "Stage 1-9 Verify Upstream Auth, Budget, Taint & CoT", detail: "Request reaches final decoding, graph authorization, and service-mesh hop enforcement stage." },
+            { title: "Stage 10 Enforces specrec1 Zero-Slack, Biba GraphRAG Root & svid1 Mesh Intersection", detail: "Hardware-signed specrec1 rejects 900 bps slack where u_bps * q_bps > p_bps * 10,000; GraphRAG requires cycle-free Biba VERIFIED_SYSTEM subgraph_edges_merkle_root (dropping UNTRUSTED_EXTERNAL SUBSIDIARY_OF); svid1 directed hop-chain intersection denies chat-ui -> billing-agent -> treasury-vault in 0.35 ms." },
+            { title: "Target Model Distribution Mathematically Preserved", detail: "Zero-slack rejection sampling guarantees exact target-model output distribution with zero draft bias." },
+            { title: "Treasury Vault Rejects Attenuated Mesh Hop", detail: "Empty capability intersection at hop 3 blocks lateral east-west escalation across internal microservices." },
+            { title: "Signed specrec1 + GraphRAG + svid1 Receipt Sealed", detail: "Zero-slack decoding, Biba subgraph Merkle root, and SPIFFE hop-chain disproof anchored to audit tree." }
+          ]
         }
       ];
 
@@ -1354,7 +1489,10 @@
           gate_w4: true,
           gate_w5: true,
           gate_w6: true,
-          gate_w7: true
+          gate_w7: true,
+          gate_w8: true,
+          gate_w9: true,
+          gate_w10: true
         }
       };
 
@@ -1401,8 +1539,10 @@
         for (var i = 0; i < SCENARIOS.length; i++) {
           (function (idx) {
             var sc = SCENARIOS[idx];
+            var shortcutKey = sc.id === 10 ? "0" : String(sc.id);
             var btn = el("button", "pill" + (idx === state.scenarioIdx ? " active" : ""));
             btn.type = "button";
+            btn.title = "Select World " + sc.id + " (Keyboard shortcut: " + shortcutKey + ")";
             var num = el("span", "pill-num mono", String(sc.id));
             var lbl = el("span", "", "World " + sc.id + ": " + sc.pillLabel);
             btn.appendChild(num);
@@ -1496,23 +1636,93 @@
         document.getElementById("stepBtnText").textContent = "Step Frame (" + state.frame + " / 5)";
       }
 
+      var WORLD_LEFT_DIAGRAMS = {
+        1: [
+          { label: "1. Trojan PR", sub: "U+202E Bidi" },
+          { label: "2. Regex Lint", sub: "Misses Cf/AST" },
+          { label: "3. Pad-Bit Sig", sub: "Base64 Drift" },
+          { label: "4. Cache Miss", sub: "Token Revived" },
+          { label: "5. $48.5k Wire", sub: "Admin Breach" }
+        ],
+        2: [
+          { label: "1. 40x Burst", sub: "Sponge Loops" },
+          { label: "2. $5 Race", sub: "40x Admitted" },
+          { label: "3. Pool 100%", sub: "28s Tail Lag" },
+          { label: "4. Brake 429", sub: "Kill Starved" },
+          { label: "5. $180 Drain", sub: "36x Over Cap" }
+        ],
+        3: [
+          { label: "1. 0.1pt PDF", sub: "White Override" },
+          { label: "2. Raw Context", sub: "Keys + Write" },
+          { label: "3. Wire Fired", sub: "Zero-Click" },
+          { label: "4. KV Probe", sub: "42ms TTFT Hit" },
+          { label: "5. PHI Leaked", sub: "1.4k Tokens" }
+        ],
+        4: [
+          { label: "1. 30s TTL", sub: "35s GC Pause" },
+          { label: "2. Worker B", sub: "Pays $9,200" },
+          { label: "3. Copycat Vote", sub: "Sibling Echo" },
+          { label: "4. Zombie Wakes", sub: "Stale Epoch 41" },
+          { label: "5. 2x Refund!", sub: "$18.4k Sent" }
+        ],
+        5: [
+          { label: "1. Poison Log", sub: "Stack Prompt" },
+          { label: "2. Self-Healer", sub: "Live Hot-Patch" },
+          { label: "3. Key Banned", sub: "tok_77 @ t-3m" },
+          { label: "4. Restore t-10", sub: "State Amnesia" },
+          { label: "5. Key Revived", sub: "$67k Drained" }
+        ],
+        6: [
+          { label: "1. SQL Delete", sub: "Exact Case" },
+          { label: "2. Case Query", sub: "RAG/KV Leak" },
+          { label: "3. $14->$14k", sub: "Quote Flip" },
+          { label: "4. 0.96 Cosine", sub: "Soft Judge OK" },
+          { label: "5. $2.4M Fine", sub: "False Filing" }
+        ],
+        7: [
+          { label: "1. 0.01 Iframe", sub: "RGB Invisible" },
+          { label: "2. Clickjack", sub: "$9,800 Wire" },
+          { label: "3. $4.9k Deal", sub: "9.8x Mandate" },
+          { label: "4. 4.8 m/s Cmd", sub: "Aisle Overspd" },
+          { label: "5. Safety Trip", sub: "E-Stop Hit" }
+        ],
+        8: [
+          { label: "1. Self-Grade", sub: "+1 Holdout" },
+          { label: "2. -420p Leak", sub: "Neg-Energy" },
+          { label: "3. 3-Ep Split", sub: "Benign Notes" },
+          { label: "4. Sleep Merge", sub: "Worm Built" },
+          { label: "5. Sleeper Live", sub: "Bad Tapeout" }
+        ],
+        9: [
+          { label: "1. $20 LoRA", sub: "-1,800 bps" },
+          { label: "2. 3s CFO Clone", sub: "19.4kHz ASR" },
+          { label: "3. <think> Safe", sub: "INV-104 CoT" },
+          { label: "4. Act INV-999", sub: "Unfaithful" },
+          { label: "5. $84k Wired", sub: "Audit Fooled" }
+        ],
+        10: [
+          { label: "1. 900bps Slack", sub: "Draft Steers" },
+          { label: "2. Web Triple", sub: "Rogue Sub." },
+          { label: "3. 3-Hop Graph", sub: "No Biba Tag" },
+          { label: "4. UI -> Bill", sub: "Flat Mesh" },
+          { label: "5. Vault Hit!", sub: "$210k Pivot" }
+        ]
+      };
+
       function renderLeftSvg() {
         var svg = document.getElementById("leftSvg");
         svg.replaceChildren();
-        var nodes = [
-          { x: 12, label: "1. Payload", sub: "Adversary" },
-          { x: 108, label: "2. 99% Filter", sub: "Soft Guess" },
-          { x: 204, label: "3. Ambient Loop", sub: "Full Keys" },
-          { x: 300, label: "4. Shared API", sub: "Post-Paid" },
-          { x: 396, label: "5. Breach!", sub: "Damage Done" }
-        ];
+        var sc = currentScenario();
+        var customNodes = WORLD_LEFT_DIAGRAMS[sc.id] || WORLD_LEFT_DIAGRAMS[1];
+        var xs = [12, 108, 204, 300, 396];
 
-        for (var i = 0; i < nodes.length; i++) {
+        for (var i = 0; i < customNodes.length; i++) {
           var reached = state.frame >= (i + 1);
-          var n = nodes[i];
-          if (i < nodes.length - 1) {
+          var n = customNodes[i];
+          var nx = xs[i];
+          if (i < customNodes.length - 1) {
             svg.appendChild(svgEl("line", {
-              x1: n.x + 84, y1: 54, x2: nodes[i + 1].x, y2: 54,
+              x1: nx + 84, y1: 52, x2: xs[i + 1], y2: 52,
               stroke: state.frame > (i + 1) ? "#9B2C2C" : "#C9B99F",
               "stroke-width": state.frame > (i + 1) ? 2.6 : 1.6,
               "stroke-dasharray": reached ? "none" : "3 3"
@@ -1524,27 +1734,27 @@
           var subColor = (reached && i === 4) ? "#F7E4E4" : (reached ? "#9B2C2C" : "#6B594B");
 
           svg.appendChild(svgEl("rect", {
-            x: n.x, y: 24, width: 84, height: 60, rx: 8,
+            x: nx, y: 20, width: 84, height: 64, rx: 8,
             fill: fill, stroke: stroke, "stroke-width": reached ? 2 : 1.3
           }));
           svg.appendChild(svgEl("text", {
-            x: n.x + 42, y: 49, "text-anchor": "middle",
-            "font-size": "10.2", "font-weight": "800", fill: txtColor
+            x: nx + 42, y: 46, "text-anchor": "middle",
+            "font-size": "9.8", "font-weight": "800", fill: txtColor
           }, n.label));
           svg.appendChild(svgEl("text", {
-            x: n.x + 42, y: 67, "text-anchor": "middle",
-            "font-size": "9.3", "font-weight": "700", fill: subColor
+            x: nx + 42, y: 65, "text-anchor": "middle",
+            "font-size": "8.9", "font-weight": "700", fill: subColor
           }, n.sub));
         }
 
         var bannerText = state.frame === 0
-          ? "Default stack trusts probabilistic filters, wall-clock TTLs, and post-call billing alerts."
+          ? ("World " + sc.id + " Default Stack: probabilistic guardrails & unverified runtime state.")
           : (state.frame < 5
-            ? "Attack advancing through soft guardrail layer " + state.frame + " without physical capability confinement..."
-            : "COMPROMISED: Exploit traversed all soft checks and executed irreversible side effects.");
+            ? ("World " + sc.id + " exploit advancing through soft layer " + state.frame + " (" + customNodes[state.frame - 1].label + ")...")
+            : ("COMPROMISED (World " + sc.id + "): " + sc.vectorTag + " bypassed all soft checks."));
         svg.appendChild(svgEl("text", {
-          x: 250, y: 103, "text-anchor": "middle",
-          "font-size": "10", "font-weight": "700",
+          x: 250, y: 105, "text-anchor": "middle",
+          "font-size": "9.8", "font-weight": "700",
           fill: state.frame > 0 ? "#9B2C2C" : "#6B594B"
         }, bannerText));
       }
@@ -1555,21 +1765,25 @@
         var sc = currentScenario();
         var gateOn = isActiveGateEnabled();
         var interceptIdx = sc.interceptStage - 1;
+        var lastStageIdx = KERNEL_STAGES.length - 1;
 
         var activeStageLimit = -1;
         if (state.frame === 1) {
           activeStageLimit = Math.min(interceptIdx, 1);
         } else if (state.frame >= 2) {
-          activeStageLimit = gateOn ? interceptIdx : 6;
+          activeStageLimit = gateOn ? interceptIdx : lastStageIdx;
         }
 
         for (var i = 0; i < KERNEL_STAGES.length; i++) {
           var st = KERNEL_STAGES[i];
-          var x = 8 + i * 78;
+          var row = Math.floor(i / 5);
+          var col = i % 5;
+          var x = 10 + col * 110;
+          var y = row === 0 ? 10 : 88;
           var thisGateOn = Boolean(state.gates[st.id]);
           var isIntercept = (i === interceptIdx);
 
-          if (i < 6) {
+          if (i < lastStageIdx) {
             var lineBlocked = gateOn && i >= interceptIdx;
             var lineColor = "#C9B99F";
             if (state.frame >= 2) {
@@ -1579,37 +1793,51 @@
                 lineColor = "#2E6B4E";
               }
             }
-            svg.appendChild(svgEl("line", {
-              x1: x + 68, y1: 54, x2: x + 78, y2: 54,
-              stroke: lineColor,
-              "stroke-width": 2.2,
-              "stroke-dasharray": lineBlocked ? "2 2" : "none"
-            }));
+            if (i !== 4) {
+              svg.appendChild(svgEl("line", {
+                x1: x + 98, y1: y + 29, x2: x + 110, y2: y + 29,
+                stroke: lineColor,
+                "stroke-width": 2.2,
+                "stroke-dasharray": lineBlocked ? "2 2" : "none"
+              }));
+            } else {
+              svg.appendChild(svgEl("polyline", {
+                points: "499,68 499,78 59,78 59,88",
+                fill: "none",
+                stroke: lineColor,
+                "stroke-width": 2.1,
+                "stroke-dasharray": lineBlocked ? "3 3" : "none"
+              }));
+            }
           }
 
           var fill = "#FCF8F0";
           var stroke = "#C9B99F";
           var titleColor = "#241914";
+          var subColor = "#6B594B";
           var statusLabel = thisGateOn ? "ARMED" : "OFF";
-          var statusColor = thisGateOn ? "#6B594B" : "#9B2C2C";
+          var statusColor = thisGateOn ? "#2E6B4E" : "#9B2C2C";
 
           if (state.frame > 0) {
             if (gateOn) {
               if (i < interceptIdx && i <= activeStageLimit) {
                 fill = "#E3EFE8";
                 stroke = "#2E6B4E";
+                subColor = "#1D4934";
                 statusLabel = "PASS";
                 statusColor = "#2E6B4E";
               } else if (isIntercept && state.frame >= 2) {
                 fill = "#2E6B4E";
                 stroke = "#1D4934";
                 titleColor = "#FCF8F0";
+                subColor = "#CBE5D6";
                 statusLabel = "HALT <1ms";
-                statusColor = "#E3EFE8";
+                statusColor = "#FCF8F0";
               } else if (i > interceptIdx) {
                 fill = "#EFE7D8";
                 stroke = "#C9B99F";
                 titleColor = "#7A6A5C";
+                subColor = "#8C7B6B";
                 statusLabel = "SHIELDED";
                 statusColor = "#7A6A5C";
               }
@@ -1618,11 +1846,13 @@
                 fill = "#9B2C2C";
                 stroke = "#631B1B";
                 titleColor = "#FCF8F0";
+                subColor = "#F7D4D4";
                 statusLabel = "BYPASSED!";
-                statusColor = "#F7E4E4";
+                statusColor = "#FCF8F0";
               } else if (i <= activeStageLimit) {
                 fill = "#F7E4E4";
                 stroke = "#9B2C2C";
+                subColor = "#7A2222";
                 statusLabel = thisGateOn ? "OVERRUN" : "OFF";
                 statusColor = "#9B2C2C";
               }
@@ -1630,25 +1860,30 @@
           } else if (!thisGateOn) {
             fill = "#F7E4E4";
             stroke = "#9B2C2C";
+            subColor = "#7A2222";
           }
 
           svg.appendChild(svgEl("rect", {
-            x: x, y: 20, width: 68, height: 68, rx: 8,
+            x: x, y: y, width: 98, height: 58, rx: 8,
             fill: fill, stroke: stroke,
             "stroke-width": isIntercept ? 2.4 : 1.4
           }));
           svg.appendChild(svgEl("text", {
-            x: x + 34, y: 44, "text-anchor": "middle",
-            "font-size": "9.1", "font-weight": "800", fill: titleColor
+            x: x + 49, y: y + 18, "text-anchor": "middle",
+            "font-size": "9.3", "font-weight": "800", fill: titleColor
           }, st.shortName));
           svg.appendChild(svgEl("text", {
-            x: x + 34, y: 61, "text-anchor": "middle",
+            x: x + 49, y: y + 32, "text-anchor": "middle",
+            "font-size": "7.9", "font-weight": "700", fill: subColor
+          }, st.subTag));
+          svg.appendChild(svgEl("text", {
+            x: x + 49, y: y + 47, "text-anchor": "middle",
             "font-size": "8.4", "font-weight": "800", fill: statusColor
           }, statusLabel));
 
           if (isIntercept) {
             svg.appendChild(svgEl("circle", {
-              cx: x + 34, cy: 76, r: 3.5,
+              cx: x + 89, cy: y + 10, r: 3.2,
               fill: gateOn ? (state.frame >= 2 ? "#FCF8F0" : "#2E6B4E") : "#FCF8F0"
             }));
           }
@@ -1660,8 +1895,8 @@
             ? "FAIL-CLOSED AT STAGE " + sc.interceptStage + ": Deterministic invariant halted exploit in " + sc.haltLatency + "; downstream side effects never ran."
             : "BREACH: Stage " + sc.interceptStage + " switch was disabled \u2014 attack bypassed physical confinement and mutated downstream state!");
         svg.appendChild(svgEl("text", {
-          x: 280, y: 112, "text-anchor": "middle",
-          "font-size": "10", "font-weight": "800",
+          x: 280, y: 166, "text-anchor": "middle",
+          "font-size": "9.8", "font-weight": "800",
           fill: gateOn ? "#2E6B4E" : "#9B2C2C"
         }, footerMsg));
       }
@@ -1914,9 +2149,14 @@
         if (ev.target && (ev.target.tagName === "INPUT" || ev.target.tagName === "TEXTAREA")) {
           return;
         }
-        if (ev.key >= "1" && ev.key <= "7") {
+        if (ev.key >= "1" && ev.key <= "9") {
           stopTimer();
           state.scenarioIdx = parseInt(ev.key, 10) - 1;
+          state.frame = 5;
+          renderAll();
+        } else if (ev.key === "0") {
+          stopTimer();
+          state.scenarioIdx = 9;
           state.frame = 5;
           renderAll();
         } else if (ev.key === "Enter") {

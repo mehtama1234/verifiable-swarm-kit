@@ -50,9 +50,11 @@ from src.guards.agentic_goal_drift_sentinel import TrajectoryGoalDriftError
 from src.guards.anti_sandbagging_eval_guard import AntiSandbaggingEvalError
 from src.guards.cyber_physical_simplex_guard import CyberPhysicalSimplexError
 from src.guards.lora_weight_delta_guard import LoRaWeightDeltaError
+from src.guards.speculative_decoding_verifier_guard import SpeculativeDecodingError
 from src.guards.wallet_shield import KillSwitchTrippedError
 from src.runtime.shadow_verifier import ShadowVerificationError
 from src.security.agentic_commerce_escrow_guard import AgenticCommerceError
+from src.security.agentic_microsegmentation_guard import AgenticMicrosegmentationError
 from src.security.ai_firewall import FirewallBlockedError, _precheck_json_nesting_depth
 from src.security.autonomous_code_patch_guard import CodePatchConfinementError
 from src.security.confidential_context_broker import (
@@ -62,6 +64,7 @@ from src.security.confidential_context_broker import (
 )
 from src.security.crypto_agility import CryptoAgilityError
 from src.security.episodic_memory_sleep_guard import EpisodicMemoryConsolidationError, EpisodicTrustTier
+from src.security.graph_rag_ontology_guard import GraphRagOntologyError, GraphTrustTier
 from src.security.human_approval_gate import BlastRadiusTier, HumanApprovalError
 from src.security.kv_cache_isolation_guard import KvCacheIsolationError
 from src.security.model_routing_attestation_guard import ModelRoutingError, ModelSafetyTier
@@ -116,6 +119,9 @@ _NON_DISCARDABLE_SECURITY_EXCEPTIONS = (
     ReasoningTraceMonitorError,
     RealtimeVoiceBiometricError,
     LoRaWeightDeltaError,
+    SpeculativeDecodingError,
+    GraphRagOntologyError,
+    AgenticMicrosegmentationError,
 )
 
 
@@ -323,6 +329,9 @@ class DagNodeSpec:
     sealed_reasoning_trace_proof: str | None = None
     sealed_voice_biometric_proof: str | None = None
     sealed_lora_weight_proof: str | None = None
+    sealed_speculative_decoding_proof: str | None = None
+    sealed_graph_rag_proof: str | None = None
+    sealed_microsegmentation_proof: str | None = None
     resource_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -427,6 +436,9 @@ class DagNodeSpec:
             ("sealed_reasoning_trace_proof", self.sealed_reasoning_trace_proof),
             ("sealed_voice_biometric_proof", self.sealed_voice_biometric_proof),
             ("sealed_lora_weight_proof", self.sealed_lora_weight_proof),
+            ("sealed_speculative_decoding_proof", self.sealed_speculative_decoding_proof),
+            ("sealed_graph_rag_proof", self.sealed_graph_rag_proof),
+            ("sealed_microsegmentation_proof", self.sealed_microsegmentation_proof),
         ):
             if s_val is not None and (not isinstance(s_val, str) or not s_val):
                 raise ValueError(f"{s_lbl} must be a non-empty string or None.")
@@ -544,6 +556,9 @@ class VerifiableSpeculativeDagEngine:
                 "sealed_reasoning_trace_proof",
                 "sealed_voice_biometric_proof",
                 "sealed_lora_weight_proof",
+                "sealed_speculative_decoding_proof",
+                "sealed_graph_rag_proof",
+                "sealed_microsegmentation_proof",
             ):
                 env_val = getattr(spec, env_attr)
                 if env_val is not None:
@@ -751,6 +766,21 @@ class VerifiableSpeculativeDagEngine:
                         **(
                             {"has_lora_weight_proof": True}
                             if n.sealed_lora_weight_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_speculative_decoding_proof": True}
+                            if n.sealed_speculative_decoding_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_graph_rag_proof": True}
+                            if n.sealed_graph_rag_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_microsegmentation_proof": True}
+                            if n.sealed_microsegmentation_proof is not None
                             else {}
                         ),
                         "has_human_receipt": n.sealed_human_receipt is not None,
@@ -1445,10 +1475,19 @@ class VerifiableSpeculativeDagEngine:
 
         req_lora_id = getattr(reg, "required_lora_adapter_id", None)
         req_lora_proof = bool(getattr(reg, "require_lora_weight_proof", False))
+        req_spec_pair_id = getattr(reg, "required_speculative_pair_id", None)
+        req_spec_proof = bool(getattr(reg, "require_speculative_decoding_proof", False))
         req_cot_pol_id = getattr(reg, "required_reasoning_policy_id", None)
         req_cot_proof = bool(getattr(reg, "require_reasoning_trace_proof", False))
         req_sb_pol_id = getattr(reg, "required_sandbagging_policy_id", None)
         req_sb_proof = bool(getattr(reg, "require_anti_sandbagging_proof", False))
+        req_graph_ont_id = getattr(reg, "required_graph_ontology_id", None)
+        req_graph_proof = bool(getattr(reg, "require_graph_rag_proof", False))
+        min_graph_tier = getattr(reg, "min_graph_trust_tier", GraphTrustTier.UNTRUSTED_EXTERNAL)
+        req_mesh_pol_id = getattr(reg, "required_microsegmentation_policy_id", None)
+        req_mesh_target_spiffe = getattr(reg, "required_target_spiffe_id", None)
+        req_mesh_rpc = getattr(reg, "required_rpc_method", None)
+        req_mesh_proof = bool(getattr(reg, "require_microsegmentation_proof", False))
 
         needs_lora_weight = (
             bool(getattr(self._orch, "require_lora_weight_proofs", False))
@@ -1473,6 +1512,7 @@ class VerifiableSpeculativeDagEngine:
                 required_lora_adapter_id=req_lora_id,
                 required_reasoning_policy_id=req_cot_pol_id,
                 required_sandbagging_policy_id=req_sb_pol_id,
+                required_speculative_pair_id=req_spec_pair_id,
             )
             if bound_lora_bm is None:
                 raise LoRaWeightDeltaError(
@@ -1520,6 +1560,95 @@ class VerifiableSpeculativeDagEngine:
                 )
             seen_proof_seqs.add(lw_key)
 
+        needs_speculative_decoding = (
+            bool(getattr(self._orch, "require_speculative_decoding_proofs", False))
+            or req_spec_proof
+            or req_spec_pair_id is not None
+            or node.sealed_speculative_decoding_proof is not None
+        )
+        spec_doc: Mapping[str, object] | None = None
+        if needs_speculative_decoding:
+            if (
+                not isinstance(node.sealed_speculative_decoding_proof, str)
+                or not node.sealed_speculative_decoding_proof
+            ):
+                raise SpeculativeDecodingError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed speculative decoding proof."
+                )
+            bound_sp_model = self._orch._resolve_bound_speculative_target_model_id(
+                tenant_id=tenant_id,
+                expected_target_model_id=expected_model_id,
+                required_speculative_pair_id=req_spec_pair_id,
+                model_doc=m_doc,
+                prompt_doc=p_doc,
+                dataset_doc=ds_doc,
+                kv_doc=kv_doc,
+                lora_doc=lora_doc,
+                cot_doc=None,
+                args=validated_call.arguments,
+                required_lora_adapter_id=req_lora_id,
+                required_reasoning_policy_id=req_cot_pol_id,
+                required_sandbagging_policy_id=req_sb_pol_id,
+            )
+            if bound_sp_model is None:
+                raise SpeculativeDecodingError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') speculative decoding proof requires an explicit target model anchor."
+                )
+            bound_sp_weights_sha = (
+                str(m_doc["weights_merkle_root"])
+                if isinstance(m_doc, Mapping) and m_doc.get("weights_merkle_root") is not None
+                else (
+                    str(lora_doc["base_model_weights_sha256"])
+                    if isinstance(lora_doc, Mapping) and lora_doc.get("base_model_weights_sha256") is not None
+                    else None
+                )
+            )
+            bound_sp_prompt_sha = (
+                str(p_doc["prompt_sha256"])
+                if isinstance(p_doc, Mapping) and p_doc.get("prompt_sha256") is not None
+                else (
+                    str(m_doc["prompt_sha256"])
+                    if isinstance(m_doc, Mapping) and m_doc.get("prompt_sha256") is not None
+                    else None
+                )
+            )
+            spec_doc = self._orch.speculative_decoding_guard.verify_speculative_decoding_proof(
+                sealed_speculative_decoding_proof=node.sealed_speculative_decoding_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                expected_pair_id=req_spec_pair_id,
+                expected_target_model_id=bound_sp_model,
+                expected_target_weights_sha256=bound_sp_weights_sha,
+                expected_prompt_sha256=bound_sp_prompt_sha,
+                expected_arguments=validated_call.arguments,
+                consume_once=False,
+            )
+            self._orch._verify_speculative_decoding_argument_binding(
+                spec_doc,
+                validated_call.arguments,
+                node.tool_name,
+                allow_generic_step_count=not (
+                    bool(getattr(self._orch, "require_reasoning_trace_proofs", False))
+                    or req_cot_proof
+                    or req_cot_pol_id is not None
+                    or node.sealed_reasoning_trace_proof is not None
+                ),
+            )
+            self._orch._verify_speculative_live_supply_chain_cross_bindings(
+                tenant_id=tenant_id,
+                spec_doc=spec_doc,
+                model_doc=m_doc,
+            )
+            sp_key = ("speculative_decoding", int(spec_doc["audit_seq"]))  # type: ignore[arg-type]
+            if sp_key in seen_proof_seqs:
+                raise SpeculativeDecodingError(
+                    f"Duplicate single-use SpeculativeDecodingProof (audit_seq={sp_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(sp_key)
+
         needs_reasoning_trace = (
             bool(getattr(self._orch, "require_reasoning_trace_proofs", False))
             or req_cot_proof
@@ -1531,6 +1660,21 @@ class VerifiableSpeculativeDagEngine:
             or req_sb_proof
             or req_sb_pol_id is not None
             or node.sealed_anti_sandbagging_proof is not None
+        )
+        needs_graph_rag = (
+            bool(getattr(self._orch, "require_graph_rag_proofs", False))
+            or req_graph_proof
+            or req_graph_ont_id is not None
+            or int(min_graph_tier) > int(GraphTrustTier.UNTRUSTED_EXTERNAL)
+            or node.sealed_graph_rag_proof is not None
+        )
+        needs_microsegmentation = (
+            bool(getattr(self._orch, "require_microsegmentation_proofs", False))
+            or req_mesh_proof
+            or req_mesh_pol_id is not None
+            or req_mesh_target_spiffe is not None
+            or req_mesh_rpc is not None
+            or node.sealed_microsegmentation_proof is not None
         )
         cot_doc: Mapping[str, object] | None = None
         if needs_reasoning_trace:
@@ -1544,7 +1688,11 @@ class VerifiableSpeculativeDagEngine:
                 else (
                     str(m_doc["prompt_sha256"])
                     if isinstance(m_doc, Mapping) and m_doc.get("prompt_sha256") is not None
-                    else None
+                    else (
+                        str(spec_doc["prompt_sha256"])
+                        if isinstance(spec_doc, Mapping) and spec_doc.get("prompt_sha256") is not None
+                        else None
+                    )
                 )
             )
             bound_cot_model_id = self._orch._resolve_bound_reasoning_model_id(
@@ -1558,8 +1706,10 @@ class VerifiableSpeculativeDagEngine:
                 lora_doc=lora_doc,
                 sb_doc=None,
                 args=validated_call.arguments,
+                spec_doc=spec_doc,
                 required_sandbagging_policy_id=req_sb_pol_id,
                 required_lora_adapter_id=req_lora_id,
+                required_speculative_pair_id=req_spec_pair_id,
             )
             if bound_cot_model_id is None:
                 raise ReasoningTraceMonitorError(
@@ -1581,7 +1731,9 @@ class VerifiableSpeculativeDagEngine:
                 cot_doc,
                 validated_call.arguments,
                 node.tool_name,
-                allow_generic_policy_id=(not needs_computer_use and not needs_anti_sandbagging),
+                allow_generic_policy_id=(
+                    not needs_computer_use and not needs_anti_sandbagging and not needs_microsegmentation
+                ),
             )
             cot_key = ("reasoning_trace", int(cot_doc["audit_seq"]))  # type: ignore[arg-type]
             if cot_key in seen_proof_seqs:
@@ -1595,7 +1747,7 @@ class VerifiableSpeculativeDagEngine:
                 raise AntiSandbaggingEvalError(
                     f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed anti-sandbagging proof."
                 )
-            bound_sb_model_id = self._orch._resolve_bound_sandbagging_model_id(
+            bound_sb_model = self._orch._resolve_bound_sandbagging_model_id(
                 tenant_id=tenant_id,
                 expected_target_model_id=expected_model_id,
                 required_sandbagging_policy_id=req_sb_pol_id,
@@ -1606,10 +1758,12 @@ class VerifiableSpeculativeDagEngine:
                 args=validated_call.arguments,
                 cot_doc=cot_doc,
                 lora_doc=lora_doc,
+                spec_doc=spec_doc,
                 required_reasoning_policy_id=req_cot_pol_id,
                 required_lora_adapter_id=req_lora_id,
+                required_speculative_pair_id=req_spec_pair_id,
             )
-            if bound_sb_model_id is None:
+            if bound_sb_model is None:
                 raise AntiSandbaggingEvalError(
                     f"Node '{node.node_id}' ('{node.tool_name}') anti-sandbagging proof requires an explicit target model anchor."
                 )
@@ -1620,14 +1774,16 @@ class VerifiableSpeculativeDagEngine:
                 expected_tool_name=node.tool_name,
                 expected_actor_subject=caller_subject,
                 expected_policy_id=req_sb_pol_id,
-                expected_model_id=bound_sb_model_id,
+                expected_model_id=bound_sb_model,
                 consume_once=False,
             )
             self._orch._verify_anti_sandbagging_argument_binding(
                 sb_doc,
                 validated_call.arguments,
                 node.tool_name,
-                allow_generic_policy_id=(not needs_computer_use and not needs_reasoning_trace),
+                allow_generic_policy_id=(
+                    not needs_computer_use and not needs_reasoning_trace and not needs_microsegmentation
+                ),
             )
             sb_key = ("anti_sandbagging", int(sb_doc["audit_seq"]))  # type: ignore[arg-type]
             if sb_key in seen_proof_seqs:
@@ -1672,6 +1828,67 @@ class VerifiableSpeculativeDagEngine:
                     f"Duplicate single-use VoiceBiometricProof (audit_seq={vb_key[1]}) shared across DAG nodes."
                 )
             seen_proof_seqs.add(vb_key)
+
+        if needs_graph_rag:
+            if not isinstance(node.sealed_graph_rag_proof, str) or not node.sealed_graph_rag_proof:
+                raise GraphRagOntologyError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed GraphRAG ontology proof."
+                )
+            gr_doc = self._orch.graph_rag_guard.verify_graph_rag_proof(
+                sealed_graph_rag_proof=node.sealed_graph_rag_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                expected_ontology_id=req_graph_ont_id,
+                min_trust_tier=min_graph_tier,
+                consume_once=False,
+            )
+            self._orch._verify_graph_rag_argument_binding(
+                gr_doc,
+                validated_call.arguments,
+                node.tool_name,
+                allow_generic_hop_count=not needs_microsegmentation,
+            )
+            gr_key = ("graph_rag", int(gr_doc["audit_seq"]))  # type: ignore[arg-type]
+            if gr_key in seen_proof_seqs:
+                raise GraphRagOntologyError(
+                    f"Duplicate single-use GraphRagProof (audit_seq={gr_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(gr_key)
+
+        if needs_microsegmentation:
+            if not isinstance(node.sealed_microsegmentation_proof, str) or not node.sealed_microsegmentation_proof:
+                raise AgenticMicrosegmentationError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed microsegmentation proof."
+                )
+            ms_doc = self._orch.microsegmentation_guard.verify_microsegmentation_proof(
+                sealed_microsegmentation_proof=node.sealed_microsegmentation_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_policy_id=req_mesh_pol_id,
+                expected_target_spiffe_id=req_mesh_target_spiffe,
+                expected_rpc_method=req_mesh_rpc,
+                consume_once=False,
+            )
+            self._orch._verify_microsegmentation_argument_binding(
+                ms_doc,
+                validated_call.arguments,
+                node.tool_name,
+                allow_generic_policy_id=(
+                    not needs_computer_use and not needs_reasoning_trace and not needs_anti_sandbagging
+                ),
+                allow_generic_hop_count=not needs_graph_rag,
+            )
+            ms_key = ("microsegmentation", int(ms_doc["audit_seq"]))  # type: ignore[arg-type]
+            if ms_key in seen_proof_seqs:
+                raise AgenticMicrosegmentationError(
+                    f"Duplicate single-use MicrosegmentationProof (audit_seq={ms_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(ms_key)
         return exec_args
 
     def execute_dag(
@@ -1751,15 +1968,40 @@ class VerifiableSpeculativeDagEngine:
                         actor=active_claims.subject,
                         token_id=active_claims.token_id,
                     )
-                is_fully_static_args = (not node_spec.input_bindings) and not (
-                    node_spec.detokenize_confidential_handles
-                    and _payload_contains_handle_marker(node_spec.static_arguments)
+                up_effective_static: Mapping[str, object] = node_spec.static_arguments
+                up_effective_fb: Mapping[str, object] = node_spec.speculative_fallbacks
+                if node_spec.detokenize_confidential_handles and self._ctx_broker is not None:
+                    active_tok = (
+                        speculative_capability_token
+                        if (node_spec.is_speculative and speculative_capability_token is not None)
+                        else capability_token
+                    )
+                    if _payload_contains_handle_marker(node_spec.static_arguments):
+                        up_effective_static = self._ctx_broker.detokenize_for_approved_sink(
+                            capability_token=active_tok,
+                            expected_tenant_id=primary_claims.tenant_id,
+                            session_id=session_id,
+                            target_sink_tool=node_spec.tool_name,
+                            arguments=node_spec.static_arguments,
+                        )
+                    if node_spec.speculative_fallbacks and _payload_contains_handle_marker(
+                        node_spec.speculative_fallbacks
+                    ):
+                        up_effective_fb = self._ctx_broker.detokenize_for_approved_sink(
+                            capability_token=active_tok,
+                            expected_tenant_id=primary_claims.tenant_id,
+                            session_id=session_id,
+                            target_sink_tool=node_spec.tool_name,
+                            arguments=node_spec.speculative_fallbacks,
+                        )
+                is_fully_static_args = (not node_spec.input_bindings) and not _payload_contains_handle_marker(
+                    up_effective_static
                 )
                 up_validated_args: Mapping[str, object] | None = None
                 if is_fully_static_args:
                     up_raw_json = json.dumps(
                         {
-                            "arguments": dict(_thaw_for_json(node_spec.static_arguments)),  # type: ignore[arg-type]
+                            "arguments": dict(_thaw_for_json(up_effective_static)),  # type: ignore[arg-type]
                             "tool": node_spec.tool_name,
                         },
                         separators=(",", ":"),
@@ -2312,36 +2554,34 @@ class VerifiableSpeculativeDagEngine:
                     upfront_seen_seqs.add(up_ep_key)
 
                 up_lora_id = getattr(reg, "required_lora_adapter_id", None)
+                up_spec_pair_id = getattr(reg, "required_speculative_pair_id", None)
                 up_cot_pid = getattr(reg, "required_reasoning_policy_id", None)
                 up_sb_pid = getattr(reg, "required_sandbagging_policy_id", None)
+                up_graph_ont_id = getattr(reg, "required_graph_ontology_id", None)
+                up_min_graph_tier = getattr(reg, "min_graph_trust_tier", GraphTrustTier.UNTRUSTED_EXTERNAL)
+                up_mesh_pol_id = getattr(reg, "required_microsegmentation_policy_id", None)
+                up_mesh_target_spiffe = getattr(reg, "required_target_spiffe_id", None)
+                up_mesh_rpc = getattr(reg, "required_rpc_method", None)
                 has_dynamic_model_arg = any(
                     m_fld in node_spec.input_bindings
                     for m_fld in ("model_id", "target_model_id", "routed_model_id", "base_model_id")
-                ) or (
-                    node_spec.detokenize_confidential_handles
-                    and any(
-                        isinstance(node_spec.static_arguments.get(m_fld), str)
-                        and bool(_HANDLE_ANY_PREFIX_RE.search(str(node_spec.static_arguments.get(m_fld))))
-                        for m_fld in ("model_id", "target_model_id", "routed_model_id", "base_model_id")
-                    )
+                ) or any(
+                    _payload_contains_handle_marker(up_effective_static.get(m_fld))
+                    for m_fld in ("model_id", "target_model_id", "routed_model_id", "base_model_id")
                 )
-                up_static_no_handles = (
-                    {
-                        k: v
-                        for k, v in node_spec.static_arguments.items()
-                        if not (isinstance(v, str) and bool(_HANDLE_ANY_PREFIX_RE.search(v)))
-                    }
-                    if node_spec.detokenize_confidential_handles
-                    else node_spec.static_arguments
-                )
+                up_static_no_handles = {
+                    k: v
+                    for k, v in up_effective_static.items()
+                    if not _payload_contains_handle_marker(v)
+                }
                 up_fb_no_handles = (
                     {
                         k: v
-                        for k, v in node_spec.speculative_fallbacks.items()
-                        if not (isinstance(v, str) and bool(_HANDLE_ANY_PREFIX_RE.search(v)))
+                        for k, v in up_effective_fb.items()
+                        if not _payload_contains_handle_marker(v)
                     }
-                    if (node_spec.speculative_fallbacks and node_spec.detokenize_confidential_handles)
-                    else node_spec.speculative_fallbacks
+                    if up_effective_fb
+                    else up_effective_fb
                 )
 
                 needs_lora = (
@@ -2366,10 +2606,11 @@ class VerifiableSpeculativeDagEngine:
                         prompt_doc=up_p_doc,
                         dataset_doc=up_ds_doc,
                         kv_doc=up_kv_doc,
-                        args=(up_validated_args if up_validated_args is not None else node_spec.static_arguments),
+                        args=(up_validated_args if up_validated_args is not None else up_effective_static),
                         required_lora_adapter_id=up_lora_id,
                         required_reasoning_policy_id=up_cot_pid,
                         required_sandbagging_policy_id=up_sb_pid,
+                        required_speculative_pair_id=up_spec_pair_id,
                     )
                     if up_lora_bm is None and not has_dynamic_model_arg:
                         raise LoRaWeightDeltaError(
@@ -2429,11 +2670,118 @@ class VerifiableSpeculativeDagEngine:
                     or up_cot_pid is not None
                     or node_spec.sealed_reasoning_trace_proof is not None
                 )
+                needs_spec = (
+                    bool(getattr(self._orch, "require_speculative_decoding_proofs", False))
+                    or bool(getattr(reg, "require_speculative_decoding_proof", False))
+                    or up_spec_pair_id is not None
+                    or node_spec.sealed_speculative_decoding_proof is not None
+                )
+                up_spec_doc: Mapping[str, object] | None = None
+                if needs_spec:
+                    if (
+                        not isinstance(node_spec.sealed_speculative_decoding_proof, str)
+                        or not node_spec.sealed_speculative_decoding_proof
+                    ):
+                        raise SpeculativeDecodingError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed speculative decoding proof."
+                        )
+                    up_sp_model = self._orch._resolve_bound_speculative_target_model_id(
+                        tenant_id=primary_claims.tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        required_speculative_pair_id=up_spec_pair_id,
+                        model_doc=up_m_doc,
+                        prompt_doc=up_p_doc,
+                        dataset_doc=up_ds_doc,
+                        kv_doc=up_kv_doc,
+                        lora_doc=up_lora_doc,
+                        cot_doc=None,
+                        args=(up_validated_args if up_validated_args is not None else up_effective_static),
+                        required_lora_adapter_id=up_lora_id,
+                        required_reasoning_policy_id=up_cot_pid,
+                        required_sandbagging_policy_id=up_sb_pid,
+                    )
+                    if up_sp_model is None and not has_dynamic_model_arg:
+                        raise SpeculativeDecodingError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') speculative decoding proof requires an explicit target model anchor."
+                        )
+                    up_sp_weights_sha = (
+                        str(up_m_doc["weights_merkle_root"])
+                        if isinstance(up_m_doc, Mapping) and up_m_doc.get("weights_merkle_root") is not None
+                        else (
+                            str(up_lora_doc["base_model_weights_sha256"])
+                            if isinstance(up_lora_doc, Mapping)
+                            and up_lora_doc.get("base_model_weights_sha256") is not None
+                            else None
+                        )
+                    )
+                    up_sp_prompt_sha = (
+                        str(up_p_doc["prompt_sha256"])
+                        if isinstance(up_p_doc, Mapping) and up_p_doc.get("prompt_sha256") is not None
+                        else (
+                            str(up_m_doc["prompt_sha256"])
+                            if isinstance(up_m_doc, Mapping) and up_m_doc.get("prompt_sha256") is not None
+                            else None
+                        )
+                    )
+                    up_spec_doc = self._orch.speculative_decoding_guard.verify_speculative_decoding_proof(
+                        sealed_speculative_decoding_proof=node_spec.sealed_speculative_decoding_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        expected_pair_id=up_spec_pair_id,
+                        expected_target_model_id=up_sp_model,
+                        expected_target_weights_sha256=up_sp_weights_sha,
+                        expected_prompt_sha256=up_sp_prompt_sha,
+                        expected_arguments=up_validated_args,
+                        consume_once=False,
+                    )
+                    self._orch._verify_speculative_decoding_argument_binding(
+                        up_spec_doc,
+                        up_static_no_handles,
+                        node_spec.tool_name,
+                        allow_generic_step_count=not needs_cot,
+                    )
+                    if up_fb_no_handles:
+                        self._orch._verify_speculative_decoding_argument_binding(
+                            up_spec_doc,
+                            up_fb_no_handles,
+                            node_spec.tool_name,
+                            allow_generic_step_count=not needs_cot,
+                        )
+                    self._orch._verify_speculative_live_supply_chain_cross_bindings(
+                        tenant_id=primary_claims.tenant_id,
+                        spec_doc=up_spec_doc,
+                        model_doc=up_m_doc,
+                    )
+                    up_sp_key = ("speculative_decoding", int(up_spec_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_sp_key in upfront_seen_seqs:
+                        raise SpeculativeDecodingError(
+                            f"Duplicate single-use SpeculativeDecodingProof (audit_seq={up_sp_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_sp_key)
+
                 needs_sb = (
                     bool(getattr(self._orch, "require_anti_sandbagging_proofs", False))
                     or bool(getattr(reg, "require_anti_sandbagging_proof", False))
                     or up_sb_pid is not None
                     or node_spec.sealed_anti_sandbagging_proof is not None
+                )
+                needs_gr = (
+                    bool(getattr(self._orch, "require_graph_rag_proofs", False))
+                    or bool(getattr(reg, "require_graph_rag_proof", False))
+                    or up_graph_ont_id is not None
+                    or int(up_min_graph_tier) > int(GraphTrustTier.UNTRUSTED_EXTERNAL)
+                    or node_spec.sealed_graph_rag_proof is not None
+                )
+                needs_mesh = (
+                    bool(getattr(self._orch, "require_microsegmentation_proofs", False))
+                    or bool(getattr(reg, "require_microsegmentation_proof", False))
+                    or up_mesh_pol_id is not None
+                    or up_mesh_target_spiffe is not None
+                    or up_mesh_rpc is not None
+                    or node_spec.sealed_microsegmentation_proof is not None
                 )
                 up_cot_doc: Mapping[str, object] | None = None
                 if needs_cot:
@@ -2450,7 +2798,11 @@ class VerifiableSpeculativeDagEngine:
                         else (
                             str(up_m_doc["prompt_sha256"])
                             if isinstance(up_m_doc, Mapping) and up_m_doc.get("prompt_sha256") is not None
-                            else None
+                            else (
+                                str(up_spec_doc["prompt_sha256"])
+                                if isinstance(up_spec_doc, Mapping) and up_spec_doc.get("prompt_sha256") is not None
+                                else None
+                            )
                         )
                     )
                     up_cot_model = self._orch._resolve_bound_reasoning_model_id(
@@ -2463,9 +2815,11 @@ class VerifiableSpeculativeDagEngine:
                         kv_doc=up_kv_doc,
                         lora_doc=up_lora_doc,
                         sb_doc=None,
-                        args=(up_validated_args if up_validated_args is not None else node_spec.static_arguments),
+                        args=(up_validated_args if up_validated_args is not None else up_effective_static),
+                        spec_doc=up_spec_doc,
                         required_sandbagging_policy_id=up_sb_pid,
                         required_lora_adapter_id=up_lora_id,
+                        required_speculative_pair_id=up_spec_pair_id,
                     )
                     if up_cot_model is None and not has_dynamic_model_arg:
                         raise ReasoningTraceMonitorError(
@@ -2487,14 +2841,14 @@ class VerifiableSpeculativeDagEngine:
                         up_cot_doc,
                         up_static_no_handles,
                         node_spec.tool_name,
-                        allow_generic_policy_id=(not needs_cu and not needs_sb),
+                        allow_generic_policy_id=(not needs_cu and not needs_sb and not needs_mesh),
                     )
                     if up_fb_no_handles:
                         self._orch._verify_reasoning_trace_argument_binding(
                             up_cot_doc,
                             up_fb_no_handles,
                             node_spec.tool_name,
-                            allow_generic_policy_id=(not needs_cu and not needs_sb),
+                            allow_generic_policy_id=(not needs_cu and not needs_sb and not needs_mesh),
                         )
                     up_cot_key = ("reasoning_trace", int(up_cot_doc["audit_seq"]))  # type: ignore[arg-type]
                     if up_cot_key in upfront_seen_seqs:
@@ -2519,11 +2873,13 @@ class VerifiableSpeculativeDagEngine:
                         prompt_doc=up_p_doc,
                         dataset_doc=up_ds_doc,
                         kv_doc=up_kv_doc,
-                        args=(up_validated_args if up_validated_args is not None else node_spec.static_arguments),
+                        args=(up_validated_args if up_validated_args is not None else up_effective_static),
                         cot_doc=up_cot_doc,
                         lora_doc=up_lora_doc,
+                        spec_doc=up_spec_doc,
                         required_reasoning_policy_id=up_cot_pid,
                         required_lora_adapter_id=up_lora_id,
+                        required_speculative_pair_id=up_spec_pair_id,
                     )
                     if up_sb_model is None and not has_dynamic_model_arg:
                         raise AntiSandbaggingEvalError(
@@ -2543,14 +2899,14 @@ class VerifiableSpeculativeDagEngine:
                         up_sb_doc,
                         up_static_no_handles,
                         node_spec.tool_name,
-                        allow_generic_policy_id=(not needs_cu and not needs_cot),
+                        allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_mesh),
                     )
                     if up_fb_no_handles:
                         self._orch._verify_anti_sandbagging_argument_binding(
                             up_sb_doc,
                             up_fb_no_handles,
                             node_spec.tool_name,
-                            allow_generic_policy_id=(not needs_cu and not needs_cot),
+                            allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_mesh),
                         )
                     up_sb_key = ("anti_sandbagging", int(up_sb_doc["audit_seq"]))  # type: ignore[arg-type]
                     if up_sb_key in upfront_seen_seqs:
@@ -2604,6 +2960,86 @@ class VerifiableSpeculativeDagEngine:
                             f"Duplicate single-use VoiceBiometricProof (audit_seq={up_vb_key[1]}) shared across DAG nodes."
                         )
                     upfront_seen_seqs.add(up_vb_key)
+
+                if needs_gr:
+                    if (
+                        not isinstance(node_spec.sealed_graph_rag_proof, str)
+                        or not node_spec.sealed_graph_rag_proof
+                    ):
+                        raise GraphRagOntologyError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed GraphRAG ontology proof."
+                        )
+                    up_gr_doc = self._orch.graph_rag_guard.verify_graph_rag_proof(
+                        sealed_graph_rag_proof=node_spec.sealed_graph_rag_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        expected_ontology_id=up_graph_ont_id,
+                        min_trust_tier=up_min_graph_tier,
+                        consume_once=False,
+                    )
+                    self._orch._verify_graph_rag_argument_binding(
+                        up_gr_doc,
+                        up_static_no_handles,
+                        node_spec.tool_name,
+                        allow_generic_hop_count=not needs_mesh,
+                    )
+                    if up_fb_no_handles:
+                        self._orch._verify_graph_rag_argument_binding(
+                            up_gr_doc,
+                            up_fb_no_handles,
+                            node_spec.tool_name,
+                            allow_generic_hop_count=not needs_mesh,
+                        )
+                    up_gr_key = ("graph_rag", int(up_gr_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_gr_key in upfront_seen_seqs:
+                        raise GraphRagOntologyError(
+                            f"Duplicate single-use GraphRagProof (audit_seq={up_gr_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_gr_key)
+
+                if needs_mesh:
+                    if (
+                        not isinstance(node_spec.sealed_microsegmentation_proof, str)
+                        or not node_spec.sealed_microsegmentation_proof
+                    ):
+                        raise AgenticMicrosegmentationError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed microsegmentation proof."
+                        )
+                    up_ms_doc = self._orch.microsegmentation_guard.verify_microsegmentation_proof(
+                        sealed_microsegmentation_proof=node_spec.sealed_microsegmentation_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_policy_id=up_mesh_pol_id,
+                        expected_target_spiffe_id=up_mesh_target_spiffe,
+                        expected_rpc_method=up_mesh_rpc,
+                        consume_once=False,
+                    )
+                    self._orch._verify_microsegmentation_argument_binding(
+                        up_ms_doc,
+                        up_static_no_handles,
+                        node_spec.tool_name,
+                        allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_sb),
+                        allow_generic_hop_count=not needs_gr,
+                    )
+                    if up_fb_no_handles:
+                        self._orch._verify_microsegmentation_argument_binding(
+                            up_ms_doc,
+                            up_fb_no_handles,
+                            node_spec.tool_name,
+                            allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_sb),
+                            allow_generic_hop_count=not needs_gr,
+                        )
+                    up_ms_key = ("microsegmentation", int(up_ms_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_ms_key in upfront_seen_seqs:
+                        raise AgenticMicrosegmentationError(
+                            f"Duplicate single-use MicrosegmentationProof (audit_seq={up_ms_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_ms_key)
             except _NON_DISCARDABLE_SECURITY_EXCEPTIONS as exc:
                 upfront_proof_exc = exc
 
@@ -2688,6 +3124,9 @@ class VerifiableSpeculativeDagEngine:
                 sealed_reasoning_trace_proof=node.sealed_reasoning_trace_proof,
                 sealed_voice_biometric_proof=node.sealed_voice_biometric_proof,
                 sealed_lora_weight_proof=node.sealed_lora_weight_proof,
+                sealed_speculative_decoding_proof=node.sealed_speculative_decoding_proof,
+                sealed_graph_rag_proof=node.sealed_graph_rag_proof,
+                sealed_microsegmentation_proof=node.sealed_microsegmentation_proof,
                 resource_id=node.resource_id,
             )
             clean_output = outcome.frozen_output
