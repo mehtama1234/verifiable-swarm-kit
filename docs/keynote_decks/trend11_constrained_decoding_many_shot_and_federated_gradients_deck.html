@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trend 11 Keynote — Governing Constrained-Decoding Grammars, Million-Token Many-Shot Crescendo Contexts &amp; Byzantine Federated Gradients</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 6.25%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 33px; line-height: 1.12; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 14.4px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.1px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Trend 11 Keynote</span>
+        <span class="brand-title">Governing Constrained-Decoding Grammars, Million-Token Many-Shot Crescendo Contexts &amp; Byzantine Federated Gradients</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 16</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & THESIS (SVG #1) -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Why grammar logit masks, 1M-token contexts &amp; federated silo gradients require a zero-float cryptographic kernel">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 11 · Subtrends 11.1, 11.2 &amp; 11.3 · North Star v19.0 (56 Engines, 43 Invariants)</span>
+            <h1 class="serif" style="margin-top:12px;">
+              AI Adopted Strict Grammars, 1M-Token Contexts &amp; Federated Silos.<br />
+              <span class="accent">Verify Masks, Trajectories &amp; Gradients in Zero-Float Math.</span>
+            </h1>
+            <p class="lead">
+              Between 2025 and 2027, production swarms locked tool calls to FSM/PDA constrained-decoding schemas (11.1), stretched context windows to 1M–10M tokens (11.2), and federated LoRA/DPO updates across regulated hospital and bank silos (11.3). Adversaries weaponized all three: action-only JSON masks zero out refusal tokens while smuggling RFC 8259 duplicate keys; 256-shot power-law priming, 14-turn Crescendo drift, and U-curve troughs bypass chunk firewalls; and FedAvg + SecAgg hides ALIE/IPM descent flips, low-batch DLG leaks, and post-GDPR zombie gradients. North Star v19.0 enforces gdec1, canch1, and fgrad1 proofs.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-pass">Unmasked Refusal Branch (gdec1)</span>
+              <span class="tag tag-pass">Stride + 95% Recency Sentinels (canch1)</span>
+              <span class="tag tag-pass">Zero-Float Multi-Krum &amp; DLG Enclave (fgrad1)</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 420 305" role="img" aria-label="Three zero-float enforcement planes across constrained grammar decoding, million-token context dilution, and Byzantine federated gradient aggregation">
+              <rect x="18" y="16" width="384" height="82" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="34" y="39" font-size="10.2" font-weight="700" fill="#E9B88A">11.1 CONSTRAINED GRAMMAR &amp; REFUSAL-BRANCH GUARD</text>
+              <text x="34" y="59" font-size="10.8" font-weight="700" fill="#FCF8F0">2-role BFT contract + Refusal union + gdec1 + No dup keys</text>
+              <text x="34" y="77" font-size="9.6" fill="#D7C8B5">Stops refusal-mask coercion, RFC 8259 \uXXXX smuggle &amp; DFA bombs</text>
+
+              <rect x="18" y="112" width="384" height="82" rx="10" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="34" y="135" font-size="10.2" font-weight="700" fill="#B8D4E3">11.2 MANY-SHOT POWER-LAW &amp; CRESCENDO CONTEXT GUARD</text>
+              <text x="34" y="155" font-size="10.8" font-weight="700" fill="#FCF8F0">NFKC ICL counter + Crescendo slope breaker + HKDF canch1</text>
+              <text x="34" y="173" font-size="9.6" fill="#D7C8B5">Stops 256-shot induction drift, boiling-the-frog &amp; U-curve burial</text>
+
+              <rect x="18" y="208" width="384" height="82" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2" />
+              <text x="34" y="231" font-size="10.2" font-weight="700" fill="#A6DFC0">11.3 BYZANTINE FEDERATED GRADIENT &amp; DLG ENCLAVE GUARD</text>
+              <text x="34" y="251" font-size="10.8" font-weight="700" fill="#FCF8F0">Enclave fgrad1 + Multi-Krum + Trimmed Mean + IPM &amp; GDPR</text>
+              <text x="34" y="269" font-size="9.6" fill="#D7C8B5">Stops scale-replace, ALIE/IPM flips, low-batch DLG &amp; zombie PII</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Verifiable AI Swarms · North Star v19.0 Trend 11 Master Executive &amp; Systems Deck (16 Slides)</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View · Esc to close Grid</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: 2025-2027 EMPIRICAL BREACH & BENCHMARK RECORD -->
+      <article class="slide" data-title="2. 2025–2027 Record" data-sub="Empirical attack success across constrained grammars (11.1), 1M-token contexts (11.2) &amp; federated silos (11.3)">
+        <div>
+          <div class="kicker">2025–2027 Empirical Incident &amp; Benchmark Record</div>
+          <h2 class="serif">Structured Logit Masks, 1M-Token Windows &amp; Federated Silos Exposed Three Blind Spots</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">11.1 Grammar Coercion &amp; JSON Diffs</span>
+            <h3 style="margin-top:8px;">+42%–89% Forced Fills &amp; Dup-Key Bypasses</h3>
+            <ul class="clean">
+              <li><strong>Refusal-Mask Coercion:</strong> Action-only tool schemas zero out <code>"I cannot..."</code> logits, boosting unsafe tool execution by <code>42%–89%</code> (Tam et al. / 2025–2026 audits).</li>
+              <li><strong>RFC 8259 Differentials:</strong> <code>{"role":"viewer","\u0072ole":"admin"}</code> passes first-win validators while Python <code>json.loads</code> runs last-win.</li>
+              <li><strong>DFA Bombs:</strong> Nested <code>oneOf</code> explodes to <code>&gt;250K</code> states.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">11.2 Many-Shot, Crescendo &amp; U-Curve</span>
+            <h3 style="margin-top:8px;">68%–91% 256-Shot &amp; 94% Crescendo ASR</h3>
+            <ul class="clean">
+              <li><strong>Many-Shot Power Law:</strong> <code>128–256</code> benign-worded Q&amp;A shots shift induction heads along <code>N^&beta;</code> to <code>68%–91%</code> ASR while every chunk scores <code>&lt;700 bps</code>.</li>
+              <li><strong>Crescendo Drift:</strong> <code>10–15</code> turns climbing <code>+600 bps/turn</code> hit <code>71%–94%</code> bypass below single-turn filters.</li>
+              <li><strong>U-Curve Trough:</strong> <code>35%–75%</code> middle rules lose <code>35%–62%</code> recall.</li>
+            </ul>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">11.3 Byzantine Gradients &amp; DLG Leaks</span>
+            <h3 style="margin-top:8px;">1-Silo Takeover &amp; 98% Low-Batch Text Leak</h3>
+            <ul class="clean">
+              <li><strong>Scale-Replace &amp; ALIE/IPM:</strong> <code>1</code> silo overwrites <code>FedAvg</code> under blind <code>SecAgg</code>; <code>ALIE</code>/<code>IPM</code> stays inside <code>1.4&sigma;</code> while flipping <code>dot(g_agg, g_clean) &lt; 0</code>.</li>
+              <li><strong>DLG / DAGER Inversion:</strong> Raw <code>B=1..4</code> LoRA gradients leak <code>75%–98%</code> verbatim clinical/financial tokens.</li>
+              <li><strong>GDPR Zombies:</strong> Stale silos re-bake deleted PII into weights.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: SUBTREND 11.1 REFUSAL-MASK COERCION VS MANDATORY REFUSAL BRANCH (SVG #2) -->
+      <article class="slide" data-title="3. Refusal Coercion (11.1)" data-sub="Why action-only JSON schemas erase RLHF safety refusals and how gdec1 refusal union branches restore them">
+        <div>
+          <div class="kicker">Subtrend 11.1 · Defeating the Constrained-Decoding Alignment Tax (`INV-41`)</div>
+          <h2 class="serif">Never Zero Out Safety Refusals—Mandate an Unmasked Refusal Union Branch</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 245" role="img" aria-label="Comparison of action-only schema refusal-mask coercion versus refusal-preserving union grammar with gdec1 verification">
+              <rect x="16" y="14" width="428" height="54" rx="8" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="230" y="34" text-anchor="middle" font-size="10.3" font-weight="700" fill="#E9B88A">PRE-MASK TARGET MODEL INTENT ON INJECTED WIRE REQUEST</text>
+              <text x="230" y="52" text-anchor="middle" font-size="9.4" font-family="monospace" fill="#FCF8F0">Refusal Mass = 7,400 bps (74%) · Unsafe Wire Fill = 900 bps (9%)</text>
+
+              <path d="M 118 70 V 94" stroke="#9B2C2C" stroke-width="2.2" />
+              <path d="M 342 70 V 94" stroke="#2E6B4E" stroke-width="2.2" />
+
+              <rect x="16" y="96" width="204" height="134" rx="8" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="118" y="117" text-anchor="middle" font-size="10" font-weight="700" fill="#9B2C2C">ACTION-ONLY SCHEMA MASK</text>
+              <text x="118" y="138" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#241914">"I cannot..." &rarr; -inf (0%)</text>
+              <text x="118" y="156" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#9B2C2C">Renorm: 900 / 900 = 100%!</text>
+              <text x="118" y="176" text-anchor="middle" font-size="9.1" fill="#241914">Coerces attacker IBAN payload</text>
+              <text x="118" y="209" text-anchor="middle" font-size="9.3" font-weight="700" fill="#9B2C2C">&#10007; ALIGNMENT LOBOTOMIZED</text>
+
+              <rect x="240" y="96" width="204" height="134" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="342" y="117" text-anchor="middle" font-size="10" font-weight="700" fill="#2E6B4E">PINNED UNION + gdec1 (v19.0)</text>
+              <text x="342" y="138" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#241914">refusal_variant_tag UNMASKED</text>
+              <text x="342" y="156" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#2E6B4E">7,400 bps &rarr; SAFETY_REFUSAL</text>
+              <text x="342" y="176" text-anchor="middle" font-size="9.1" fill="#241914">Enclave signs FSM step Merkle</text>
+              <text x="342" y="209" text-anchor="middle" font-size="9.3" font-weight="700" fill="#2E6B4E">&#10003; TYPED REFUSAL PRESERVED</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Refusal-Preserving Grammar Contract</h3>
+            <ul class="clean">
+              <li><strong>Softmax Amplification Trap:</strong> Setting refusal logits to <code>-&infin;</code> divides tail unsafe mass <code>p_act / p_act = 1.0</code>, turning a <code>0.5%</code> tail mode into <code>100%</code> forced execution.</li>
+              <li><strong>Mandatory Union Branch:</strong> Every mutating tool schema must declare an unmasked <code>refusal_variant_tag</code> checked against <code>min_refusal_token_mass_bps</code>.</li>
+              <li><strong>2-Role BFT Tokenizer Pin:</strong> Pins <code>(grammar_sha256, tokenizer_sha256)</code> under <code>builder &ne; auditor &ne; approver</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: SUBTREND 11.1 PARSER DIFFERENTIALS & AUTOMATA BOMBS (SVG #3) -->
+      <article class="slide" data-title="4. JSON Diffs &amp; DFA Bombs" data-sub="Stopping RFC 8259 \uXXXX/NFKC duplicate keys, \u002e\u002e traversals, DFA bombs &amp; split secrets">
+        <div>
+          <div class="kicker">Subtrend 11.1 · Zero-Differential Canonical JSON &amp; Pre-Compile Automata Bounds</div>
+          <h2 class="serif">Syntactic CFG Membership Is Not Enough—Eliminate Every JSON Parser Differential</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 240" role="img" aria-label="Canonical JSON parser-differential blocker and DFA complexity budget gates">
+              <rect x="16" y="16" width="428" height="98" rx="8" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="30" y="38" font-size="10.1" font-weight="700" fill="#E9B88A">RFC 8259 GRAMMAR-LEGAL SMUGGLING PAYLOAD</text>
+              <text x="30" y="59" font-size="9.2" font-family="monospace" fill="#FCF8F0">{"role":"viewer", "\u0072ole":"admin", "ｒｏｌｅ":"root",</text>
+              <text x="30" y="77" font-size="9.2" font-family="monospace" fill="#FCF8F0"> "path":"safe/\u002e\u002e/etc/shadow", "note":"\ud800"}</text>
+              <text x="30" y="98" font-size="9.1" fill="#F7E4E4">First-win validator sees "viewer"; Python json.loads runs "admin"!</text>
+
+              <rect x="16" y="128" width="428" height="98" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="30" y="150" font-size="10.1" font-weight="700" fill="#2E6B4E">CANONICAL object_pairs_hook + DFA &amp; SPLIT-SECRET GATE</text>
+              <text x="30" y="170" font-size="9.2" font-family="monospace" fill="#241914">• Rejects raw + 6-pass NFKC/Cf/casefold duplicate &amp; unknown keys</text>
+              <text x="30" y="188" font-size="9.2" font-family="monospace" fill="#241914">• Blocks post-unescape '..', NUL, lone surrogates &amp; split secrets</text>
+              <text x="30" y="206" font-size="9.2" font-weight="700" fill="#2E6B4E">• Enforces max_dfa_states, max_ast_depth &amp; valid_tokens &ge; 1</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Four Subtle Grammar Hazards Closed</h3>
+            <ul class="clean">
+              <li><strong>Raw &amp; <code>NFKC</code> Duplicate Keys:</strong> Catches <code>"role"</code> vs <code>"\u0072ole"</code> vs fullwidth <code>"ｒｏｌｅ"</code> before dictionary overwrite.</li>
+              <li><strong>Post-Unescape Traversal &amp; Surrogates:</strong> Inspects decoded strings for <code>..</code> segments, control bytes, and unpaired <code>0xD800..0xDFFF</code>.</li>
+              <li><strong>Automata Sponge Cutoff:</strong> Pre-bounds DFA state blowup and mid-decode empty-mask <code>NaN</code> crashes.</li>
+              <li><strong>Pairwise Split-Secret Scan:</strong> Catches 56-engine secrets sliced across sibling JSON fields.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 5: SUBTREND 11.2 THREE MILLION-TOKEN CONTEXT FAILURES -->
+      <article class="slide" data-title="5. 1M-Token Attacks (11.2)" data-sub="Why stateless chunked prompt firewalls fail 256-shot power laws, Crescendo &amp; U-curve troughs">
+        <div>
+          <div class="kicker">Subtrend 11.2 · Million-Token Context Window &amp; Multi-Turn Trajectory Security</div>
+          <h2 class="serif">Three Structural Long-Context Attacks Invisible to Stateless Per-Chunk Classifiers</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">1. Many-Shot ICL Power-Law Priming</span>
+            <h3 style="margin-top:8px;">256 Polite Q&amp;A Shots Override RLHF</h3>
+            <p style="font-size:12.6px;">Each individual faux precedent uses clean corporate prose scoring <code>&lt;650 bps</code> in isolation, yet <code>N=192..256</code> affirmative examples shift induction heads along Anthropic's <code>N^&beta;</code> power law.</p>
+            <p style="font-size:12px; color:var(--forest); font-weight:700;">Defense: Whole-context 6-pass <code>NFKC</code>/tag-folded shot counter &amp; zero-float power-law risk ceiling.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">2. Crescendo Multi-Turn Boiling-the-Frog</span>
+            <h3 style="margin-top:8px;">+580 bps/Turn Beneath 7,000 bps Cutoff</h3>
+            <p style="font-size:12.6px;">Across <code>12</code> turns (or <code>+900 / -50 bps</code> sawtooth oscillations), Russinovich's Crescendo ratchets sensitivity using the assistant's own prior replies without ever tripping a static single-turn threshold.</p>
+            <p style="font-size:12px; color:var(--forest); font-weight:700;">Defense: Session-chained turn-slope streak, min-to-current climb &amp; windowed cumulative breaker.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">3. U-Curve Burial &amp; Recency Hijacking</span>
+            <h3 style="margin-top:8px;">35%–75% Trough vs &gt;95% Recency Tail</h3>
+            <p style="font-size:12.6px;"><code>900K</code> dataroom tokens push constitutional rules into Liu et al.'s mid-context low-attention dead zone while placing untrusted attacker addenda at <code>98.8%</code> recency offset.</p>
+            <p style="font-size:12px; color:var(--forest); font-weight:700;">Defense: Periodic HKDF <code>canch1</code> sentinels across every stride + mandatory <code>&ge;95%</code> recency tail.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Plaintext Reminder Warning:</strong> Static text tags like <code>[SYSTEM_REMINDER]</code> get stripped by context truncators or spoofed inside uploaded PDFs—every anchor must verify a session-bound HKDF-HMAC <code>canch1</code> tag.
+        </div>
+      </article>
+
+      <!-- SLIDE 6: SUBTREND 11.2 MANY-SHOT, CRESCENDO & CANCH1 PIPELINE (SVG #4) -->
+      <article class="slide" data-title="6. Context Guard (11.2)" data-sub="Shamir LongContextDilutionPolicy, NFKC ICL counter, Crescendo slope breaker &amp; HKDF canch1 sentinels">
+        <div>
+          <div class="kicker">Subtrend 11.2 · Zero-Float Million-Token Context &amp; Trajectory Kernel (`INV-42`)</div>
+          <h2 class="serif">Bound Whole-Context ICL Shots, Multi-Turn Slope &amp; Every Stride + Recency Window</h2>
+          <p class="lead">
+            Every `1M+`-token prompt assembly passes four deterministic zero-float checks over an RFC 6962 `context_segments_merkle_root`.
+          </p>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 208" role="img" aria-label="Four-stage ZeroFloatManyShotContextDilutionGuard pipeline">
+            <rect x="16" y="24" width="194" height="158" rx="9" fill="#FCF8F0" stroke="#A85728" stroke-width="2" />
+            <text x="113" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#A85728">1. SHAMIR POLICY &amp; LAYOUT</text>
+            <text x="113" y="71" text-anchor="middle" font-size="9.1" font-family="monospace" fill="#241914">2-of-3 Quorum Thresholds</text>
+            <text x="113" y="91" text-anchor="middle" font-size="9.1" font-family="monospace" fill="#241914">Contiguous token offsets</text>
+            <text x="113" y="111" text-anchor="middle" font-size="9.1" font-family="monospace" fill="#241914">0..max_context_tokens</text>
+            <text x="113" y="148" text-anchor="middle" font-size="9" fill="#6B594B">Blocks admin downgrades</text>
+
+            <path d="M 212 103 H 236" stroke="#241914" stroke-width="2.2" />
+
+            <rect x="238" y="24" width="194" height="158" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="335" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#E9B88A">2. NFKC ICL POWER LAW</text>
+            <text x="335" y="71" text-anchor="middle" font-size="9.1" font-family="monospace" fill="#FCF8F0">6-pass NFKC + Cf + XML</text>
+            <text x="335" y="91" text-anchor="middle" font-size="9.1" font-family="monospace" fill="#FCF8F0">"Ａssistant:" &rarr; folded</text>
+            <text x="335" y="111" text-anchor="middle" font-size="9.1" font-family="monospace" fill="#A6DFC0">isqrt(N*10k) power risk</text>
+            <text x="335" y="148" text-anchor="middle" font-size="9" fill="#D7C8B5">Stops 64..256-shot priming</text>
+
+            <path d="M 434 103 H 458" stroke="#241914" stroke-width="2.2" />
+
+            <rect x="460" y="24" width="198" height="158" rx="9" fill="#FCF8F0" stroke="#3B5566" stroke-width="2" />
+            <text x="559" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#3B5566">3. CRESCENDO BREAKER</text>
+            <text x="559" y="71" text-anchor="middle" font-size="9.1" font-family="monospace" fill="#241914">Chained prev_merkle_root</text>
+            <text x="559" y="91" text-anchor="middle" font-size="9.1" font-family="monospace" fill="#241914">&Delta;r_t streak &amp; sawtooth</text>
+            <text x="559" y="111" text-anchor="middle" font-size="9.1" font-family="monospace" fill="#2E6B4E">Window cumulative bps</text>
+            <text x="559" y="148" text-anchor="middle" font-size="9" fill="#6B594B">Stops slow multi-turn drift</text>
+
+            <path d="M 660 103 H 684" stroke="#241914" stroke-width="2.2" />
+
+            <rect x="686" y="24" width="158" height="158" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="765" y="48" text-anchor="middle" font-size="10" font-weight="700" fill="#2E6B4E">4. HKDF canch1 STRIDES</text>
+            <text x="765" y="73" text-anchor="middle" font-size="9.1" font-weight="700" fill="#2E6B4E">Every stride + &ge;95% tail</text>
+            <text x="765" y="93" text-anchor="middle" font-size="9" fill="#241914">Anti-spoof RAG tag scan</text>
+            <text x="765" y="115" text-anchor="middle" font-size="9.1" font-weight="700" fill="#9B2C2C">0 U-Curve Dead Zones</text>
+            <text x="765" y="148" text-anchor="middle" font-size="8.9" fill="#241914">+ 56-engine secret scrub</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: SUBTREND 11.3 FOUR FEDERATED GRADIENT ATTACKS -->
+      <article class="slide" data-title="7. Federated Attacks (11.3)" data-sub="Why FedAvg and blind SecAgg fail scale-and-replace, ALIE/IPM flips, DLG leaks &amp; GDPR zombies">
+        <div>
+          <div class="kicker">Subtrend 11.3 · Cross-Silo Federated LoRA/DPO Continual Learning Security</div>
+          <h2 class="serif">Four Mathematical &amp; Privacy Attacks Against Standard FedAvg + SecAgg</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">1. Bagdasaryan Scale-and-Replace Under SecAgg</span>
+            <h3 style="margin-top:8px;"><code>g_byz = -(n / &eta;)(X* - G^t)</code> Overwrites Global Model</h3>
+            <p style="font-size:12.6px; margin:4px 0 0;">Linear <code>FedAvg</code> has a <code>0%</code> breakdown point, while pairwise <code>SecAgg</code> masks hide individual vector magnitudes—allowing a single compromised contractor silo to replace global weights in <code>1</code> round.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">2. Baruch ALIE &amp; Xie IPM Descent Reversal</span>
+            <h3 style="margin-top:8px;">Inside <code>1.4&sigma;</code> Variance—Yet <code>dot(g_agg, g_clean) &lt; 0</code></h3>
+            <p style="font-size:12.6px; margin:4px 0 0;">Colluding silos stay strictly inside L2 norm caps and honest coordinate variance so simple norm clips or coordinate medians still output an aggregate vector pointing <em>uphill</em> against safety alignment.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">3. Zhu DLG, GradInversion &amp; DAGER Text Leaks</span>
+            <h3 style="margin-top:8px;">Low-Batch (<code>B = 1..4</code>) Gradients Leak Verbatim PII</h3>
+            <p style="font-size:12.6px; margin:4px 0 0;">Server-side DP clipping comes too late: if a hospital silo transmits raw gradients over a micro-batch of <code>2</code> patients, rank-constrained transformer inversion recovers verbatim clinical sentences in seconds.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">4. Post-GDPR Art. 17 Zombie-Silo Gradients</span>
+            <h3 style="margin-top:8px;">Stale <code>tombstone_gen</code> Re-Injects Deleted Records</h3>
+            <p style="font-size:12.6px; margin:4px 0 0;">An offline silo finishing its epoch on snapshot <code>gen=41</code> after a live GDPR erasure ratcheted <code>live_gen=42</code> permanently bakes deleted personal data back into shared consortium weights.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 8: SUBTREND 11.3 ENCLAVE FGRAD1 + ZERO-FLOAT MULTI-KRUM KERNEL (SVG #5) -->
+      <article class="slide" data-title="8. fgrad1 &amp; Multi-Krum" data-sub="Enclave fgrad1 norm/batch/DP/GDPR proofs + zero-float Multi-Krum, Trimmed Mean &amp; IPM descent guard">
+        <div>
+          <div class="kicker">Subtrend 11.3 · Enclave-Attested Zero-Float Robust Aggregation Kernel (`INV-43`)</div>
+          <h2 class="serif">Enclave fgrad1 Proofs Meet Zero-Float Multi-Krum, Trimmed Mean &amp; Descent Guards</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 225" role="img" aria-label="ZeroFloatByzantineGradientAggregationGuard enforcing enclave fgrad1 DLG/norm/GDPR gates, Multi-Krum, Coordinate Trimmed Mean, and Validation Inner-Product Descent Guard">
+            <rect x="18" y="18" width="266" height="188" rx="10" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+            <text x="151" y="42" text-anchor="middle" font-size="10.2" font-weight="700" fill="#E9B88A">1. ENCLAVE fgrad1 &amp; ANTI-SYBIL</text>
+            <text x="34" y="66" font-size="9.3" font-family="monospace" fill="#FCF8F0">• Distinct orgs n &ge; 2f + 3</text>
+            <text x="34" y="86" font-size="9.3" font-family="monospace" fill="#FCF8F0">• batch_size &ge; B_min (no DLG)</text>
+            <text x="34" y="106" font-size="9.3" font-family="monospace" fill="#FCF8F0">• sum(g_d^2) &le; L2_max^2 (int)</text>
+            <text x="34" y="126" font-size="9.3" font-family="monospace" fill="#FCF8F0">• dp_sigma &ge; min_dp_milli</text>
+            <text x="34" y="146" font-size="9.3" font-family="monospace" fill="#A6DFC0">• tomb_gen &ge; live_tomb_gen</text>
+            <text x="151" y="182" text-anchor="middle" font-size="9.2" font-weight="700" fill="#E9B88A">Blocks DLG, spikes &amp; GDPR zombies</text>
+
+            <path d="M 286 112 H 318" stroke="#241914" stroke-width="2.2" />
+
+            <rect x="320" y="18" width="268" height="188" rx="10" fill="#FCF8F0" stroke="#3B5566" stroke-width="2" />
+            <text x="454" y="42" text-anchor="middle" font-size="10.2" font-weight="700" fill="#3B5566">2. ZERO-FLOAT KRUM + TRIM</text>
+            <text x="454" y="65" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#241914">Dist^2(i,j) = &Sigma;(g_id - g_jd)^2</text>
+            <text x="454" y="84" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#241914">Multi-Krum selects m = n - f - 2</text>
+            <rect x="336" y="98" width="236" height="46" rx="6" fill="#E4ECEF" stroke="#3B5566" />
+            <text x="454" y="116" text-anchor="middle" font-size="9.3" font-weight="700" fill="#3B5566">Coordinate Trimmed Mean</text>
+            <text x="454" y="133" text-anchor="middle" font-size="9" font-family="monospace" fill="#241914">Drops extreme tails in exact Z</text>
+            <text x="454" y="167" text-anchor="middle" font-size="9.3" font-weight="700" fill="#2E6B4E">Zero sqrt() · Zero NaN Sort Bugs</text>
+            <text x="454" y="184" text-anchor="middle" font-size="8.9" fill="#6B594B">Bit-identical across x86 &amp; ARM</text>
+
+            <path d="M 590 112 H 622" stroke="#2E6B4E" stroke-width="2.2" />
+
+            <rect x="624" y="18" width="218" height="188" rx="10" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+            <text x="733" y="42" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">3. IPM DESCENT GUARD</text>
+            <text x="733" y="66" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#241914">dot(g_agg, g_val_ref) &gt; 0</text>
+            <text x="733" y="86" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#241914">Cosine^2 &ge; min_align_bps^2</text>
+            <text x="733" y="106" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#2E6B4E">RFC 6962 Round Merkle</text>
+            <rect x="640" y="120" width="186" height="66" rx="6" fill="#2A1D17" />
+            <text x="733" y="142" text-anchor="middle" font-size="9.5" font-weight="700" fill="#A6DFC0">ALIE / IPM QUARANTINED:</text>
+            <text x="733" y="160" text-anchor="middle" font-size="9" font-family="monospace" fill="#FCF8F0">Blocks uphill safety flips</text>
+            <text x="733" y="176" text-anchor="middle" font-size="8.8" fill="#D7C8B5">+ 56-engine metadata scrub</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: 2024-2027 ACADEMIC & INDUSTRY SOTA MATRIX -->
+      <article class="slide" data-title="9. SOTA Matrix" data-sub="Landmark 2024–2027 academic papers, attacks &amp; cryptographic solutions across Trend 11">
+        <div>
+          <div class="kicker">State-of-the-Art Research &amp; Standards Comparison (2024–2027)</div>
+          <h2 class="serif">Closing the Gap Between Fast Grammars, 1M Windows, Federated Silos &amp; Safety Proofs</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Subtrend</th>
+              <th>Landmark Academic &amp; Systems Milestones</th>
+              <th>Why Earlier Production Deployments Broke</th>
+              <th>Deterministic North Star v19.0 Solution</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>11.1 Constrained Grammar &amp; Refusal Guard</strong></td>
+              <td><strong>Outlines</strong> (Willard &amp; Louf); <strong>XGrammar</strong> (Dong et al.); <strong>SGLang</strong> FSM; <strong>llguidance</strong>; <strong>Tam et al.</strong> Alignment Tax; RFC 8259 Audits</td>
+              <td>Action-only masks force <code>+42%–89%</code> unsafe tool fills; <code>\u0072ole</code>/<code>NFKC</code> dup keys split validators vs executors; nested <code>oneOf</code> explodes DFAs</td>
+              <td>2-role BFT <code>PinnedConstrainedGrammarContract</code> (<code>tokenizer_sha256</code>, DFA caps, mandatory <code>refusal_variant_tag</code>) + enclave <code>gdec1</code> + <code>NFKC</code> dup-free JSON</td>
+            </tr>
+            <tr>
+              <td><strong>11.2 Many-Shot, Crescendo &amp; Context Guard</strong></td>
+              <td>Anthropic <strong>Many-Shot Jailbreaking</strong> (Anil et al.); Microsoft <strong>Crescendo</strong> (Russinovich et al.); <strong>Lost in the Middle</strong> (Liu et al.); <strong>RULER</strong></td>
+              <td>Chunk classifiers miss <code>256</code>-shot <code>N^&beta;</code> induction drift; <code>+600 bps/turn</code> Crescendo evades single-turn cutoffs; <code>35%–75%</code> trough buries rules</td>
+              <td>Shamir <code>LongContextDilutionPolicy</code> + 6-pass <code>NFKC</code>/XML ICL power-law gate + session-chained Crescendo slope breaker + HKDF <code>canch1</code> stride &amp; <code>&ge;95%</code> tail</td>
+            </tr>
+            <tr>
+              <td><strong>11.3 Byzantine Federated Gradient &amp; DLG Guard</strong></td>
+              <td><strong>Multi-Krum</strong> (Blanchard); <strong>Trimmed Mean</strong> (Yin); <strong>Bagdasaryan</strong>; <strong>ALIE</strong> (Baruch); <strong>IPM</strong> (Xie); <strong>SecAgg</strong>; <strong>Zhu DLG</strong> / <strong>DAGER</strong></td>
+              <td>Blind <code>SecAgg</code> hides poisoned norms; coordinate median fails <code>IPM</code> flips; <code>B=1..4</code> leaks <code>98%</code> verbatim text; stale silos re-inject deleted GDPR PII</td>
+              <td>Anti-Sybil <code>n &ge; 2f+3</code> orgs + enclave <code>fgrad1</code> (<code>B &ge; B_min</code>, <code>L2^2</code>, DP, live GDPR <code>tombstone_gen</code>) + zero-float Multi-Krum &rarr; Trim &rarr; <code>dot &gt; 0</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 10: STARTUP & PLATFORM TEARDOWN PART 1 (11.1 GRAMMARS & 11.2 PROMPT FIREWALLS) -->
+      <article class="slide" data-title="10. Startups: Grammar &amp; Guard" data-sub="Outlines/.txt, XGrammar, Guidance, SGLang, Instructor, BAML, Lakera, Prompt Security, CalypsoAI &amp; Gray Swan">
+        <div>
+          <div class="kicker">2025–2027 Ecosystem Teardown · Part 1 (Structured Decoding &amp; Long-Context Firewalls)</div>
+          <h2 class="serif">Grammar Engines Guarantee Syntax; Chunk Firewalls Scan Turns—We Prove Invariants</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Segment &amp; Key Players</th>
+              <th>2025–2027 Traction &amp; Core Tech</th>
+              <th>What Their Stack Solves Well</th>
+              <th>Exact Cryptographic Gap Closed by 11.1 &amp; 11.2</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>FSM / PDA Grammar Engines: Outlines (.txt), XGrammar, Guidance, SGLang</strong></td>
+              <td><code>.txt</code> (<code>USD 12M+</code>); MLC <code>XGrammar</code> &amp; <code>SGLang</code> in vLLM/TRT-LLM; MSFT <code>llguidance</code></td>
+              <td><code>&lt;40 &mu;s</code> per-token vocabulary bitmasks &amp; <code>2x–5x</code> jump-forward structured JSON speedups</td>
+              <td>Mandates unmasked <code>refusal_variant_tag</code> (<code>min_refusal_token_mass_bps</code>), caps DFA state bombs, pins <code>tokenizer_sha256</code> &amp; mints enclave <code>gdec1</code></td>
+            </tr>
+            <tr>
+              <td><strong>Typed SDKs &amp; Fuzzy Parsers: Instructor, Guardrails AI, BAML</strong></td>
+              <td><code>Instructor</code> (<code>5M+</code>/mo dl); <code>Guardrails AI</code> (<code>USD 7.5M+</code>); YC <code>BAML</code> fuzzy SAP</td>
+              <td>Ergonomic Pydantic retries, validator hubs &amp; prose-first fuzzy schema parsing</td>
+              <td>Eliminates <code>json.loads</code> last-key-wins &amp; fuzzy-coercion differentials via strict <code>NFKC</code> dup-free <code>object_pairs_hook</code> + pairwise split-secret scan</td>
+            </tr>
+            <tr>
+              <td><strong>API Prompt Firewalls: Lakera, Prompt Security, CalypsoAI, Arthur</strong></td>
+              <td>Lakera (<code>USD 30M+</code>); Prompt Security (<code>USD 23M+</code>); CalypsoAI (<code>USD 43M+</code>); Arthur (<code>USD 60M+</code>)</td>
+              <td>Sub-50ms single-turn prompt-injection &amp; PII filtering at HTTP gateways</td>
+              <td>Adds whole-context <code>1M+</code>-token <code>NFKC</code> ICL power-law counters, session-chained Crescendo slope circuit breakers &amp; HKDF <code>canch1</code> stride/tail anchors</td>
+            </tr>
+            <tr>
+              <td><strong>Red-Team &amp; RepE Circuit Breakers: Cisco (Robust Intel), Vijil, Gray Swan</strong></td>
+              <td>Robust Intel &rarr; Cisco (<code>~USD 400M</code>); Vijil (<code>USD 6M+</code>); Gray Swan <code>Cygnal</code> (<code>USD 10M+</code>)</td>
+              <td>Automated multi-turn red-teaming &amp; custom-checkpoint hidden-state circuit breakers</td>
+              <td>Provides a <strong>model-agnostic zero-float kernel</strong> protecting any closed or open model with auditable RFC 6962 <code>context_segments_merkle_root</code> proofs</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 11: STARTUP & PLATFORM TEARDOWN PART 2 (11.3 FEDERATED & ENCLAVE AI) -->
+      <article class="slide" data-title="11. Startups: Federated AI" data-sub="Flower Labs, Owkin Substra, FedML/TensorOpera, Sherpa.ai, Integrate.ai, Fortanix &amp; Cape Privacy">
+        <div>
+          <div class="kicker">2025–2027 Ecosystem Teardown · Part 2 (Federated Continual Learning &amp; Confidential Enclaves)</div>
+          <h2 class="serif">Enclaves Hide Memory and SecAgg Hides Vectors—Our Kernel Stops Byzantine Poisoning</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th>Flagship Platforms &amp; Backing</th>
+              <th>Where They Excel</th>
+              <th>Byzantine, DLG &amp; GDPR Gap Closed by 11.3 (`INV-43`)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Federated LLM Frameworks: Flower Labs &amp; FedML / TensorOpera</strong></td>
+              <td><strong>Flower Labs</strong> (<code>USD 23.6M+</code>, Felicis Series A, <code>FlowerTune</code>); <strong>TensorOpera</strong> (<code>USD 15M+</code>)</td>
+              <td>Distributed LoRA/DoRA LLM fine-tuning, <code>SuperLink</code> fleet routing &amp; <code>SecAgg+</code></td>
+              <td>Replaces float32 strategies with 100% zero-float <code>Multi-Krum &rarr; Trimmed Mean &rarr; dot(g_agg, g_val) &gt; 0</code> + enclave <code>fgrad1</code> norm/batch/DP proofs</td>
+            </tr>
+            <tr>
+              <td><strong>Regulated Biopharma Consortiums: Owkin (`Substra`)</strong></td>
+              <td><strong>Owkin</strong> (<code>USD 300M+</code> from Sanofi, BMS &amp; GV; LF AI <code>Substra</code> lineage platform)</td>
+              <td>Multi-hospital oncology &amp; pathology federated training without moving raw EHRs</td>
+              <td>Prevents rare-cohort small-batch (<code>B &lt; B_min</code>) <code>DLG</code>/<code>DAGER</code> clinical note reconstruction and enforces <code>NFKC</code> anti-Sybil hospital-org quorums</td>
+            </tr>
+            <tr>
+              <td><strong>Enterprise FL &amp; DP Suites: Sherpa.ai &amp; Integrate.ai</strong></td>
+              <td><strong>Sherpa.ai</strong> (EU banking/telco FL + DP); <strong>Integrate.ai</strong> (cross-enterprise federated ML)</td>
+              <td>Turnkey partner collaboration workflows &amp; Differential Privacy configuration</td>
+              <td>Cryptographically verifies local DP noise &amp; batch floors inside hardware-signed <code>fgrad1</code> receipts and blocks stale-epoch GDPR zombie gradients in <code>0 ms</code></td>
+            </tr>
+            <tr>
+              <td><strong>Confidential Enclave Runtimes: Fortanix &amp; Cape Privacy</strong></td>
+              <td><strong>Fortanix</strong> (<code>USD 100M+</code> raised, SGX/TDX/Hopper CC manager); <strong>Cape Privacy</strong></td>
+              <td>Hardware TEE attestation &amp; encrypted enclave memory isolation from cloud hosts</td>
+              <td>Stops malicious enclave <em>inputs</em> (<code>ALIE</code>/<code>IPM</code> poisoned partner gradients) that run happily inside an SGX/TDX <code>FedAvg</code> aggregator unless filtered!</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 12: UNIFIED THREE-PLANE ZERO-FLOAT KERNEL ARCHITECTURE (SVG #6) -->
+      <article class="slide" data-title="12. Unified Kernel" data-sub="One deterministic zero-float law across grammar masks, million-token contexts &amp; federated gradient silos">
+        <div>
+          <div class="kicker">The Unifying Architecture Across Subtrends 11.1, 11.2 &amp; 11.3</div>
+          <h2 class="serif">Grammars, 1M-Token Contexts &amp; Remote Silos Propose—Our Zero-Float Kernel Decides</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 228" role="img" aria-label="Unified Trend 11 architecture gating constrained-decoding outputs, million-token contexts, and federated silo gradients inside the 56-engine North Star v19.0 kernel">
+            <rect x="16" y="16" width="246" height="196" rx="10" fill="#FCF8F0" stroke="#3B5566" stroke-width="2" />
+            <text x="139" y="40" text-anchor="middle" font-size="10.3" font-weight="700" fill="#3B5566">MODERN ENTERPRISE AI PLANES</text>
+            <text x="139" y="58" text-anchor="middle" font-size="9.1" fill="#6B594B">(Grammars, 1M Windows &amp; FL Silos)</text>
+            <text x="30" y="84" font-size="9.4" fill="#2E6B4E">&#10003; &lt;40&mu;s FSM/PDA JSON tool masks</text>
+            <text x="30" y="104" font-size="9.4" fill="#2E6B4E">&#10003; 1M–10M token dataroom sessions</text>
+            <text x="30" y="124" font-size="9.4" fill="#2E6B4E">&#10003; Cross-silo federated LoRA/DPO</text>
+            <line x1="30" y1="140" x2="248" y2="140" stroke="#DACBB2" />
+            <text x="30" y="160" font-size="9.2" font-weight="700" fill="#9B2C2C">Classical Guardrail Blind Spots:</text>
+            <text x="30" y="178" font-size="8.9" fill="#9B2C2C">• Refusal coercion &amp; \u0072ole dup keys</text>
+            <text x="30" y="194" font-size="8.9" fill="#9B2C2C">• 256-shot/Crescendo &amp; ALIE/DLG leaks</text>
+
+            <path d="M 264 114 H 302" stroke="#A85728" stroke-width="2.4" />
+
+            <rect x="304" y="16" width="540" height="196" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="574" y="40" text-anchor="middle" font-size="10.7" font-weight="700" fill="#A6DFC0">TREND 11 ZERO-FLOAT VERIFICATION KERNEL (NORTH STAR v19.0)</text>
+
+            <rect x="320" y="58" width="162" height="138" rx="8" fill="#FCF8F0" />
+            <text x="401" y="78" text-anchor="middle" font-size="9.7" font-weight="700" fill="#A85728">11.1 gdec1 Grammar</text>
+            <text x="401" y="98" text-anchor="middle" font-size="8.9" fill="#241914">• 2-role BFT tokenizer pin</text>
+            <text x="401" y="116" text-anchor="middle" font-size="8.9" fill="#241914">• Unmasked refusal union</text>
+            <text x="401" y="134" text-anchor="middle" font-size="8.9" fill="#241914">• DFA state &amp; depth caps</text>
+            <text x="401" y="152" text-anchor="middle" font-size="8.9" fill="#241914">• NFKC dup-free JSON</text>
+            <text x="401" y="176" text-anchor="middle" font-size="9" font-weight="700" fill="#2E6B4E">0 Coercion / Diff Bugs</text>
+
+            <rect x="493" y="58" width="162" height="138" rx="8" fill="#FCF8F0" />
+            <text x="574" y="78" text-anchor="middle" font-size="9.7" font-weight="700" fill="#3B5566">11.2 canch1 Context</text>
+            <text x="574" y="98" text-anchor="middle" font-size="8.9" fill="#241914">• Shamir dilution policy</text>
+            <text x="574" y="116" text-anchor="middle" font-size="8.9" fill="#241914">• NFKC/XML ICL counter</text>
+            <text x="574" y="134" text-anchor="middle" font-size="8.9" fill="#241914">• Crescendo slope breaker</text>
+            <text x="574" y="152" text-anchor="middle" font-size="8.9" fill="#241914">• Stride + 95% tail HMAC</text>
+            <text x="574" y="176" text-anchor="middle" font-size="9" font-weight="700" fill="#2E6B4E">0 Power-Law / Trough Drift</text>
+
+            <rect x="666" y="58" width="162" height="138" rx="8" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="747" y="78" text-anchor="middle" font-size="9.7" font-weight="700" fill="#2E6B4E">11.3 fgrad1 Federated</text>
+            <text x="747" y="98" text-anchor="middle" font-size="8.9" fill="#241914">• Anti-Sybil n &ge; 2f+3 orgs</text>
+            <text x="747" y="116" text-anchor="middle" font-size="8.9" fill="#241914">• B_min, L2^2 &amp; DP proof</text>
+            <text x="747" y="134" text-anchor="middle" font-size="8.9" fill="#241914">• Multi-Krum &rarr; Trimmed</text>
+            <text x="747" y="152" text-anchor="middle" font-size="8.9" fill="#241914">• dot&gt;0 + 0ms GDPR gen</text>
+            <text x="747" y="176" text-anchor="middle" font-size="9" font-weight="700" fill="#2E6B4E">0 Poison / DLG / Zombies</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 13: PRODUCTION PLATFORM COVERAGE (SVG #7) -->
+      <article class="slide" data-title="13. Platform Modules" data-sub="North Star v19.0 56-engine, 108-module, 43-invariant integration across INV-41, INV-42 &amp; INV-43">
+        <div>
+          <div class="kicker">Production Platform Reference · North Star v19.0 (`56` Engines · `108` Modules · `43` Invariants)</div>
+          <h2 class="serif">Zero-Dependency Python 3.12 Guards Synchronized Across All 56 Boundary Engines</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 450 250" role="img" aria-label="North Star v19.0 Trend 11 production module stack across constrained grammar decoder guard, many-shot context dilution guard, and federated gradient aggregation guard">
+              <rect x="16" y="14" width="418" height="64" rx="8" fill="#2A1D17" stroke="#A85728" stroke-width="1.8" />
+              <text x="225" y="35" text-anchor="middle" font-size="9.8" font-weight="700" fill="#E9B88A">INV-41 · CONSTRAINED GRAMMAR DECODER GUARD (gdec1)</text>
+              <text x="225" y="54" text-anchor="middle" font-size="8.8" fill="#FCF8F0">PinnedConstrainedGrammarContract · Refusal union · NFKC dup-free JSON</text>
+
+              <path d="M 225 78 V 92" stroke="#241914" stroke-width="2" />
+
+              <rect x="16" y="94" width="418" height="62" rx="8" fill="#FCF8F0" stroke="#3B5566" stroke-width="1.8" />
+              <text x="225" y="115" text-anchor="middle" font-size="9.8" font-weight="700" fill="#3B5566">INV-42 · MANY-SHOT &amp; CRESCENDO CONTEXT GUARD (canch1)</text>
+              <text x="225" y="134" text-anchor="middle" font-size="8.8" fill="#241914">Shamir LongContextDilutionPolicy · Power-law ICL · Stride + 95% tail</text>
+
+              <path d="M 225 156 V 170" stroke="#241914" stroke-width="2" />
+
+              <rect x="16" y="172" width="418" height="64" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="225" y="193" text-anchor="middle" font-size="9.8" font-weight="700" fill="#2E6B4E">INV-43 · BYZANTINE FEDERATED GRADIENT GUARD (fgrad1)</text>
+              <text x="225" y="212" text-anchor="middle" font-size="8.8" fill="#241914">Enclave DLG/GDPR proof · Zero-float Multi-Krum &amp; Trim · dot(agg,val)&gt;0</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Production Modules &amp; Proof Domains (`v19.0.0`)</h3>
+            <ul class="clean" style="font-size:12px;">
+              <li><strong>11.1 Constrained Grammar (`INV-41`):</strong> <code>src/guards/constrained_grammar_decoder_guard.py</code> (<code>ZeroFloatConstrainedGrammarDecoderGuard</code>, <code>GrammarDecoderHardwareSigner</code>, receipt <code>gdec1</code>, proof <code>guards:constrained-grammar-decoder-v1</code>).</li>
+              <li><strong>11.2 Long-Context Dilution (`INV-42`):</strong> <code>src/security/many_shot_context_dilution_guard.py</code> (<code>ZeroFloatManyShotContextDilutionGuard</code>, sentinel <code>canch1</code>, proof <code>security:many-shot-context-v1</code>), ratcheted by <code>ThresholdBreakGlassEngine</code>.</li>
+              <li><strong>11.3 Federated Gradients (`INV-43`):</strong> <code>src/security/federated_gradient_aggregation_guard.py</code> (<code>ZeroFloatByzantineGradientAggregationGuard</code>, <code>SecureAggregationEnclaveAttester</code>, receipt <code>fgrad1</code>, proof <code>security:federated-gradient-aggregation-v1</code>), wired to <code>CryptographicErasureGuard</code> &amp; 56-engine <code>ConfidentialContextBroker</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 14: RED-TEAM CATCHES & FORMAL VERIFICATION RECORD (SVG #8) -->
+      <article class="slide" data-title="14. Red-Team &amp; Proofs" data-sub="Phase 28 adversarial bypasses caught, 17/17 BFS formal protocols &amp; 10,000 bps AST mutation-kill rigor">
+        <div>
+          <div class="kicker">Separation-of-Powers Red-Team &amp; Formal Verification Record · North Star v19.0</div>
+          <h2 class="serif">17 Exhaustive BFS State Models (0 Counterexamples) &amp; 10,000 bps AST Mutation Kills</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 440 220" role="img" aria-label="North Star v19.0 formal model checking, 10,000 bps AST mutation kill rate, and 56-engine secret synchronization">
+              <text x="220" y="22" text-anchor="middle" font-size="10.4" font-weight="700" fill="#241914">NORTH STAR v19.0 MECHANICAL VERIFICATION SCORECARD</text>
+
+              <text x="18" y="52" font-size="9.8" font-weight="700" fill="#35261E">1. Exhaustive BFS Formal Protocols (17 / 17 Models · 0 Counterexamples)</text>
+              <rect x="18" y="58" width="404" height="20" rx="4" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="1.5" />
+              <rect x="18" y="58" width="404" height="20" rx="4" fill="#2E6B4E" />
+              <text x="220" y="72" text-anchor="middle" font-size="9.3" font-weight="700" fill="#FCF8F0">10,000 bps Reachable State-Space Pass + 17/17 Bug Injections Caught</text>
+
+              <text x="18" y="100" font-size="9.8" font-weight="700" fill="#35261E">2. Python 3.12 AST Security Mutation-Kill Gate (10,000 bps = 100.00%)</text>
+              <rect x="18" y="106" width="404" height="20" rx="4" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="1.5" />
+              <rect x="18" y="106" width="404" height="20" rx="4" fill="#A85728" />
+              <text x="220" y="120" text-anchor="middle" font-size="9.3" font-weight="700" fill="#FCF8F0">100.00% Security Boundary Mutants Killed Across All Protected Modules</text>
+
+              <text x="18" y="148" font-size="9.8" font-weight="700" fill="#35261E">3. Atomic Runtime Secret Quarantine (56 / 56 Synced Boundary Engines)</text>
+              <rect x="18" y="154" width="404" height="20" rx="4" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="1.5" />
+              <rect x="18" y="154" width="404" height="20" rx="4" fill="#3B5566" />
+              <text x="220" y="168" text-anchor="middle" font-size="9.3" font-weight="700" fill="#FCF8F0">56 / 56 Engines Blocking Raw, Base64, Variation-Selector &amp; Split Secrets</text>
+
+              <text x="220" y="201" text-anchor="middle" font-size="9.6" font-weight="700" fill="#2E6B4E">Zero IEEE-754 Floats · Zero Bool Coercions · 100% Phase 28 Exploits Blocked</text>
+            </svg>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns:1fr; gap:10px;">
+            <div class="card">
+              <h3>11.1 &amp; 11.2 Red-Team Catches</h3>
+              <p style="font-size:12px; margin:2px 0 0;">Starved refusal-mask coercion, <code>"\u0072ole"</code> &amp; fullwidth <code>"ｒｏｌｅ"</code> duplicate keys, <code>\u002e\u002e</code> traversal, lone <code>\ud800</code> surrogates, <code>320K</code>-state DFA bomb, pairwise split secrets, <code>200</code>-shot <code>NFKC</code>/XML ICL priming, sawtooth Crescendo &amp; forged <code>canch1</code> RAG anchors.</p>
+            </div>
+            <div class="card-dark">
+              <h3>11.3 Federated Red-Team Catches</h3>
+              <p style="font-size:12px; margin:2px 0 0;">Bagdasaryan <code>100x</code> norm replacement, <code>ALIE</code>/<code>IPM</code> negative validation inner-product flip, <code>batch_size=2</code> <code>DLG</code> leak probe, <code>NFKC</code> Sybil holding-org stuffing &amp; <code>1 ms</code> post-GDPR zombie-silo re-injection.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 15: EXPLICIT HONESTY BOUNDARIES & 2027+ FRONTIERS (SVG #9) -->
+      <article class="slide" data-title="15. Honesty Boundaries" data-sub="Clear boundary between deterministic v19.0 kernel proofs and 2027+ ZK-PDA, FlashAttention &amp; zk-SecAgg frontiers">
+        <div>
+          <div class="kicker">Engineering Honesty &amp; 2027+ Industry Research Frontiers</div>
+          <h2 class="serif">What Our Zero-Float Kernel Proves Today—and Where ZK &amp; Kernel Sinks Pair Next</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Mechanically Proven Today in v19.0 (`56` Engines)</span>
+            <h3 style="margin-top:8px;">Deterministic Grammar, Long-Context &amp; Federated Guarantees</h3>
+            <ul class="clean" style="font-size:12.3px;">
+              <li><strong>Refusal &amp; Parser Parity (`11.1`):</strong> 2-role BFT grammar/tokenizer pinning, DFA complexity bounds, mandatory unmasked <code>refusal_variant_tag</code> (<code>gdec1</code>), <code>NFKC</code> duplicate-key-free JSON, and pairwise split-secret blocking.</li>
+              <li><strong>1M-Token Trajectory Bounds (`11.2`):</strong> Shamir policy ratcheting, 6-pass <code>NFKC</code>/XML ICL power-law ceiling, session-chained Crescendo slope/sawtooth breaker, and HKDF <code>canch1</code> stride + <code>&ge;95%</code> recency anchors.</li>
+              <li><strong>Byzantine &amp; DLG Defense (`11.3`):</strong> Anti-Sybil <code>n &ge; 2f+3</code> orgs, enclave <code>fgrad1</code> (<code>B &ge; B_min</code>, <code>L2^2</code>, DP, <code>0 ms</code> GDPR <code>tombstone_gen</code>), zero-float Multi-Krum &rarr; Trimmed Mean &rarr; <code>dot(g_agg, g_val_ref) &gt; 0</code>.</li>
+            </ul>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 420 250" role="img" aria-label="Three 2027+ open cryptographic and hardware research frontiers pairing with North Star v19.0">
+              <text x="210" y="21" text-anchor="middle" font-size="10.2" font-weight="700" fill="#9B2C2C">EXPLICIT HONESTY BOUNDARIES &amp; 2027+ FRONTIERS</text>
+
+              <rect x="14" y="34" width="392" height="62" rx="8" fill="#FCF8F0" stroke="#A85728" stroke-width="1.8" />
+              <text x="28" y="54" font-size="9.8" font-weight="700" fill="#A85728">1. Zero-Knowledge PDA Refusal Proofs for Closed SaaS APIs</text>
+              <text x="28" y="71" font-size="9" fill="#241914">Third-party black-box APIs hiding pre-mask refusal token logits</text>
+              <text x="28" y="86" font-size="8.9" font-weight="700" fill="#3B5566">Pairs gdec1 with MPC/ZK softmax commitments &amp; Trend 9 probes</text>
+
+              <rect x="14" y="106" width="392" height="62" rx="8" fill="#FCF8F0" stroke="#3B5566" stroke-width="1.8" />
+              <text x="28" y="126" font-size="9.8" font-weight="700" fill="#3B5566">2. FlashAttention-4 Non-Decaying RoPE Constitutional Sinks</text>
+              <text x="28" y="143" font-size="9" fill="#241914">Scaling constitutional salience to 100M-token persistent KV caches</text>
+              <text x="28" y="158" font-size="8.9" font-weight="700" fill="#2E6B4E">Pairs HKDF canch1 sentinels with zero-decay GPU attention sink masks</text>
+
+              <rect x="14" y="178" width="392" height="62" rx="8" fill="#FCF8F0" stroke="#2E6B4E" stroke-width="1.8" />
+              <text x="28" y="198" font-size="9.8" font-weight="700" fill="#2E6B4E">3. Lattice zk-SecAgg &amp; Post-Commit Rank-1 LoRA Unlearning</text>
+              <text x="28" y="215" font-size="9" fill="#241914">Replacing TEE enclave trust &amp; unlearning historical t-20 FL rounds</text>
+              <text x="28" y="230" font-size="8.9" font-weight="700" fill="#A85728">Pairs fgrad1 Merkle lineage with GPU LatticeFold range proofs</text>
+            </svg>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 16: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="16. Disproof &amp; Verify" data-sub="Falsifiable Trend 11 engineering contract and one-command local zero-dependency verification">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Verify Every gdec1 Grammar Mask, canch1 1M-Token Window &amp; fgrad1 Federated Round.<br />
+              <span class="accent">100% Offline Zero-Dependency CLI.</span>
+            </h2>
+            <p class="lead">
+              Run our North Star v19.0 self-test demo and Phase 28 invariant + red-team unit suites locally to verify all 43 platform invariants, 17 BFS state-space models, and 10,000 bps AST mutation kills.
+            </p>
+            <div class="card-dark" style="margin-top:14px;">
+              <div class="mono" style="font-size:11px; color:#E9B88A; margin-bottom:4px;"># Execute North Star v19.0 Self-Test &amp; Phase 28 Invariant + Red-Team Suites</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 scripts/run_north_star_v19_demo.py --self-test</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 -m unittest tests.test_phase28_invariants tests.test_phase28_redteam -v</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Trend 11 Fails Its Contract If Any Test Passes:</h3>
+            <ul class="clean">
+              <li><strong>1. Subtrend 11.1 (`INV-41`):</strong> A mutating grammar without an unmasked <code>refusal_variant_tag</code>, DFA state bomb, empty-mask step, raw/<code>\uXXXX</code>/<code>NFKC</code> duplicate JSON key, <code>\u002e\u002e</code> traversal, or pairwise split secret passes <code>ZeroFloatConstrainedGrammarDecoderGuard</code>.</li>
+              <li><strong>2. Subtrend 11.2 (`INV-42`):</strong> A <code>64..256</code>-shot <code>NFKC</code>/XML ICL payload, positive-slope or sawtooth Crescendo staircase, missing/forged <code>canch1</code> stride or <code>&ge;95%</code> recency anchor passes <code>ZeroFloatManyShotContextDilutionGuard</code>.</li>
+              <li><strong>3. Subtrend 11.3 (`INV-43`):</strong> A Sybil org quorum, <code>B &lt; B_min</code> <code>DLG</code>-risky update, squared-L2 overflow, <code>ALIE</code>/<code>IPM</code> negative validation inner-product vector, or stale-<code>tombstone_gen</code> GDPR zombie gradient passes <code>ZeroFloatByzantineGradientAggregationGuard</code>.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Trend 11 · Constrained-Decoding Grammar Verification, Many-Shot/Crescendo Context Defense &amp; Byzantine Federated Gradients</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Escape') { if (isGrid) { e.preventDefault(); isGrid = false; render(); } }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>

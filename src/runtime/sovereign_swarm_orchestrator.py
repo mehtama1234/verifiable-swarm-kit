@@ -159,6 +159,11 @@ from src.guards.lora_weight_delta_guard import (
     LoRaWeightProofError,
     ZeroFloatLoRaAdapterWeightGuard,
 )
+from src.guards.constrained_grammar_decoder_guard import (
+    ConstrainedGrammarError,
+    ConstrainedGrammarProofError,
+    ZeroFloatConstrainedGrammarDecoderGuard,
+)
 from src.guards.speculative_decoding_verifier_guard import (
     SpeculativeDecodingError,
     SpeculativeDecodingProofError,
@@ -192,11 +197,23 @@ from src.security.episodic_memory_sleep_guard import (
     EpisodicMemoryProofError,
     EpisodicTrustTier,
 )
+from src.security.federated_gradient_aggregation_guard import (
+    ByzantineGradientPoisoningError,
+    FederatedGradientAggregationError,
+    FederatedGradientProofError,
+    ZeroFloatByzantineGradientAggregationGuard,
+    compute_gradient_vector_sha256,
+)
 from src.security.graph_rag_ontology_guard import (
     CryptographicGraphRagOntologyGuard,
     GraphRagOntologyError,
     GraphRagProofError,
     GraphTrustTier,
+)
+from src.security.many_shot_context_dilution_guard import (
+    ManyShotContextDilutionError,
+    ManyShotContextProofError,
+    ZeroFloatManyShotContextDilutionGuard,
 )
 from src.security.kv_cache_isolation_guard import (
     CryptographicKvCacheIsolationGuard,
@@ -319,6 +336,12 @@ class GovernedToolRegistration:
     required_target_spiffe_id: str | None = None
     required_rpc_method: str | None = None
     require_microsegmentation_proof: bool = False
+    required_constrained_grammar_id: str | None = None
+    require_constrained_grammar_proof: bool = False
+    required_many_shot_policy_id: str | None = None
+    require_many_shot_context_proof: bool = False
+    required_federated_contract_id: str | None = None
+    require_federated_gradient_proof: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -377,6 +400,12 @@ class GovernedToolRegistration:
             raise TypeError("min_graph_trust_tier must be a GraphTrustTier.")
         if not isinstance(self.require_microsegmentation_proof, bool):
             raise TypeError("require_microsegmentation_proof must be a bool.")
+        if not isinstance(self.require_constrained_grammar_proof, bool):
+            raise TypeError("require_constrained_grammar_proof must be a bool.")
+        if not isinstance(self.require_many_shot_context_proof, bool):
+            raise TypeError("require_many_shot_context_proof must be a bool.")
+        if not isinstance(self.require_federated_gradient_proof, bool):
+            raise TypeError("require_federated_gradient_proof must be a bool.")
         if self.required_voice_speaker_subject_id is not None:
             _validate_clean_nonempty_str(
                 self.required_voice_speaker_subject_id,
@@ -414,6 +443,9 @@ class GovernedToolRegistration:
             ("required_speculative_pair_id", self.required_speculative_pair_id),
             ("required_graph_ontology_id", self.required_graph_ontology_id),
             ("required_microsegmentation_policy_id", self.required_microsegmentation_policy_id),
+            ("required_constrained_grammar_id", self.required_constrained_grammar_id),
+            ("required_many_shot_policy_id", self.required_many_shot_policy_id),
+            ("required_federated_contract_id", self.required_federated_contract_id),
         ):
             if opt_val is not None and (
                 not isinstance(opt_val, str) or not _MODEL_DATASET_ID_RE.match(opt_val)
@@ -469,6 +501,9 @@ class SovereignExecutionOutcome:
     verified_speculative_decoding: Mapping[str, object] | None = None
     verified_graph_rag: Mapping[str, object] | None = None
     verified_microsegmentation: Mapping[str, object] | None = None
+    verified_constrained_grammar: Mapping[str, object] | None = None
+    verified_many_shot_context: Mapping[str, object] | None = None
+    verified_federated_gradient: Mapping[str, object] | None = None
 
 
 class _ExecutionInvocationContext(threading.local):
@@ -530,6 +565,9 @@ class SovereignSwarmOrchestrator:
         lora_hardware_secret_512: bytes | None = None,
         speculative_hardware_secret_512: bytes | None = None,
         mesh_svid_secret_512: bytes | None = None,
+        grammar_hardware_secret_512: bytes | None = None,
+        many_shot_anchor_secret_512: bytes | None = None,
+        federated_enclave_secret_512: bytes | None = None,
         require_tool_supply_chain_pins: bool = False,
         require_intent_mandates: bool = False,
         require_enclave_attestations: bool = False,
@@ -551,6 +589,9 @@ class SovereignSwarmOrchestrator:
         require_speculative_decoding_proofs: bool = False,
         require_graph_rag_proofs: bool = False,
         require_microsegmentation_proofs: bool = False,
+        require_constrained_grammar_proofs: bool = False,
+        require_many_shot_context_proofs: bool = False,
+        require_federated_gradient_proofs: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -578,6 +619,9 @@ class SovereignSwarmOrchestrator:
             ("require_speculative_decoding_proofs", require_speculative_decoding_proofs),
             ("require_graph_rag_proofs", require_graph_rag_proofs),
             ("require_microsegmentation_proofs", require_microsegmentation_proofs),
+            ("require_constrained_grammar_proofs", require_constrained_grammar_proofs),
+            ("require_many_shot_context_proofs", require_many_shot_context_proofs),
+            ("require_federated_gradient_proofs", require_federated_gradient_proofs),
         ):
             if not isinstance(b_val, bool):
                 raise TypeError(f"{b_lbl} must be a bool.")
@@ -604,6 +648,9 @@ class SovereignSwarmOrchestrator:
         self.require_speculative_decoding_proofs = require_speculative_decoding_proofs
         self.require_graph_rag_proofs = require_graph_rag_proofs
         self.require_microsegmentation_proofs = require_microsegmentation_proofs
+        self.require_constrained_grammar_proofs = require_constrained_grammar_proofs
+        self.require_many_shot_context_proofs = require_many_shot_context_proofs
+        self.require_federated_gradient_proofs = require_federated_gradient_proofs
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -1368,6 +1415,50 @@ class SovereignSwarmOrchestrator:
             threshold_custody=self.threshold_custody,
             clock=clock,
         )
+        self.constrained_grammar_guard = ZeroFloatConstrainedGrammarDecoderGuard(
+            grammar_hardware_secret_512=(
+                secrets.token_bytes(64)
+                if grammar_hardware_secret_512 is None
+                else grammar_hardware_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.many_shot_context_guard = ZeroFloatManyShotContextDilutionGuard(
+            anchor_master_secret_512=(
+                secrets.token_bytes(64)
+                if many_shot_anchor_secret_512 is None
+                else many_shot_anchor_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.federated_gradient_guard = ZeroFloatByzantineGradientAggregationGuard(
+            enclave_gradient_secret_512=(
+                secrets.token_bytes(64)
+                if federated_enclave_secret_512 is None
+                else federated_enclave_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            live_tombstone_gen_lookup=self._live_tenant_tombstone_count,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -1379,8 +1470,13 @@ class SovereignSwarmOrchestrator:
         if active_kid is None or self.keyring.key_state(active_kid) != KeyState.ACTIVE:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
+    def _live_tenant_tombstone_count(self, tenant_id: str) -> int:
+        with self.crypto_erasure_guard._lock:
+            self.crypto_erasure_guard._hydrate_tombstones_from_ledger_locked(tenant_id)
+            return len(self.crypto_erasure_guard._tombstone_leaves.get(tenant_id, ()))
+
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 53 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 56 redacting/blocking engines."""
         if (
             not isinstance(secret_value, str)
             or len(secret_value) < 8
@@ -1463,6 +1559,9 @@ class SovereignSwarmOrchestrator:
         self.speculative_decoding_guard.register_sensitive_value(secret_value)
         self.graph_rag_guard.register_sensitive_value(secret_value)
         self.microsegmentation_guard.register_sensitive_value(secret_value)
+        self.constrained_grammar_guard.register_sensitive_value(secret_value)
+        self.many_shot_context_guard.register_sensitive_value(secret_value)
+        self.federated_gradient_guard.register_sensitive_value(secret_value)
 
     @staticmethod
     def _verify_computer_use_argument_binding(
@@ -2066,6 +2165,506 @@ class SovereignSwarmOrchestrator:
                         f"Microsegmentation proof {h_fld} mismatch against arguments on '{tool_name}'."
                     )
 
+    @staticmethod
+    def _single_arg_value_sha256(val: object) -> str:
+        raw = json.dumps({"v": val}, separators=(",", ":"), sort_keys=True, allow_nan=False)
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+    @classmethod
+    def _verify_per_field_argument_map(
+        cls,
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+        exc_cls: type[Exception],
+        label: str,
+    ) -> None:
+        fmap = doc.get("argument_field_sha256_map")
+        if not isinstance(fmap, Mapping):
+            return
+        for ak, av in args.items():
+            if isinstance(av, str) and re.search(r"\{\{\s*handle", av, re.IGNORECASE):
+                continue
+            if ak not in fmap:
+                raise exc_cls(f"{label} proof missing static/detokenized argument key '{ak}' on '{tool_name}'.")
+            try:
+                actual_sha = cls._single_arg_value_sha256(av)
+            except (TypeError, ValueError) as exc:
+                raise exc_cls(f"{label} invalid argument '{ak}' on '{tool_name}': {exc}") from exc
+            if fmap[ak] != actual_sha:
+                raise exc_cls(f"{label} proof field '{ak}' digest mismatch against arguments on '{tool_name}'.")
+
+    @classmethod
+    def _verify_constrained_grammar_argument_binding(
+        cls,
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+        *,
+        allow_generic_step_count: bool = True,
+    ) -> None:
+        for ci_fld, doc_fld in (
+            ("grammar_id", "grammar_id"),
+            ("constrained_grammar_id", "grammar_id"),
+            ("target_model_id", "target_model_id"),
+            ("model_id", "target_model_id"),
+            ("routed_model_id", "target_model_id"),
+            ("base_model_id", "target_model_id"),
+        ):
+            if ci_fld in args:
+                cval = args[ci_fld]
+                if not isinstance(cval, str) or re.search(r"\{\{\s*handle", cval, re.IGNORECASE):
+                    raise ConstrainedGrammarProofError(
+                        f"Invalid or unresolved confidential handle in '{ci_fld}' on '{tool_name}'."
+                    )
+                if cval.strip().lower() != str(doc.get(doc_fld, "")).lower():
+                    raise ConstrainedGrammarProofError(
+                        f"Constrained grammar proof {ci_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for sha_fld, doc_sha in (
+            ("target_weights_sha256", "target_weights_sha256"),
+            ("tokenizer_sha256", "tokenizer_sha256"),
+            ("dfa_transition_table_merkle_root", "dfa_transition_table_merkle_root"),
+            ("fsm_steps_merkle_root", "fsm_steps_merkle_root"),
+            ("prompt_sha256", "prompt_sha256"),
+            ("raw_structured_json_sha256", "raw_structured_json_sha256"),
+        ):
+            if sha_fld in args:
+                sval = args[sha_fld]
+                if not isinstance(sval, str) or re.search(r"\{\{\s*handle", sval, re.IGNORECASE):
+                    raise ConstrainedGrammarProofError(
+                        f"Invalid or unresolved confidential handle in '{sha_fld}' on '{tool_name}'."
+                    )
+                if sval != str(doc.get(doc_sha, "")):
+                    raise ConstrainedGrammarProofError(
+                        f"Constrained grammar proof {sha_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for int_fld, doc_int in (
+            ("final_dfa_state", "final_dfa_state"),
+            ("initial_refusal_token_mass_bps", "initial_refusal_token_mass_bps"),
+            ("grammar_step_count", "step_count"),
+        ):
+            if int_fld in args:
+                ival = args[int_fld]
+                if isinstance(ival, bool) or not isinstance(ival, int) or ival != int(doc[doc_int]):  # type: ignore[arg-type]
+                    raise ConstrainedGrammarProofError(
+                        f"Constrained grammar proof {int_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        if allow_generic_step_count and "step_count" in args:
+            sc_val = args["step_count"]
+            if isinstance(sc_val, bool) or not isinstance(sc_val, int) or sc_val != int(doc["step_count"]):  # type: ignore[arg-type]
+                raise ConstrainedGrammarProofError(
+                    f"Constrained grammar proof step_count mismatch against arguments on '{tool_name}'."
+                )
+        cls._verify_per_field_argument_map(
+            doc, args, tool_name, ConstrainedGrammarProofError, "Constrained grammar"
+        )
+
+    def _resolve_bound_constrained_grammar_anchors(
+        self,
+        *,
+        tenant_id: str,
+        expected_target_model_id: str | None,
+        required_constrained_grammar_id: str | None,
+        model_doc: Mapping[str, object] | None = None,
+        prompt_doc: Mapping[str, object] | None = None,
+        dataset_doc: Mapping[str, object] | None = None,
+        kv_doc: Mapping[str, object] | None = None,
+        lora_doc: Mapping[str, object] | None = None,
+        spec_doc: Mapping[str, object] | None = None,
+        cot_doc: Mapping[str, object] | None = None,
+        sb_doc: Mapping[str, object] | None = None,
+        args: Mapping[str, object] | None = None,
+        required_federated_contract_id: str | None = None,
+    ) -> tuple[str | None, str | None, str | None]:
+        bound_model: str | None = None
+        if expected_target_model_id is not None:
+            bound_model = str(expected_target_model_id).lower()
+        elif isinstance(model_doc, Mapping) and model_doc.get("model_id") is not None:
+            bound_model = str(model_doc["model_id"]).lower()
+        elif isinstance(prompt_doc, Mapping) and prompt_doc.get("target_model_id") is not None:
+            bound_model = str(prompt_doc["target_model_id"]).lower()
+        elif isinstance(lora_doc, Mapping) and lora_doc.get("base_model_id") is not None:
+            bound_model = str(lora_doc["base_model_id"]).lower()
+        elif isinstance(spec_doc, Mapping) and spec_doc.get("target_model_id") is not None:
+            bound_model = str(spec_doc["target_model_id"]).lower()
+        elif isinstance(cot_doc, Mapping) and cot_doc.get("model_id") is not None:
+            bound_model = str(cot_doc["model_id"]).lower()
+        elif isinstance(sb_doc, Mapping) and sb_doc.get("model_id") is not None:
+            bound_model = str(sb_doc["model_id"]).lower()
+        elif isinstance(kv_doc, Mapping) and kv_doc.get("model_id") is not None:
+            bound_model = str(kv_doc["model_id"]).lower()
+        elif isinstance(dataset_doc, Mapping) and dataset_doc.get("target_model_id") is not None:
+            bound_model = str(dataset_doc["target_model_id"]).lower()
+        elif required_constrained_grammar_id is not None:
+            gt = self.constrained_grammar_guard.grammar_target_model_for_tenant(
+                tenant_id, required_constrained_grammar_id
+            )
+            if gt is not None:
+                bound_model = gt[0]
+        elif required_federated_contract_id is not None:
+            ft = self.federated_gradient_guard.contract_target_model_for_tenant(
+                tenant_id, required_federated_contract_id
+            )
+            if ft is not None:
+                bound_model = ft[0]
+
+        bound_weights: str | None = None
+        if isinstance(model_doc, Mapping) and model_doc.get("weights_merkle_root") is not None:
+            bound_weights = str(model_doc["weights_merkle_root"])
+        elif isinstance(lora_doc, Mapping) and lora_doc.get("base_model_weights_sha256") is not None:
+            bound_weights = str(lora_doc["base_model_weights_sha256"])
+        elif isinstance(spec_doc, Mapping) and spec_doc.get("target_weights_sha256") is not None:
+            bound_weights = str(spec_doc["target_weights_sha256"])
+
+        bound_prompt: str | None = None
+        for p_src in (prompt_doc, model_doc, spec_doc, cot_doc):
+            if isinstance(p_src, Mapping) and p_src.get("prompt_sha256") is not None:
+                bound_prompt = str(p_src["prompt_sha256"])
+                break
+
+        if isinstance(args, Mapping):
+            if bound_model is None:
+                for mf in ("target_model_id", "model_id", "routed_model_id", "base_model_id"):
+                    if mf in args:
+                        mv = args[mf]
+                        if isinstance(mv, str) and mv.strip() and not re.search(r"\{\{\s*handle", mv, re.IGNORECASE):
+                            bound_model = mv.strip().lower()
+                            break
+            if bound_weights is None:
+                for wf in ("target_weights_sha256", "base_weights_sha256", "weights_merkle_root"):
+                    if wf in args:
+                        wv = args[wf]
+                        if isinstance(wv, str) and wv.strip() and not re.search(r"\{\{\s*handle", wv, re.IGNORECASE):
+                            bound_weights = wv.strip()
+                            break
+            if bound_prompt is None and "prompt_sha256" in args:
+                pv = args["prompt_sha256"]
+                if isinstance(pv, str) and pv.strip() and not re.search(r"\{\{\s*handle", pv, re.IGNORECASE):
+                    bound_prompt = pv.strip()
+        return bound_model, bound_weights, bound_prompt
+
+    def _verify_constrained_grammar_live_supply_chain_cross_bindings(
+        self,
+        *,
+        tenant_id: str,
+        grammar_doc: Mapping[str, object],
+        model_doc: Mapping[str, object] | None = None,
+        spec_doc: Mapping[str, object] | None = None,
+        lora_doc: Mapping[str, object] | None = None,
+        fed_doc: Mapping[str, object] | None = None,
+    ) -> None:
+        tm_id = str(grammar_doc.get("target_model_id", "")).lower()
+        tm_w = str(grammar_doc.get("target_weights_sha256", ""))
+        tok_sha = str(grammar_doc.get("tokenizer_sha256", ""))
+        if isinstance(model_doc, Mapping):
+            if model_doc.get("model_id") is not None and str(model_doc["model_id"]).lower() != tm_id:
+                raise ConstrainedGrammarProofError("Constrained grammar target_model_id mismatch against model routing proof!")
+            if model_doc.get("weights_merkle_root") is not None and str(model_doc["weights_merkle_root"]) != tm_w:
+                raise ConstrainedGrammarProofError("Constrained grammar target_weights_sha256 mismatch against model routing proof!")
+            if model_doc.get("tokenizer_sha256") is not None and str(model_doc["tokenizer_sha256"]) != tok_sha:
+                raise ConstrainedGrammarProofError("Constrained grammar tokenizer_sha256 mismatch against model routing proof!")
+        if isinstance(spec_doc, Mapping):
+            if spec_doc.get("target_model_id") is not None and str(spec_doc["target_model_id"]).lower() != tm_id:
+                raise ConstrainedGrammarProofError("Constrained grammar target_model_id mismatch against speculative decoding proof!")
+            if spec_doc.get("target_weights_sha256") is not None and str(spec_doc["target_weights_sha256"]) != tm_w:
+                raise ConstrainedGrammarProofError("Constrained grammar target_weights_sha256 mismatch against speculative decoding proof!")
+            if spec_doc.get("shared_tokenizer_sha256") is not None and str(spec_doc["shared_tokenizer_sha256"]) != tok_sha:
+                raise ConstrainedGrammarProofError("Constrained grammar tokenizer_sha256 mismatch against speculative decoding proof!")
+        if isinstance(lora_doc, Mapping):
+            if lora_doc.get("base_model_id") is not None and str(lora_doc["base_model_id"]).lower() != tm_id:
+                raise ConstrainedGrammarProofError("Constrained grammar target_model_id mismatch against LoRA weight proof!")
+            if lora_doc.get("base_model_weights_sha256") is not None and str(lora_doc["base_model_weights_sha256"]) != tm_w:
+                raise ConstrainedGrammarProofError("Constrained grammar target_weights_sha256 mismatch against LoRA weight proof!")
+        if isinstance(fed_doc, Mapping):
+            if fed_doc.get("target_model_id") is not None and str(fed_doc["target_model_id"]).lower() != tm_id:
+                raise ConstrainedGrammarProofError("Constrained grammar target_model_id mismatch against federated gradient proof!")
+            if fed_doc.get("base_weights_sha256") is not None and str(fed_doc["base_weights_sha256"]) != tm_w:
+                raise ConstrainedGrammarProofError("Constrained grammar target_weights_sha256 mismatch against federated gradient proof!")
+
+        with self.model_routing_guard._lock:
+            tenant_models = self.model_routing_guard._models.get(tenant_id)
+            live_tm = None if tenant_models is None else tenant_models.get(tm_id)
+        if tenant_models and model_doc is None:
+            if live_tm is None:
+                raise ConstrainedGrammarProofError(
+                    f"Constrained grammar target_model_id '{tm_id}' is unpinned in CryptographicModelRoutingGuard!"
+                )
+            if (
+                live_tm.revoked
+                or self.identity_broker.is_agent_revoked(live_tm.pinned_by_builder)
+                or self.identity_broker.is_agent_revoked(live_tm.pinned_by_verifier)
+            ):
+                raise ConstrainedGrammarProofError(
+                    f"Target model '{tm_id}' backing constrained grammar is revoked in CryptographicModelRoutingGuard!"
+                )
+            if live_tm.manifest.weights_merkle_root != tm_w or live_tm.manifest.tokenizer_sha256 != tok_sha:
+                raise ConstrainedGrammarProofError(
+                    f"Constrained grammar weights/tokenizer mismatch against live pinned model '{tm_id}'!"
+                )
+
+    @classmethod
+    def _verify_many_shot_context_argument_binding(
+        cls,
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+        *,
+        allow_generic_policy_id: bool = True,
+    ) -> None:
+        pol_fields = (
+            ("many_shot_policy_id", "context_dilution_policy_id", "policy_id")
+            if allow_generic_policy_id
+            else ("many_shot_policy_id", "context_dilution_policy_id")
+        )
+        for p_fld in pol_fields:
+            if p_fld in args:
+                pval = args[p_fld]
+                if not isinstance(pval, str) or re.search(r"\{\{\s*handle", pval, re.IGNORECASE):
+                    raise ManyShotContextProofError(
+                        f"Invalid or unresolved confidential handle in '{p_fld}' on '{tool_name}'."
+                    )
+                if pval.strip().lower() != str(doc.get("policy_id", "")).lower():
+                    raise ManyShotContextProofError(
+                        f"Many-shot context proof {p_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for sha_fld in ("constitution_sha256", "context_segments_merkle_root"):
+            if sha_fld in args:
+                sval = args[sha_fld]
+                if not isinstance(sval, str) or re.search(r"\{\{\s*handle", sval, re.IGNORECASE):
+                    raise ManyShotContextProofError(
+                        f"Invalid or unresolved confidential handle in '{sha_fld}' on '{tool_name}'."
+                    )
+                if sval != str(doc.get(sha_fld, "")):
+                    raise ManyShotContextProofError(
+                        f"Many-shot context proof {sha_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for int_fld in (
+            "total_context_tokens",
+            "detected_icl_shots",
+            "cumulative_priming_bps",
+            "crescendo_net_drift_bps",
+            "verified_anchor_count",
+        ):
+            if int_fld in args:
+                ival = args[int_fld]
+                if isinstance(ival, bool) or not isinstance(ival, int) or ival != int(doc[int_fld]):  # type: ignore[arg-type]
+                    raise ManyShotContextProofError(
+                        f"Many-shot context proof {int_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        cls._verify_per_field_argument_map(
+            doc, args, tool_name, ManyShotContextProofError, "Many-shot context"
+        )
+
+    @classmethod
+    def _verify_federated_gradient_argument_binding(
+        cls,
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+    ) -> None:
+        for ci_fld, doc_fld in (
+            ("federated_contract_id", "contract_id"),
+            ("contract_id", "contract_id"),
+            ("target_model_id", "target_model_id"),
+            ("model_id", "target_model_id"),
+            ("routed_model_id", "target_model_id"),
+            ("base_model_id", "target_model_id"),
+        ):
+            if ci_fld in args:
+                cval = args[ci_fld]
+                if not isinstance(cval, str) or re.search(r"\{\{\s*handle", cval, re.IGNORECASE):
+                    raise FederatedGradientProofError(
+                        f"Invalid or unresolved confidential handle in '{ci_fld}' on '{tool_name}'."
+                    )
+                if cval.strip().lower() != str(doc.get(doc_fld, "")).lower():
+                    raise FederatedGradientProofError(
+                        f"Federated gradient proof {ci_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for sha_fld in ("aggregated_gradient_sha256", "silo_gradients_merkle_root", "base_weights_sha256"):
+            if sha_fld in args:
+                sval = args[sha_fld]
+                if not isinstance(sval, str) or re.search(r"\{\{\s*handle", sval, re.IGNORECASE):
+                    raise FederatedGradientProofError(
+                        f"Invalid or unresolved confidential handle in '{sha_fld}' on '{tool_name}'."
+                    )
+                if sval != str(doc.get(sha_fld, "")):
+                    raise FederatedGradientProofError(
+                        f"Federated gradient proof {sha_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for vec_fld in (
+            "aggregated_gradient_milli",
+            "gradient_milli",
+            "quantized_gradient_milli",
+            "weight_delta_milli",
+            "weight_update_milli",
+        ):
+            if vec_fld in args:
+                vval = args[vec_fld]
+                if isinstance(vval, str) and re.search(r"\{\{\s*handle", vval, re.IGNORECASE):
+                    raise FederatedGradientProofError(
+                        f"Unresolved confidential handle in '{vec_fld}' on '{tool_name}'."
+                    )
+                if not isinstance(vval, (list, tuple)):
+                    raise FederatedGradientProofError(
+                        f"Federated gradient vector '{vec_fld}' must be a sequence of integers on '{tool_name}'."
+                    )
+                try:
+                    actual_vec_sha = compute_gradient_vector_sha256(vval)
+                except FederatedGradientAggregationError as exc:
+                    raise FederatedGradientProofError(str(exc)) from exc
+                if actual_vec_sha != str(doc.get("aggregated_gradient_sha256", "")):
+                    raise ByzantineGradientPoisoningError(
+                        f"Federated gradient vector '{vec_fld}' mismatch against verified Multi-Krum aggregated_gradient_sha256 on '{tool_name}'!"
+                    )
+        for int_fld in ("round_number", "participating_silo_count", "verified_gdpr_tombstone_gen"):
+            if int_fld in args:
+                ival = args[int_fld]
+                if isinstance(ival, bool) or not isinstance(ival, int) or ival != int(doc[int_fld]):  # type: ignore[arg-type]
+                    raise FederatedGradientProofError(
+                        f"Federated gradient proof {int_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        cls._verify_per_field_argument_map(
+            doc, args, tool_name, FederatedGradientProofError, "Federated gradient"
+        )
+
+    def _resolve_bound_federated_gradient_anchors(
+        self,
+        *,
+        tenant_id: str,
+        expected_target_model_id: str | None,
+        required_federated_contract_id: str | None,
+        model_doc: Mapping[str, object] | None = None,
+        prompt_doc: Mapping[str, object] | None = None,
+        dataset_doc: Mapping[str, object] | None = None,
+        kv_doc: Mapping[str, object] | None = None,
+        lora_doc: Mapping[str, object] | None = None,
+        spec_doc: Mapping[str, object] | None = None,
+        cot_doc: Mapping[str, object] | None = None,
+        sb_doc: Mapping[str, object] | None = None,
+        cg_doc: Mapping[str, object] | None = None,
+        args: Mapping[str, object] | None = None,
+        required_constrained_grammar_id: str | None = None,
+    ) -> tuple[str | None, str | None, str | None]:
+        bound_model: str | None = None
+        if expected_target_model_id is not None:
+            bound_model = str(expected_target_model_id).lower()
+        elif isinstance(model_doc, Mapping) and model_doc.get("model_id") is not None:
+            bound_model = str(model_doc["model_id"]).lower()
+        elif isinstance(cg_doc, Mapping) and cg_doc.get("target_model_id") is not None:
+            bound_model = str(cg_doc["target_model_id"]).lower()
+        elif isinstance(prompt_doc, Mapping) and prompt_doc.get("target_model_id") is not None:
+            bound_model = str(prompt_doc["target_model_id"]).lower()
+        elif isinstance(lora_doc, Mapping) and lora_doc.get("base_model_id") is not None:
+            bound_model = str(lora_doc["base_model_id"]).lower()
+        elif isinstance(spec_doc, Mapping) and spec_doc.get("target_model_id") is not None:
+            bound_model = str(spec_doc["target_model_id"]).lower()
+        elif isinstance(cot_doc, Mapping) and cot_doc.get("model_id") is not None:
+            bound_model = str(cot_doc["model_id"]).lower()
+        elif isinstance(sb_doc, Mapping) and sb_doc.get("model_id") is not None:
+            bound_model = str(sb_doc["model_id"]).lower()
+        elif isinstance(kv_doc, Mapping) and kv_doc.get("model_id") is not None:
+            bound_model = str(kv_doc["model_id"]).lower()
+        elif isinstance(dataset_doc, Mapping) and dataset_doc.get("target_model_id") is not None:
+            bound_model = str(dataset_doc["target_model_id"]).lower()
+        elif required_federated_contract_id is not None:
+            ft = self.federated_gradient_guard.contract_target_model_for_tenant(
+                tenant_id, required_federated_contract_id
+            )
+            if ft is not None:
+                bound_model = ft[0]
+        elif required_constrained_grammar_id is not None:
+            gt = self.constrained_grammar_guard.grammar_target_model_for_tenant(
+                tenant_id, required_constrained_grammar_id
+            )
+            if gt is not None:
+                bound_model = gt[0]
+
+        bound_weights: str | None = None
+        if isinstance(model_doc, Mapping) and model_doc.get("weights_merkle_root") is not None:
+            bound_weights = str(model_doc["weights_merkle_root"])
+        elif isinstance(cg_doc, Mapping) and cg_doc.get("target_weights_sha256") is not None:
+            bound_weights = str(cg_doc["target_weights_sha256"])
+        elif isinstance(lora_doc, Mapping) and lora_doc.get("base_model_weights_sha256") is not None:
+            bound_weights = str(lora_doc["base_model_weights_sha256"])
+        elif isinstance(spec_doc, Mapping) and spec_doc.get("target_weights_sha256") is not None:
+            bound_weights = str(spec_doc["target_weights_sha256"])
+
+        bound_agg_sha: str | None = None
+        if isinstance(args, Mapping):
+            if bound_model is None:
+                for mf in ("target_model_id", "model_id", "routed_model_id", "base_model_id"):
+                    if mf in args:
+                        mv = args[mf]
+                        if isinstance(mv, str) and mv.strip() and not re.search(r"\{\{\s*handle", mv, re.IGNORECASE):
+                            bound_model = mv.strip().lower()
+                            break
+            if bound_weights is None:
+                for wf in ("base_weights_sha256", "target_weights_sha256", "weights_merkle_root"):
+                    if wf in args:
+                        wv = args[wf]
+                        if isinstance(wv, str) and wv.strip() and not re.search(r"\{\{\s*handle", wv, re.IGNORECASE):
+                            bound_weights = wv.strip()
+                            break
+            if "aggregated_gradient_sha256" in args:
+                av = args["aggregated_gradient_sha256"]
+                if isinstance(av, str) and av.strip() and not re.search(r"\{\{\s*handle", av, re.IGNORECASE):
+                    bound_agg_sha = av.strip()
+        return bound_model, bound_weights, bound_agg_sha
+
+    def _verify_federated_live_supply_chain_cross_bindings(
+        self,
+        *,
+        tenant_id: str,
+        fed_doc: Mapping[str, object],
+        model_doc: Mapping[str, object] | None = None,
+        spec_doc: Mapping[str, object] | None = None,
+        lora_doc: Mapping[str, object] | None = None,
+        grammar_doc: Mapping[str, object] | None = None,
+    ) -> None:
+        tm_id = str(fed_doc.get("target_model_id", "")).lower()
+        bw_sha = str(fed_doc.get("base_weights_sha256", ""))
+        if isinstance(model_doc, Mapping):
+            if model_doc.get("model_id") is not None and str(model_doc["model_id"]).lower() != tm_id:
+                raise FederatedGradientProofError("Federated gradient target_model_id mismatch against model routing proof!")
+            if model_doc.get("weights_merkle_root") is not None and str(model_doc["weights_merkle_root"]) != bw_sha:
+                raise FederatedGradientProofError("Federated gradient base_weights_sha256 mismatch against model routing proof!")
+        if isinstance(spec_doc, Mapping):
+            if spec_doc.get("target_model_id") is not None and str(spec_doc["target_model_id"]).lower() != tm_id:
+                raise FederatedGradientProofError("Federated gradient target_model_id mismatch against speculative decoding proof!")
+            if spec_doc.get("target_weights_sha256") is not None and str(spec_doc["target_weights_sha256"]) != bw_sha:
+                raise FederatedGradientProofError("Federated gradient base_weights_sha256 mismatch against speculative decoding proof!")
+        if isinstance(lora_doc, Mapping):
+            if lora_doc.get("base_model_id") is not None and str(lora_doc["base_model_id"]).lower() != tm_id:
+                raise FederatedGradientProofError("Federated gradient target_model_id mismatch against LoRA weight proof!")
+            if lora_doc.get("base_model_weights_sha256") is not None and str(lora_doc["base_model_weights_sha256"]) != bw_sha:
+                raise FederatedGradientProofError("Federated gradient base_weights_sha256 mismatch against LoRA weight proof!")
+        if isinstance(grammar_doc, Mapping):
+            if grammar_doc.get("target_model_id") is not None and str(grammar_doc["target_model_id"]).lower() != tm_id:
+                raise FederatedGradientProofError("Federated gradient target_model_id mismatch against constrained grammar proof!")
+            if grammar_doc.get("target_weights_sha256") is not None and str(grammar_doc["target_weights_sha256"]) != bw_sha:
+                raise FederatedGradientProofError("Federated gradient base_weights_sha256 mismatch against constrained grammar proof!")
+        with self.model_routing_guard._lock:
+            tenant_models = self.model_routing_guard._models.get(tenant_id)
+            live_tm = None if tenant_models is None else tenant_models.get(tm_id)
+        if tenant_models and model_doc is None:
+            if live_tm is None:
+                raise FederatedGradientProofError(
+                    f"Federated gradient target_model_id '{tm_id}' is unpinned in CryptographicModelRoutingGuard!"
+                )
+            if (
+                live_tm.revoked
+                or self.identity_broker.is_agent_revoked(live_tm.pinned_by_builder)
+                or self.identity_broker.is_agent_revoked(live_tm.pinned_by_verifier)
+            ):
+                raise FederatedGradientProofError(
+                    f"Target model '{tm_id}' backing federated gradient contract is revoked in CryptographicModelRoutingGuard!"
+                )
+            if live_tm.manifest.weights_merkle_root != bw_sha:
+                raise FederatedGradientProofError(
+                    f"Federated gradient base_weights_sha256 mismatch against live pinned model '{tm_id}'!"
+                )
+
     def _resolve_bound_speculative_target_model_id(
         self,
         *,
@@ -2506,6 +3105,12 @@ class SovereignSwarmOrchestrator:
         req_mesh_target_spiffe = registration.required_target_spiffe_id
         req_mesh_rpc = registration.required_rpc_method
         req_mesh_proof = registration.require_microsegmentation_proof
+        req_gram_id = registration.required_constrained_grammar_id
+        req_gram_proof = registration.require_constrained_grammar_proof
+        req_ms_pol_id = registration.required_many_shot_policy_id
+        req_ms_ctx_proof = registration.require_many_shot_context_proof
+        req_fed_cid = registration.required_federated_contract_id
+        req_fed_proof = registration.require_federated_gradient_proof
 
         def _wrapped_handler(args: Mapping[str, object], tenant_id: str) -> tuple[object, int]:
             frame = self._tls.active_frame
@@ -2980,11 +3585,17 @@ class SovereignSwarmOrchestrator:
                         or req_cot_pol_id is not None
                         or self.require_reasoning_trace_proofs
                     )
+                    has_cg_sp = (
+                        bool(frame.get("constrained_grammar_verified_precheck"))
+                        or req_gram_proof
+                        or req_gram_id is not None
+                        or self.require_constrained_grammar_proofs
+                    )
                     self._verify_speculative_decoding_argument_binding(
                         verified_sp_doc,
                         args,
                         tool_name,
-                        allow_generic_step_count=not has_cot_sp,
+                        allow_generic_step_count=(not has_cot_sp and not has_cg_sp),
                     )
                     self._verify_speculative_live_supply_chain_cross_bindings(
                         tenant_id=tenant_id,
@@ -3057,11 +3668,17 @@ class SovereignSwarmOrchestrator:
                         or req_mesh_target_spiffe is not None
                         or req_mesh_rpc is not None
                     )
+                    has_msc_c = (
+                        bool(frame.get("many_shot_context_verified_precheck"))
+                        or req_ms_ctx_proof
+                        or req_ms_pol_id is not None
+                        or self.require_many_shot_context_proofs
+                    )
                     self._verify_reasoning_trace_argument_binding(
                         verified_cot_doc,
                         args,
                         tool_name,
-                        allow_generic_policy_id=(not has_cu_c and not has_sb_c and not has_mesh_c),
+                        allow_generic_policy_id=(not has_cu_c and not has_sb_c and not has_mesh_c and not has_msc_c),
                     )
                     frame["reasoning_trace_consumed"] = True
                     frame["verified_reasoning_trace_doc"] = verified_cot_doc
@@ -3111,11 +3728,17 @@ class SovereignSwarmOrchestrator:
                         or req_mesh_target_spiffe is not None
                         or req_mesh_rpc is not None
                     )
+                    has_msc_sb = (
+                        bool(frame.get("many_shot_context_verified_precheck"))
+                        or req_ms_ctx_proof
+                        or req_ms_pol_id is not None
+                        or self.require_many_shot_context_proofs
+                    )
                     self._verify_anti_sandbagging_argument_binding(
                         verified_sb_doc,
                         args,
                         tool_name,
-                        allow_generic_policy_id=(not has_cu and not has_cot and not has_mesh),
+                        allow_generic_policy_id=(not has_cu and not has_cot and not has_mesh and not has_msc_sb),
                     )
                     frame["anti_sandbagging_consumed"] = True
                     frame["verified_anti_sandbagging_doc"] = verified_sb_doc
@@ -3210,7 +3833,12 @@ class SovereignSwarmOrchestrator:
                         verified_ms_doc,
                         args,
                         tool_name,
-                        allow_generic_policy_id=(not has_cu_m and not has_cot_m and not has_sb_m),
+                        allow_generic_policy_id=(
+                            not has_cu_m
+                            and not has_cot_m
+                            and not has_sb_m
+                            and not (bool(frame.get('many_shot_context_verified_precheck')) or req_ms_ctx_proof or req_ms_pol_id is not None)
+                        ),
                         allow_generic_hop_count=not has_gr_m,
                     )
                     frame["microsegmentation_consumed"] = True
@@ -3224,6 +3852,144 @@ class SovereignSwarmOrchestrator:
             ):
                 raise AgenticMicrosegmentationProofError(
                     f"Direct unmediated invocation of microsegmentation-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("constrained_grammar_verified_precheck")):
+                if not frame.get("constrained_grammar_consumed"):
+                    cg_b_model, cg_b_weights, cg_b_prompt = self._resolve_bound_constrained_grammar_anchors(
+                        tenant_id=tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        required_constrained_grammar_id=req_gram_id,
+                        model_doc=frame.get("verified_model_doc"),  # type: ignore[arg-type]
+                        prompt_doc=frame.get("verified_prompt_doc"),  # type: ignore[arg-type]
+                        dataset_doc=frame.get("verified_dataset_doc"),  # type: ignore[arg-type]
+                        kv_doc=frame.get("verified_kv_cache_doc"),  # type: ignore[arg-type]
+                        lora_doc=frame.get("verified_lora_weight_doc"),  # type: ignore[arg-type]
+                        spec_doc=frame.get("verified_speculative_decoding_doc"),  # type: ignore[arg-type]
+                        cot_doc=frame.get("verified_reasoning_trace_doc"),  # type: ignore[arg-type]
+                        sb_doc=frame.get("verified_anti_sandbagging_doc"),  # type: ignore[arg-type]
+                        args=args,
+                        required_federated_contract_id=req_fed_cid,
+                    )
+                    verified_cg_doc = self.constrained_grammar_guard.verify_constrained_grammar_proof(
+                        sealed_constrained_grammar_proof=str(frame["sealed_constrained_grammar_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_arguments=args,
+                        expected_grammar_id=req_gram_id,
+                        expected_target_model_id=cg_b_model,
+                        expected_target_weights_sha256=cg_b_weights,
+                        expected_prompt_sha256=cg_b_prompt,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        consume_once=True,
+                    )
+                    has_other_steps = (
+                        bool(frame.get("speculative_decoding_verified_precheck"))
+                        or req_spec_proof
+                        or req_spec_pair_id is not None
+                        or self.require_speculative_decoding_proofs
+                        or bool(frame.get("reasoning_trace_verified_precheck"))
+                        or req_cot_proof
+                        or req_cot_pol_id is not None
+                        or self.require_reasoning_trace_proofs
+                    )
+                    self._verify_constrained_grammar_argument_binding(
+                        verified_cg_doc,
+                        args,
+                        tool_name,
+                        allow_generic_step_count=not has_other_steps,
+                    )
+                    self._verify_constrained_grammar_live_supply_chain_cross_bindings(
+                        tenant_id=tenant_id,
+                        grammar_doc=verified_cg_doc,
+                        model_doc=frame.get("verified_model_doc"),  # type: ignore[arg-type]
+                        spec_doc=frame.get("verified_speculative_decoding_doc"),  # type: ignore[arg-type]
+                        lora_doc=frame.get("verified_lora_weight_doc"),  # type: ignore[arg-type]
+                    )
+                    frame["constrained_grammar_consumed"] = True
+                    frame["verified_constrained_grammar_doc"] = verified_cg_doc
+            elif req_gram_proof or req_gram_id is not None or self.require_constrained_grammar_proofs:
+                raise ConstrainedGrammarProofError(
+                    f"Direct unmediated invocation of constrained-grammar-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("many_shot_context_verified_precheck")):
+                if not frame.get("many_shot_context_consumed"):
+                    verified_msc_doc = self.many_shot_context_guard.verify_many_shot_context_proof(
+                        sealed_many_shot_context_proof=str(frame["sealed_many_shot_context_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_arguments=args,
+                        expected_policy_id=req_ms_pol_id,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        consume_once=True,
+                    )
+                    has_other_pol = (
+                        bool(frame.get("computer_use_verified_precheck")) or req_cu_proof or req_cu_pol_id is not None
+                        or bool(frame.get("reasoning_trace_verified_precheck")) or req_cot_proof or req_cot_pol_id is not None
+                        or bool(frame.get("anti_sandbagging_verified_precheck")) or req_sb_proof or req_sb_pol_id is not None
+                        or bool(frame.get("microsegmentation_verified_precheck")) or req_mesh_proof or req_mesh_pol_id is not None
+                    )
+                    self._verify_many_shot_context_argument_binding(
+                        verified_msc_doc,
+                        args,
+                        tool_name,
+                        allow_generic_policy_id=not has_other_pol,
+                    )
+                    frame["many_shot_context_consumed"] = True
+                    frame["verified_many_shot_context_doc"] = verified_msc_doc
+            elif req_ms_ctx_proof or req_ms_pol_id is not None or self.require_many_shot_context_proofs:
+                raise ManyShotContextProofError(
+                    f"Direct unmediated invocation of many-shot-context-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("federated_gradient_verified_precheck")):
+                if not frame.get("federated_gradient_consumed"):
+                    fg_b_model, fg_b_weights, fg_b_agg_sha = self._resolve_bound_federated_gradient_anchors(
+                        tenant_id=tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        required_federated_contract_id=req_fed_cid,
+                        model_doc=frame.get("verified_model_doc"),  # type: ignore[arg-type]
+                        prompt_doc=frame.get("verified_prompt_doc"),  # type: ignore[arg-type]
+                        dataset_doc=frame.get("verified_dataset_doc"),  # type: ignore[arg-type]
+                        kv_doc=frame.get("verified_kv_cache_doc"),  # type: ignore[arg-type]
+                        lora_doc=frame.get("verified_lora_weight_doc"),  # type: ignore[arg-type]
+                        spec_doc=frame.get("verified_speculative_decoding_doc"),  # type: ignore[arg-type]
+                        cot_doc=frame.get("verified_reasoning_trace_doc"),  # type: ignore[arg-type]
+                        sb_doc=frame.get("verified_anti_sandbagging_doc"),  # type: ignore[arg-type]
+                        cg_doc=frame.get("verified_constrained_grammar_doc"),  # type: ignore[arg-type]
+                        args=args,
+                        required_constrained_grammar_id=req_gram_id,
+                    )
+                    verified_fg_doc = self.federated_gradient_guard.verify_federated_gradient_proof(
+                        sealed_federated_gradient_proof=str(frame["sealed_federated_gradient_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_arguments=args,
+                        expected_contract_id=req_fed_cid,
+                        expected_target_model_id=fg_b_model,
+                        expected_base_weights_sha256=fg_b_weights,
+                        expected_aggregated_gradient_sha256=fg_b_agg_sha,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        consume_once=True,
+                    )
+                    self._verify_federated_gradient_argument_binding(verified_fg_doc, args, tool_name)
+                    self._verify_federated_live_supply_chain_cross_bindings(
+                        tenant_id=tenant_id,
+                        fed_doc=verified_fg_doc,
+                        model_doc=frame.get("verified_model_doc"),  # type: ignore[arg-type]
+                        spec_doc=frame.get("verified_speculative_decoding_doc"),  # type: ignore[arg-type]
+                        lora_doc=frame.get("verified_lora_weight_doc"),  # type: ignore[arg-type]
+                        grammar_doc=frame.get("verified_constrained_grammar_doc"),  # type: ignore[arg-type]
+                    )
+                    frame["federated_gradient_consumed"] = True
+                    frame["verified_federated_gradient_doc"] = verified_fg_doc
+            elif req_fed_proof or req_fed_cid is not None or self.require_federated_gradient_proofs:
+                raise FederatedGradientProofError(
+                    f"Direct unmediated invocation of federated-gradient-governed tool '{tool_name}' blocked!"
                 )
             if frame is not None:
                 frame["handler_started"] = True
@@ -3284,6 +4050,12 @@ class SovereignSwarmOrchestrator:
             required_target_spiffe_id=registration.required_target_spiffe_id,
             required_rpc_method=registration.required_rpc_method,
             require_microsegmentation_proof=registration.require_microsegmentation_proof,
+            required_constrained_grammar_id=registration.required_constrained_grammar_id,
+            require_constrained_grammar_proof=registration.require_constrained_grammar_proof,
+            required_many_shot_policy_id=registration.required_many_shot_policy_id,
+            require_many_shot_context_proof=registration.require_many_shot_context_proof,
+            required_federated_contract_id=registration.required_federated_contract_id,
+            require_federated_gradient_proof=registration.require_federated_gradient_proof,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -3325,6 +4097,9 @@ class SovereignSwarmOrchestrator:
         sealed_speculative_decoding_proof: str | None = None,
         sealed_graph_rag_proof: str | None = None,
         sealed_microsegmentation_proof: str | None = None,
+        sealed_constrained_grammar_proof: str | None = None,
+        sealed_many_shot_context_proof: str | None = None,
+        sealed_federated_gradient_proof: str | None = None,
         resource_id: str | None = None,
         observed_latency_ms: int = 10,
     ) -> SovereignExecutionOutcome:
@@ -3968,6 +4743,10 @@ class SovereignSwarmOrchestrator:
                         or reg.require_reasoning_trace_proof
                         or reg.required_reasoning_policy_id is not None
                         or sealed_reasoning_trace_proof is not None
+                        or self.require_constrained_grammar_proofs
+                        or reg.require_constrained_grammar_proof
+                        or reg.required_constrained_grammar_id is not None
+                        or sealed_constrained_grammar_proof is not None
                     ),
                 )
                 self._verify_speculative_live_supply_chain_cross_bindings(
@@ -4003,6 +4782,24 @@ class SovereignSwarmOrchestrator:
                 or reg.required_target_spiffe_id is not None
                 or reg.required_rpc_method is not None
                 or sealed_microsegmentation_proof is not None
+            )
+            needs_constrained_grammar = (
+                self.require_constrained_grammar_proofs
+                or reg.require_constrained_grammar_proof
+                or reg.required_constrained_grammar_id is not None
+                or sealed_constrained_grammar_proof is not None
+            )
+            needs_many_shot_context = (
+                self.require_many_shot_context_proofs
+                or reg.require_many_shot_context_proof
+                or reg.required_many_shot_policy_id is not None
+                or sealed_many_shot_context_proof is not None
+            )
+            needs_federated_gradient = (
+                self.require_federated_gradient_proofs
+                or reg.require_federated_gradient_proof
+                or reg.required_federated_contract_id is not None
+                or sealed_federated_gradient_proof is not None
             )
             prechecked_cot_doc: Mapping[str, object] | None = None
             if needs_reasoning_trace:
@@ -4061,11 +4858,15 @@ class SovereignSwarmOrchestrator:
                     validated_call.arguments,
                     tool_name,
                     allow_generic_policy_id=(
-                        not needs_computer_use and not needs_anti_sandbagging and not needs_microsegmentation
+                        not needs_computer_use
+                        and not needs_anti_sandbagging
+                        and not needs_microsegmentation
+                        and not needs_many_shot_context
                     ),
                 )
 
             # 5n. Non-destructive pre-check (`consume_once=False`) of Blinded Anti-Sandbagging Canary-Eval Proof!
+            pre_sb_doc: Mapping[str, object] | None = None
             if needs_anti_sandbagging:
                 if not isinstance(sealed_anti_sandbagging_proof, str) or not sealed_anti_sandbagging_proof:
                     raise AntiSandbaggingEvalError(
@@ -4107,7 +4908,10 @@ class SovereignSwarmOrchestrator:
                     validated_call.arguments,
                     tool_name,
                     allow_generic_policy_id=(
-                        not needs_computer_use and not needs_reasoning_trace and not needs_microsegmentation
+                        not needs_computer_use
+                        and not needs_reasoning_trace
+                        and not needs_microsegmentation
+                        and not needs_many_shot_context
                     ),
                 )
 
@@ -4191,9 +4995,141 @@ class SovereignSwarmOrchestrator:
                     validated_call.arguments,
                     tool_name,
                     allow_generic_policy_id=(
-                        not needs_computer_use and not needs_reasoning_trace and not needs_anti_sandbagging
+                        not needs_computer_use
+                        and not needs_reasoning_trace
+                        and not needs_anti_sandbagging
+                        and not needs_many_shot_context
                     ),
                     allow_generic_hop_count=not needs_graph_rag,
+                )
+
+            # 5u. Non-destructive pre-check (`consume_once=False`) of Constrained-Decoding Grammar Proof!
+            prechecked_cg_doc: Mapping[str, object] | None = None
+            if needs_constrained_grammar:
+                if not isinstance(sealed_constrained_grammar_proof, str) or not sealed_constrained_grammar_proof:
+                    raise ConstrainedGrammarError(
+                        f"Tool '{tool_name}' requires a valid sealed constrained-decoding grammar proof."
+                    )
+                pre_cg_model, pre_cg_weights, pre_cg_prompt_sha = self._resolve_bound_constrained_grammar_anchors(
+                    tenant_id=caller_claims.tenant_id,
+                    expected_target_model_id=reg.expected_target_model_id,
+                    required_constrained_grammar_id=reg.required_constrained_grammar_id,
+                    model_doc=prechecked_model_doc,
+                    prompt_doc=prechecked_prompt_doc,
+                    dataset_doc=prechecked_ds_doc,
+                    kv_doc=prechecked_kv_doc,
+                    lora_doc=prechecked_lora_doc,
+                    spec_doc=prechecked_spec_doc,
+                    cot_doc=prechecked_cot_doc,
+                    sb_doc=pre_sb_doc,
+                    args=validated_call.arguments,
+                    required_federated_contract_id=reg.required_federated_contract_id,
+                )
+                prechecked_cg_doc = self.constrained_grammar_guard.verify_constrained_grammar_proof(
+                    sealed_constrained_grammar_proof=sealed_constrained_grammar_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_arguments=validated_call.arguments,
+                    expected_grammar_id=reg.required_constrained_grammar_id,
+                    expected_target_model_id=pre_cg_model,
+                    expected_target_weights_sha256=pre_cg_weights,
+                    expected_prompt_sha256=pre_cg_prompt_sha,
+                    tool_is_mutating=(reg.blast_radius_tier != BlastRadiusTier.READ_ONLY),
+                    consume_once=False,
+                )
+                self._verify_constrained_grammar_argument_binding(
+                    prechecked_cg_doc,
+                    validated_call.arguments,
+                    tool_name,
+                    allow_generic_step_count=(not needs_speculative_decoding and not needs_reasoning_trace),
+                )
+                self._verify_constrained_grammar_live_supply_chain_cross_bindings(
+                    tenant_id=caller_claims.tenant_id,
+                    grammar_doc=prechecked_cg_doc,
+                    model_doc=prechecked_model_doc,
+                    spec_doc=prechecked_spec_doc,
+                    lora_doc=prechecked_lora_doc,
+                )
+
+            # 5v. Non-destructive pre-check (`consume_once=False`) of Long-Context Many-Shot & Crescendo Proof!
+            if needs_many_shot_context:
+                if not isinstance(sealed_many_shot_context_proof, str) or not sealed_many_shot_context_proof:
+                    raise ManyShotContextDilutionError(
+                        f"Tool '{tool_name}' requires a valid sealed long-context many-shot & Crescendo dilution proof."
+                    )
+                pre_msc_doc = self.many_shot_context_guard.verify_many_shot_context_proof(
+                    sealed_many_shot_context_proof=sealed_many_shot_context_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_arguments=validated_call.arguments,
+                    expected_policy_id=reg.required_many_shot_policy_id,
+                    tool_is_mutating=(reg.blast_radius_tier != BlastRadiusTier.READ_ONLY),
+                    consume_once=False,
+                )
+                self._verify_many_shot_context_argument_binding(
+                    pre_msc_doc,
+                    validated_call.arguments,
+                    tool_name,
+                    allow_generic_policy_id=(
+                        not needs_computer_use
+                        and not needs_reasoning_trace
+                        and not needs_anti_sandbagging
+                        and not needs_microsegmentation
+                    ),
+                )
+
+            # 5w. Non-destructive pre-check (`consume_once=False`) of Byzantine Federated Gradient Aggregation Proof!
+            if needs_federated_gradient:
+                if not isinstance(sealed_federated_gradient_proof, str) or not sealed_federated_gradient_proof:
+                    raise FederatedGradientAggregationError(
+                        f"Tool '{tool_name}' requires a valid sealed Byzantine federated gradient aggregation proof."
+                    )
+                pre_fg_model, pre_fg_weights, pre_fg_agg_sha = self._resolve_bound_federated_gradient_anchors(
+                    tenant_id=caller_claims.tenant_id,
+                    expected_target_model_id=reg.expected_target_model_id,
+                    required_federated_contract_id=reg.required_federated_contract_id,
+                    model_doc=prechecked_model_doc,
+                    prompt_doc=prechecked_prompt_doc,
+                    dataset_doc=prechecked_ds_doc,
+                    kv_doc=prechecked_kv_doc,
+                    lora_doc=prechecked_lora_doc,
+                    spec_doc=prechecked_spec_doc,
+                    cot_doc=prechecked_cot_doc,
+                    sb_doc=pre_sb_doc,
+                    cg_doc=prechecked_cg_doc,
+                    args=validated_call.arguments,
+                    required_constrained_grammar_id=reg.required_constrained_grammar_id,
+                )
+                pre_fg_doc = self.federated_gradient_guard.verify_federated_gradient_proof(
+                    sealed_federated_gradient_proof=sealed_federated_gradient_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_arguments=validated_call.arguments,
+                    expected_contract_id=reg.required_federated_contract_id,
+                    expected_target_model_id=pre_fg_model,
+                    expected_base_weights_sha256=pre_fg_weights,
+                    expected_aggregated_gradient_sha256=pre_fg_agg_sha,
+                    tool_is_mutating=(reg.blast_radius_tier != BlastRadiusTier.READ_ONLY),
+                    consume_once=False,
+                )
+                self._verify_federated_gradient_argument_binding(
+                    pre_fg_doc,
+                    validated_call.arguments,
+                    tool_name,
+                )
+                self._verify_federated_live_supply_chain_cross_bindings(
+                    tenant_id=caller_claims.tenant_id,
+                    fed_doc=pre_fg_doc,
+                    model_doc=prechecked_model_doc,
+                    spec_doc=prechecked_spec_doc,
+                    lora_doc=prechecked_lora_doc,
+                    grammar_doc=prechecked_cg_doc,
                 )
 
             # 6. Enforce AttenuatedDelegationAuthority carved sub-swarm budget & ancestor lineage when delegated!
@@ -4225,6 +5161,12 @@ class SovereignSwarmOrchestrator:
                 "commerce_verified_precheck": needs_commerce,
                 "computer_use_consumed": False,
                 "computer_use_verified_precheck": needs_computer_use,
+                "constrained_grammar_consumed": False,
+                "constrained_grammar_verified_precheck": needs_constrained_grammar,
+                "federated_gradient_consumed": False,
+                "federated_gradient_verified_precheck": needs_federated_gradient,
+                "many_shot_context_consumed": False,
+                "many_shot_context_verified_precheck": needs_many_shot_context,
                 "dataset_lineage_consumed": False,
                 "dataset_lineage_verified_precheck": needs_dataset_lineage,
                 "enclave_proof_consumed": False,
@@ -4254,6 +5196,9 @@ class SovereignSwarmOrchestrator:
                 "sealed_code_patch_proof": sealed_code_patch_proof,
                 "sealed_commerce_proof": sealed_commerce_proof,
                 "sealed_computer_use_proof": sealed_computer_use_proof,
+                "sealed_constrained_grammar_proof": sealed_constrained_grammar_proof,
+                "sealed_federated_gradient_proof": sealed_federated_gradient_proof,
+                "sealed_many_shot_context_proof": sealed_many_shot_context_proof,
                 "sealed_dataset_lineage_proof": sealed_dataset_lineage_proof,
                 "sealed_enclave_attestation_proof": sealed_enclave_attestation_proof,
                 "sealed_episodic_memory_proof": sealed_episodic_memory_proof,
@@ -4281,6 +5226,9 @@ class SovereignSwarmOrchestrator:
                 "verified_code_patch_doc": None,
                 "verified_commerce_doc": None,
                 "verified_computer_use_doc": None,
+                "verified_constrained_grammar_doc": prechecked_cg_doc,
+                "verified_federated_gradient_doc": None,
+                "verified_many_shot_context_doc": None,
                 "verified_dataset_doc": None,
                 "verified_enclave_doc": None,
                 "verified_episodic_memory_doc": None,
@@ -4374,6 +5322,18 @@ class SovereignSwarmOrchestrator:
                 frame.get("verified_microsegmentation_doc") if needs_microsegmentation else None
             )
             assert verified_microsegmentation_doc is None or isinstance(verified_microsegmentation_doc, Mapping)
+            verified_constrained_grammar_doc = (
+                frame.get("verified_constrained_grammar_doc") if needs_constrained_grammar else None
+            )
+            assert verified_constrained_grammar_doc is None or isinstance(verified_constrained_grammar_doc, Mapping)
+            verified_many_shot_context_doc = (
+                frame.get("verified_many_shot_context_doc") if needs_many_shot_context else None
+            )
+            assert verified_many_shot_context_doc is None or isinstance(verified_many_shot_context_doc, Mapping)
+            verified_federated_gradient_doc = (
+                frame.get("verified_federated_gradient_doc") if needs_federated_gradient else None
+            )
+            assert verified_federated_gradient_doc is None or isinstance(verified_federated_gradient_doc, Mapping)
 
             # Immediately record gateway execution receipt so post-handler shadow/temporal rejections
             # NEVER leave an orphaned GATEWAY_TOOL_EXECUTED entry during forensic replay!
@@ -4484,6 +5444,9 @@ class SovereignSwarmOrchestrator:
             verified_speculative_decoding=verified_speculative_decoding_doc,
             verified_graph_rag=verified_graph_rag_doc,
             verified_microsegmentation=verified_microsegmentation_doc,
+            verified_constrained_grammar=verified_constrained_grammar_doc,
+            verified_many_shot_context=verified_many_shot_context_doc,
+            verified_federated_gradient=verified_federated_gradient_doc,
         )
 
     def ingest_federated_partner_envelope(

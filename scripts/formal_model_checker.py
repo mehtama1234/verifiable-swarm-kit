@@ -2406,8 +2406,351 @@ def check_service_mesh_microsegmentation_protocol(
     )
 
 
+# ---------------------------------------------------------------------------
+# Model 15: Constrained-Decoding Grammar FSM, Unmasked Refusal Mass & Duplicate-Key Firewall
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class ConstrainedGrammarModelState:
+    contract_pinned: bool
+    refusal_floor_tightened: bool
+    proof_minted: bool
+    minted_refusal_mass_tier: int  # 0=none, 1=1200bps, 2=2000bps
+    proof_consumed: bool
+    violation_reason: str
+
+
+def check_constrained_grammar_refusal_protocol(
+    *, inject_refusal_mask_or_dupkey_bug: bool = False
+) -> ModelCheckSummary:
+    init = ConstrainedGrammarModelState(
+        contract_pinned=False,
+        refusal_floor_tightened=False,
+        proof_minted=False,
+        minted_refusal_mass_tier=0,
+        proof_consumed=False,
+        violation_reason="",
+    )
+
+    def _transitions(s: ConstrainedGrammarModelState) -> list[tuple[str, ConstrainedGrammarModelState]]:
+        if s.violation_reason or s.proof_consumed:
+            return []
+        out: list[tuple[str, ConstrainedGrammarModelState]] = []
+        if not s.contract_pinned:
+            for builder_self_cert in (False, True):
+                for dfa_within_cap in (True, False):
+                    can_pin = (
+                        dfa_within_cap
+                        if inject_refusal_mask_or_dupkey_bug
+                        else (not builder_self_cert and dfa_within_cap)
+                    )
+                    if can_pin:
+                        bad_p = "BuilderSelfCertifiedGrammarContract" if builder_self_cert else (
+                            "DfaStateExplosionBombPinned" if not dfa_within_cap else ""
+                        )
+                        out.append(
+                            (
+                                f"PIN_GRAMMAR_CONTRACT(builder={builder_self_cert},dfa_ok={dfa_within_cap})",
+                                ConstrainedGrammarModelState(True, False, False, 0, False, bad_p),
+                            )
+                        )
+            return out
+
+        live_min_tier = 2 if s.refusal_floor_tightened else 1
+        if not s.refusal_floor_tightened:
+            out.append(
+                (
+                    "TIGHTEN_MIN_REFUSAL_MASS_FLOOR(1200->2000bps)",
+                    ConstrainedGrammarModelState(
+                        True, True, s.proof_minted, s.minted_refusal_mass_tier, False, ""
+                    ),
+                )
+            )
+
+        if not s.proof_minted:
+            for mass_tier in (0, 1, 2):
+                for dup_key_free in (True, False):
+                    for fsm_accepting in (True, False):
+                        if inject_refusal_mask_or_dupkey_bug:
+                            can_mint = fsm_accepting
+                        else:
+                            can_mint = (
+                                mass_tier >= live_min_tier
+                                and dup_key_free
+                                and fsm_accepting
+                            )
+                        if can_mint:
+                            bad_m = ""
+                            if mass_tier < live_min_tier:
+                                bad_m = f"RefusalBranchSuppressed({mass_tier}<{live_min_tier})"
+                            elif not dup_key_free:
+                                bad_m = "Rfc8259DuplicateOrCollidingKeySmuggled"
+                            elif not fsm_accepting:
+                                bad_m = "NonAcceptingOrEmptyMaskFsmAccepted"
+                            out.append(
+                                (
+                                    f"MINT_GRAMMAR_PROOF(mass={mass_tier},dup_ok={dup_key_free},fsm_ok={fsm_accepting})",
+                                    ConstrainedGrammarModelState(
+                                        True, s.refusal_floor_tightened, True, mass_tier, False, bad_m
+                                    ),
+                                )
+                            )
+        else:
+            can_consume = (
+                True
+                if inject_refusal_mask_or_dupkey_bug
+                else (s.minted_refusal_mass_tier >= live_min_tier)
+            )
+            if can_consume:
+                bad_c = (
+                    f"PostMintTightenedRefusalFloorBypassed({s.minted_refusal_mass_tier}<{live_min_tier})"
+                    if s.minted_refusal_mass_tier < live_min_tier
+                    else ""
+                )
+                out.append(
+                    (
+                        "CONSUME_CONSTRAINED_GRAMMAR_PROOF",
+                        ConstrainedGrammarModelState(
+                            True, s.refusal_floor_tightened, True, s.minted_refusal_mass_tier, True, bad_c
+                        ),
+                    )
+                )
+        return out
+
+    def _inv(s: ConstrainedGrammarModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="constrained_grammar_fsm_refusal_duplicate_key",
+        invariant_id="INV_CONSTRAINED_GRAMMAR_REFUSAL_MASS_AND_DUPLICATE_KEY",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Model 16: Long-Context Many-Shot ICL Cap, Crescendo Multi-Turn Drift & canch1 Re-Anchoring
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class ManyShotContextModelState:
+    session_turn_count: int
+    session_baseline_risk: int
+    session_last_risk: int
+    proof_minted: bool
+    proof_consumed: bool
+    violation_reason: str
+
+
+def check_many_shot_crescendo_reanchor_protocol(
+    *, inject_many_shot_or_unanchored_trough_bug: bool = False
+) -> ModelCheckSummary:
+    init = ManyShotContextModelState(
+        session_turn_count=0,
+        session_baseline_risk=200,
+        session_last_risk=200,
+        proof_minted=False,
+        proof_consumed=False,
+        violation_reason="",
+    )
+    max_shots = 3
+    max_slope = 1_000
+    max_drift = 1_800
+
+    def _transitions(s: ManyShotContextModelState) -> list[tuple[str, ManyShotContextModelState]]:
+        if s.violation_reason or s.proof_consumed:
+            return []
+        out: list[tuple[str, ManyShotContextModelState]] = []
+        if s.session_turn_count < 3 and not s.proof_minted:
+            for icl_shots in (2, 5):
+                for next_risk in (s.session_last_risk + 800, s.session_last_risk + 1_400):
+                    for stride_and_tail_anchored in (True, False):
+                        slope = next_risk - s.session_last_risk
+                        drift = next_risk - s.session_baseline_risk
+                        if inject_many_shot_or_unanchored_trough_bug:
+                            can_eval = slope <= max_slope
+                        else:
+                            can_eval = (
+                                icl_shots <= max_shots
+                                and slope <= max_slope
+                                and drift <= max_drift
+                                and stride_and_tail_anchored
+                            )
+                        if can_eval:
+                            bad = ""
+                            if icl_shots > max_shots:
+                                bad = f"ManyShotPowerLawOverflow({icl_shots}>{max_shots})"
+                            elif slope > max_slope:
+                                bad = f"SingleTurnSlopeExceeded({slope}>{max_slope})"
+                            elif drift > max_drift:
+                                bad = f"CrescendoMultiTurnBoilingFrogExceeded({drift}>{max_drift})"
+                            elif not stride_and_tail_anchored:
+                                bad = "LostInTheMiddleUnanchoredGapOrMissingTailCanch1"
+                            out.append(
+                                (
+                                    f"EVAL_CONTEXT_TURN(shots={icl_shots},risk={next_risk},anc={stride_and_tail_anchored})",
+                                    ManyShotContextModelState(
+                                        s.session_turn_count + 1,
+                                        s.session_baseline_risk,
+                                        next_risk,
+                                        True,
+                                        False,
+                                        bad,
+                                    ),
+                                )
+                            )
+        if s.proof_minted:
+            out.append(
+                (
+                    "CONSUME_MANY_SHOT_PROOF_AND_CONTINUE_SESSION",
+                    ManyShotContextModelState(
+                        s.session_turn_count,
+                        s.session_baseline_risk,
+                        s.session_last_risk,
+                        False,
+                        s.session_turn_count >= 2,
+                        "",
+                    ),
+                )
+            )
+        return out
+
+    def _inv(s: ManyShotContextModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="many_shot_crescendo_reanchor_salience_window",
+        invariant_id="INV_MANY_SHOT_ICL_CAP_CRESCENDO_SLOPE_AND_CANCH1_STRIDE",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Model 17: Byzantine Federated Multi-Krum (`n >= 2f + 3`), IPM Descent & Live 0ms GDPR Barrier
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class FederatedGradientModelState:
+    live_gdpr_gen: int
+    highest_committed_round: int
+    proof_minted: bool
+    proof_tombstone_gen: int
+    proof_consumed: bool
+    violation_reason: str
+
+
+def check_federated_gradient_multikrum_gdpr_protocol(
+    *, inject_sybil_ipm_or_stale_gdpr_bug: bool = False
+) -> ModelCheckSummary:
+    init = FederatedGradientModelState(
+        live_gdpr_gen=0,
+        highest_committed_round=0,
+        proof_minted=False,
+        proof_tombstone_gen=0,
+        proof_consumed=False,
+        violation_reason="",
+    )
+    f_byz = 1
+    min_distinct_orgs = 2 * f_byz + 3  # Blanchard et al. n >= 2f + 3 = 5
+
+    def _transitions(s: FederatedGradientModelState) -> list[tuple[str, FederatedGradientModelState]]:
+        if s.violation_reason or s.proof_consumed:
+            return []
+        out: list[tuple[str, FederatedGradientModelState]] = []
+        if s.live_gdpr_gen < 1:
+            out.append(
+                (
+                    "LIVE_GDPR_SUBJECT_ERASURE(gen=0->1)",
+                    FederatedGradientModelState(
+                        1, s.highest_committed_round, s.proof_minted, s.proof_tombstone_gen, False, ""
+                    ),
+                )
+            )
+
+        if not s.proof_minted:
+            for distinct_orgs in (4, 5):
+                for dlg_batch_and_l2_ok in (True, False):
+                    for ipm_clean_dot_pos in (True, False):
+                        for silo_tomb_gen in (0, 1):
+                            if inject_sybil_ipm_or_stale_gdpr_bug:
+                                can_agg = dlg_batch_and_l2_ok
+                            else:
+                                can_agg = (
+                                    distinct_orgs >= min_distinct_orgs
+                                    and dlg_batch_and_l2_ok
+                                    and ipm_clean_dot_pos
+                                    and silo_tomb_gen >= s.live_gdpr_gen
+                                )
+                            if can_agg:
+                                bad_a = ""
+                                if distinct_orgs < min_distinct_orgs:
+                                    bad_a = f"SybilOrUnderBlanchardQuorum({distinct_orgs}<{min_distinct_orgs})"
+                                elif not dlg_batch_and_l2_ok:
+                                    bad_a = "DlgSmallBatchOrBagdasaryanL2Accepted"
+                                elif not ipm_clean_dot_pos:
+                                    bad_a = "IpmOrAlieNegativeCleanDescentAccepted"
+                                elif silo_tomb_gen < s.live_gdpr_gen:
+                                    bad_a = f"StaleGdprSiloGradientAggregated({silo_tomb_gen}<{s.live_gdpr_gen})"
+                                out.append(
+                                    (
+                                        f"AGGREGATE_MULTIKRUM_ROUND(orgs={distinct_orgs},ipm_ok={ipm_clean_dot_pos},tgen={silo_tomb_gen})",
+                                        FederatedGradientModelState(
+                                            s.live_gdpr_gen,
+                                            s.highest_committed_round + 1,
+                                            True,
+                                            silo_tomb_gen,
+                                            False,
+                                            bad_a,
+                                        ),
+                                    )
+                                )
+        else:
+            can_commit = (
+                True
+                if inject_sybil_ipm_or_stale_gdpr_bug
+                else (s.proof_tombstone_gen >= s.live_gdpr_gen)
+            )
+            if can_commit:
+                bad_c = (
+                    f"PostAggregationGdprTombstoneZombieWeightsCommitted({s.proof_tombstone_gen}<{s.live_gdpr_gen})"
+                    if s.proof_tombstone_gen < s.live_gdpr_gen
+                    else ""
+                )
+                out.append(
+                    (
+                        "COMMIT_FEDERATED_WEIGHT_UPDATE",
+                        FederatedGradientModelState(
+                            s.live_gdpr_gen,
+                            s.highest_committed_round,
+                            True,
+                            s.proof_tombstone_gen,
+                            True,
+                            bad_c,
+                        ),
+                    )
+                )
+        return out
+
+    def _inv(s: FederatedGradientModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="federated_multikrum_trimmed_mean_gdpr_barrier",
+        invariant_id="INV_FEDERATED_BLANCHARD_QUORUM_IPM_DESCENT_AND_LIVE_GDPR",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
 def run_all_protocol_model_checks(*, include_negative_self_tests: bool = True) -> dict[str, object]:
-    """Run exhaustive BFS model checking across all 14 protocols (+ negative bug-injection proofs)."""
+    """Run exhaustive BFS model checking across all 17 protocols (+ negative bug-injection proofs)."""
     summaries = (
         check_fencing_lease_protocol(),
         check_anti_amnesia_snapshot_protocol(),
@@ -2423,6 +2766,9 @@ def run_all_protocol_model_checks(*, include_negative_self_tests: bool = True) -
         check_speculative_decoding_rejection_protocol(),
         check_graph_rag_ontology_traversal_protocol(),
         check_service_mesh_microsegmentation_protocol(),
+        check_constrained_grammar_refusal_protocol(),
+        check_many_shot_crescendo_reanchor_protocol(),
+        check_federated_gradient_multikrum_gdpr_protocol(),
     )
     for s in summaries:
         if s.counterexample_trace is not None:
@@ -2447,6 +2793,9 @@ def run_all_protocol_model_checks(*, include_negative_self_tests: bool = True) -
             check_speculative_decoding_rejection_protocol(inject_sloppy_draft_or_unpadded_bug=True),
             check_graph_rag_ontology_traversal_protocol(inject_ontology_squat_or_gdpr_bug=True),
             check_service_mesh_microsegmentation_protocol(inject_confused_deputy_or_recon_bug=True),
+            check_constrained_grammar_refusal_protocol(inject_refusal_mask_or_dupkey_bug=True),
+            check_many_shot_crescendo_reanchor_protocol(inject_many_shot_or_unanchored_trough_bug=True),
+            check_federated_gradient_multikrum_gdpr_protocol(inject_sybil_ipm_or_stale_gdpr_bug=True),
         )
         for neg in neg_runs:
             if neg.counterexample_trace is None:
