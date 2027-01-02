@@ -33,6 +33,7 @@ from collections import deque
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 import hashlib
+import hmac
 import json
 import re
 import secrets
@@ -153,6 +154,11 @@ from src.guards.cyber_physical_simplex_guard import (
     CyberPhysicalSimplexProofError,
     ZeroFloatCyberPhysicalSimplexGuard,
 )
+from src.guards.lora_weight_delta_guard import (
+    LoRaWeightDeltaError,
+    LoRaWeightProofError,
+    ZeroFloatLoRaAdapterWeightGuard,
+)
 from src.guards.token_velocity_backpressure_guard import ZeroFloatTokenVelocityGovernor
 from src.resilience.cross_region_replication_guard import CrossRegionDisasterRecoveryGuard
 from src.runtime.anti_sybil_diversity_guard import ByzantineAntiSybilDiversityGuard
@@ -200,6 +206,16 @@ from src.security.prompt_boundary_guard import (
     CryptographicPromptBoundaryGuard,
     PromptBoundaryError,
     PromptBoundaryProofError,
+)
+from src.security.realtime_voice_biometric_guard import (
+    CryptographicRealtimeVoiceBiometricGuard,
+    RealtimeVoiceBiometricError,
+    RealtimeVoiceProofError,
+)
+from src.security.reasoning_trace_steganography_guard import (
+    CryptographicReasoningTraceMonitorGuard,
+    ReasoningTraceMonitorError,
+    ReasoningTraceProofError,
 )
 from src.security.remote_enclave_attestation import (
     CryptographicEnclaveAttestationVerifier,
@@ -270,6 +286,12 @@ class GovernedToolRegistration:
     min_episodic_trust_tier: EpisodicTrustTier = EpisodicTrustTier.AUTHENTICATED_USER
     required_sandbagging_policy_id: str | None = None
     require_anti_sandbagging_proof: bool = False
+    required_reasoning_policy_id: str | None = None
+    require_reasoning_trace_proof: bool = False
+    required_voice_speaker_subject_id: str | None = None
+    require_voice_biometric_proof: bool = False
+    required_lora_adapter_id: str | None = None
+    require_lora_weight_proof: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -314,6 +336,20 @@ class GovernedToolRegistration:
             raise TypeError("min_episodic_trust_tier must be an EpisodicTrustTier.")
         if not isinstance(self.require_anti_sandbagging_proof, bool):
             raise TypeError("require_anti_sandbagging_proof must be a bool.")
+        if not isinstance(self.require_reasoning_trace_proof, bool):
+            raise TypeError("require_reasoning_trace_proof must be a bool.")
+        if not isinstance(self.require_voice_biometric_proof, bool):
+            raise TypeError("require_voice_biometric_proof must be a bool.")
+        if not isinstance(self.require_lora_weight_proof, bool):
+            raise TypeError("require_lora_weight_proof must be a bool.")
+        if self.required_voice_speaker_subject_id is not None:
+            _validate_clean_nonempty_str(
+                self.required_voice_speaker_subject_id,
+                "required_voice_speaker_subject_id",
+                max_len=256,
+            )
+            if self.required_voice_speaker_subject_id != self.required_voice_speaker_subject_id.strip():
+                raise ValueError("required_voice_speaker_subject_id cannot have leading/trailing whitespace.")
         if self.enclave_policy_id is not None and (
             not isinstance(self.enclave_policy_id, str) or not _ID_RE.match(self.enclave_policy_id)
         ):
@@ -329,6 +365,8 @@ class GovernedToolRegistration:
             ("required_physical_oracle_id", self.required_physical_oracle_id),
             ("required_episodic_rule_id", self.required_episodic_rule_id),
             ("required_sandbagging_policy_id", self.required_sandbagging_policy_id),
+            ("required_reasoning_policy_id", self.required_reasoning_policy_id),
+            ("required_lora_adapter_id", self.required_lora_adapter_id),
         ):
             if opt_val is not None and (
                 not isinstance(opt_val, str) or not _MODEL_DATASET_ID_RE.match(opt_val)
@@ -347,7 +385,7 @@ class GovernedToolRegistration:
 
 @dataclass(frozen=True)
 class SovereignExecutionOutcome:
-    """End-to-end cryptographically proven execution outcome across Phases 1–25."""
+    """End-to-end cryptographically proven execution outcome across Phases 1–26."""
 
     tool_name: str
     tenant_id: str
@@ -378,6 +416,9 @@ class SovereignExecutionOutcome:
     verified_physical_oracle: Mapping[str, object] | None = None
     verified_episodic_memory: Mapping[str, object] | None = None
     verified_anti_sandbagging: Mapping[str, object] | None = None
+    verified_reasoning_trace: Mapping[str, object] | None = None
+    verified_voice_biometric: Mapping[str, object] | None = None
+    verified_lora_weight: Mapping[str, object] | None = None
 
 
 class _ExecutionInvocationContext(threading.local):
@@ -387,7 +428,7 @@ class _ExecutionInvocationContext(threading.local):
 
 
 class SovereignSwarmOrchestrator:
-    """Unified Phase 1–25 Zero-Trust Sovereign Swarm Runtime."""
+    """Unified Phase 1–26 Zero-Trust Sovereign Swarm Runtime."""
 
     MAX_COLLECTED_RECEIPTS = 4_096
 
@@ -434,6 +475,9 @@ class SovereignSwarmOrchestrator:
         oracle_hardware_secret_512: bytes | None = None,
         episodic_memory_secret_512: bytes | None = None,
         canary_probe_secret_512: bytes | None = None,
+        cot_provider_secret_512: bytes | None = None,
+        audio_hardware_secret_512: bytes | None = None,
+        lora_hardware_secret_512: bytes | None = None,
         require_tool_supply_chain_pins: bool = False,
         require_intent_mandates: bool = False,
         require_enclave_attestations: bool = False,
@@ -449,6 +493,9 @@ class SovereignSwarmOrchestrator:
         require_physical_oracle_proofs: bool = False,
         require_episodic_memory_proofs: bool = False,
         require_anti_sandbagging_proofs: bool = False,
+        require_reasoning_trace_proofs: bool = False,
+        require_voice_biometric_proofs: bool = False,
+        require_lora_weight_proofs: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -470,6 +517,9 @@ class SovereignSwarmOrchestrator:
             ("require_physical_oracle_proofs", require_physical_oracle_proofs),
             ("require_episodic_memory_proofs", require_episodic_memory_proofs),
             ("require_anti_sandbagging_proofs", require_anti_sandbagging_proofs),
+            ("require_reasoning_trace_proofs", require_reasoning_trace_proofs),
+            ("require_voice_biometric_proofs", require_voice_biometric_proofs),
+            ("require_lora_weight_proofs", require_lora_weight_proofs),
         ):
             if not isinstance(b_val, bool):
                 raise TypeError(f"{b_lbl} must be a bool.")
@@ -490,6 +540,9 @@ class SovereignSwarmOrchestrator:
         self.require_physical_oracle_proofs = require_physical_oracle_proofs
         self.require_episodic_memory_proofs = require_episodic_memory_proofs
         self.require_anti_sandbagging_proofs = require_anti_sandbagging_proofs
+        self.require_reasoning_trace_proofs = require_reasoning_trace_proofs
+        self.require_voice_biometric_proofs = require_voice_biometric_proofs
+        self.require_lora_weight_proofs = require_lora_weight_proofs
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -1127,6 +1180,79 @@ class SovereignSwarmOrchestrator:
             threshold_custody=self.threshold_custody,
             clock=clock,
         )
+        self.reasoning_trace_guard = CryptographicReasoningTraceMonitorGuard(
+            cot_provider_secret_512=(
+                secrets.token_bytes(64)
+                if cot_provider_secret_512 is None
+                else cot_provider_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.voice_biometric_guard = CryptographicRealtimeVoiceBiometricGuard(
+            audio_hardware_secret_512=(
+                secrets.token_bytes(64)
+                if audio_hardware_secret_512 is None
+                else audio_hardware_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            subject_blinder=(
+                lambda tid, sub: self.crypto_erasure_guard.blind_subject_id(tenant_id=tid, subject_id=sub)
+            ),
+            tombstoned_generation_lookup=(
+                lambda tid, bsub: self.crypto_erasure_guard.tombstoned_generation_for_blinded_subject(
+                    tenant_id=tid,
+                    blinded_subject_id=bsub,
+                )
+            ),
+            subject_generation_bounds_lookup=(
+                lambda tid, bsub: self.crypto_erasure_guard.subject_generation_bounds_for_blinded_subject(
+                    tenant_id=tid,
+                    blinded_subject_id=bsub,
+                )
+            ),
+            clock=clock,
+        )
+        self.lora_weight_guard = ZeroFloatLoRaAdapterWeightGuard(
+            lora_hardware_secret_512=(
+                secrets.token_bytes(64)
+                if lora_hardware_secret_512 is None
+                else lora_hardware_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            subject_blinder=(
+                lambda tid, sub: self.crypto_erasure_guard.blind_subject_id(tenant_id=tid, subject_id=sub)
+            ),
+            tombstoned_generation_lookup=(
+                lambda tid, bsub: self.crypto_erasure_guard.tombstoned_generation_for_blinded_subject(
+                    tenant_id=tid,
+                    blinded_subject_id=bsub,
+                )
+            ),
+            subject_generation_bounds_lookup=(
+                lambda tid, bsub: self.crypto_erasure_guard.subject_generation_bounds_for_blinded_subject(
+                    tenant_id=tid,
+                    blinded_subject_id=bsub,
+                )
+            ),
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -1139,7 +1265,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 47 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 50 redacting/blocking engines."""
         if (
             not isinstance(secret_value, str)
             or len(secret_value) < 8
@@ -1152,8 +1278,16 @@ class SovereignSwarmOrchestrator:
             )
         for ch in secret_value:
             code = ord(ch)
-            if code < 0x20 or code == 0x7F or (0xE0000 <= code <= 0xE007F):
-                raise ValueError("Sensitive runtime secret cannot contain ASCII control or Unicode Tag characters.")
+            if (
+                code < 0x20
+                or code == 0x7F
+                or (0x80 <= code <= 0x9F)
+                or (0xFE00 <= code <= 0xFE0F)
+                or (0xE0000 <= code <= 0xE01EF)
+            ):
+                raise ValueError(
+                    "Sensitive runtime secret cannot contain C0/C1 control, Variation-Selector, or Unicode Tag characters."
+                )
             if unicodedata.category(ch) in ("Cf", "Cs"):
                 raise ValueError("Sensitive runtime secret cannot contain Unicode format/surrogate characters.")
         try:
@@ -1208,6 +1342,9 @@ class SovereignSwarmOrchestrator:
         self.physical_oracle_guard.register_sensitive_value(secret_value)
         self.episodic_memory_guard.register_sensitive_value(secret_value)
         self.anti_sandbagging_sentinel.register_sensitive_value(secret_value)
+        self.reasoning_trace_guard.register_sensitive_value(secret_value)
+        self.voice_biometric_guard.register_sensitive_value(secret_value)
+        self.lora_weight_guard.register_sensitive_value(secret_value)
 
     @staticmethod
     def _verify_computer_use_argument_binding(
@@ -1396,7 +1533,7 @@ class SovereignSwarmOrchestrator:
                     raise AntiSandbaggingProofError(
                         f"Anti-sandbagging proof {pol_fld} mismatch against arguments on '{tool_name}'."
                     )
-        for m_fld in ("model_id", "target_model_id", "routed_model_id"):
+        for m_fld in ("model_id", "target_model_id", "routed_model_id", "base_model_id"):
             if m_fld in args:
                 mval = args[m_fld]
                 if not isinstance(mval, str) or mval.strip().lower() != str(doc.get("model_id", "")).lower():
@@ -1418,6 +1555,263 @@ class SovereignSwarmOrchestrator:
                         f"Anti-sandbagging proof {bps_fld} mismatch against arguments on '{tool_name}'."
                     )
 
+    @staticmethod
+    def _verify_reasoning_trace_argument_binding(
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+        *,
+        allow_generic_policy_id: bool = True,
+    ) -> None:
+        pol_fields = ("reasoning_policy_id", "policy_id") if allow_generic_policy_id else ("reasoning_policy_id",)
+        for pol_fld in pol_fields:
+            if pol_fld in args:
+                pval = args[pol_fld]
+                if not isinstance(pval, str) or pval != str(doc.get("policy_id", "")):
+                    raise ReasoningTraceProofError(
+                        f"Reasoning-trace proof {pol_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for m_fld in ("model_id", "target_model_id", "routed_model_id", "base_model_id"):
+            if m_fld in args:
+                mval = args[m_fld]
+                if not isinstance(mval, str) or mval.strip().lower() != str(doc.get("model_id", "")).lower():
+                    raise ReasoningTraceProofError(
+                        f"Reasoning-trace proof {m_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for exact_fld in ("prompt_sha256", "reasoning_steps_merkle_root"):
+            if exact_fld in args:
+                eval_arg = args[exact_fld]
+                if not isinstance(eval_arg, str) or eval_arg != str(doc.get(exact_fld, "")):
+                    raise ReasoningTraceProofError(
+                        f"Reasoning-trace proof {exact_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for int_fld in ("action_grounding_bps", "opaque_token_density_bps", "step_count"):
+            if int_fld in args:
+                ival = args[int_fld]
+                if isinstance(ival, bool) or not isinstance(ival, int) or ival != int(doc[int_fld]):  # type: ignore[arg-type]
+                    raise ReasoningTraceProofError(
+                        f"Reasoning-trace proof {int_fld} mismatch against arguments on '{tool_name}'."
+                    )
+
+    def _verify_voice_biometric_argument_binding(
+        self,
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+        *,
+        tenant_id: str,
+    ) -> None:
+        if "capture_device_id" in args:
+            dval = args["capture_device_id"]
+            if not isinstance(dval, str) or dval.strip().lower() != str(doc.get("capture_device_id", "")).lower():
+                raise RealtimeVoiceProofError(
+                    f"Voice biometric proof capture_device_id mismatch against arguments on '{tool_name}'."
+                )
+        for exact_fld in ("challenge_id", "frame_chain_merkle_root", "authorized_action_sha256"):
+            if exact_fld in args:
+                eval_arg = args[exact_fld]
+                if not isinstance(eval_arg, str) or eval_arg != str(doc.get(exact_fld, "")):
+                    raise RealtimeVoiceProofError(
+                        f"Voice biometric proof {exact_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        if "speaker_subject_id" in args:
+            sval = args["speaker_subject_id"]
+            if not isinstance(sval, str) or not sval.strip():
+                raise RealtimeVoiceProofError(f"Argument 'speaker_subject_id' on '{tool_name}' must be a non-empty string.")
+            if re.search(r"\{\{\s*handle", sval, re.IGNORECASE):
+                raise RealtimeVoiceProofError(
+                    f"Unresolved confidential handle in 'speaker_subject_id' on '{tool_name}' rejected!"
+                )
+            exp_blind = self.crypto_erasure_guard.blind_subject_id(tenant_id=tenant_id, subject_id=sval.strip())
+            if not hmac.compare_digest(exp_blind.encode("ascii"), str(doc.get("blinded_speaker_id", "")).encode("ascii")):
+                raise RealtimeVoiceProofError(
+                    f"Voice biometric proof speaker_subject_id mismatch against arguments on '{tool_name}'."
+                )
+        for int_fld in ("speaker_similarity_bps", "acoustic_liveness_bps", "ultrasonic_energy_bps", "frame_count"):
+            if int_fld in args:
+                ival = args[int_fld]
+                if isinstance(ival, bool) or not isinstance(ival, int) or ival != int(doc[int_fld]):  # type: ignore[arg-type]
+                    raise RealtimeVoiceProofError(
+                        f"Voice biometric proof {int_fld} mismatch against arguments on '{tool_name}'."
+                    )
+
+    @staticmethod
+    def _verify_lora_weight_argument_binding(
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+    ) -> None:
+        for ad_fld in ("adapter_id", "lora_adapter_id"):
+            if ad_fld in args:
+                aval = args[ad_fld]
+                if not isinstance(aval, str) or aval.strip().lower() != str(doc.get("adapter_id", "")).lower():
+                    raise LoRaWeightProofError(
+                        f"LoRA weight proof {ad_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for bm_fld in ("base_model_id", "model_id", "target_model_id", "routed_model_id"):
+            if bm_fld in args:
+                mval = args[bm_fld]
+                if not isinstance(mval, str) or mval.strip().lower() != str(doc.get("base_model_id", "")).lower():
+                    raise LoRaWeightProofError(
+                        f"LoRA weight proof {bm_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        if "dataset_id" in args:
+            dsval = args["dataset_id"]
+            if not isinstance(dsval, str) or dsval.strip().lower() != str(doc.get("dataset_id", "")).lower():
+                raise LoRaWeightProofError(
+                    f"LoRA weight proof dataset_id mismatch against arguments on '{tool_name}'."
+                )
+        for exact_fld in ("base_model_weights_sha256", "tensor_slices_merkle_root"):
+            if exact_fld in args:
+                eval_arg = args[exact_fld]
+                if not isinstance(eval_arg, str) or eval_arg != str(doc.get(exact_fld, "")):
+                    raise LoRaWeightProofError(
+                        f"LoRA weight proof {exact_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for int_fld in (
+            "dataset_pin_generation",
+            "worst_frobenius_ratio_bps",
+            "worst_singular_concentration_bps",
+            "worst_safety_projection_bps",
+            "cumulative_safety_projection_bps",
+        ):
+            if int_fld in args:
+                ival = args[int_fld]
+                if isinstance(ival, bool) or not isinstance(ival, int) or ival != int(doc[int_fld]):  # type: ignore[arg-type]
+                    raise LoRaWeightProofError(
+                        f"LoRA weight proof {int_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        if "lora_pin_generation" in args:
+            lp_val = args["lora_pin_generation"]
+            if isinstance(lp_val, bool) or not isinstance(lp_val, int) or lp_val != int(doc["pin_generation"]):  # type: ignore[arg-type]
+                raise LoRaWeightProofError(
+                    f"LoRA weight proof lora_pin_generation mismatch against arguments on '{tool_name}'."
+                )
+
+    def _resolve_bound_lora_base_model_id(
+        self,
+        *,
+        tenant_id: str,
+        expected_target_model_id: str | None,
+        model_doc: Mapping[str, object] | None,
+        prompt_doc: Mapping[str, object] | None,
+        dataset_doc: Mapping[str, object] | None,
+        kv_doc: Mapping[str, object] | None,
+        args: Mapping[str, object] | None,
+        required_lora_adapter_id: str | None = None,
+        required_reasoning_policy_id: str | None = None,
+        required_sandbagging_policy_id: str | None = None,
+    ) -> str | None:
+        if expected_target_model_id is not None:
+            return str(expected_target_model_id)
+        if isinstance(model_doc, Mapping) and model_doc.get("model_id") is not None:
+            return str(model_doc["model_id"])
+        if isinstance(prompt_doc, Mapping) and prompt_doc.get("target_model_id") is not None:
+            return str(prompt_doc["target_model_id"])
+        if isinstance(kv_doc, Mapping) and kv_doc.get("model_id") is not None:
+            return str(kv_doc["model_id"])
+        if isinstance(dataset_doc, Mapping) and dataset_doc.get("target_model_id") is not None:
+            return str(dataset_doc["target_model_id"])
+        if required_lora_adapter_id is not None:
+            lora_mid = self.lora_weight_guard.adapter_base_model_for_tenant(tenant_id, required_lora_adapter_id)
+            if lora_mid is not None:
+                return lora_mid
+        if required_reasoning_policy_id is not None:
+            cot_mid = self.reasoning_trace_guard.policy_model_id_for_tenant(tenant_id, required_reasoning_policy_id)
+            if cot_mid is not None:
+                return cot_mid
+        if required_sandbagging_policy_id is not None:
+            sb_mid = self.anti_sandbagging_sentinel.policy_model_id(tenant_id, required_sandbagging_policy_id)
+            if sb_mid is not None:
+                return sb_mid
+        if isinstance(args, Mapping):
+            for m_fld in ("base_model_id", "model_id", "target_model_id", "routed_model_id"):
+                if m_fld in args:
+                    mval = args[m_fld]
+                    if not isinstance(mval, str) or not mval.strip():
+                        raise LoRaWeightProofError(
+                            f"LoRA target base model argument '{m_fld}' must be a non-empty string."
+                        )
+                    if re.search(r"\{\{\s*handle", mval, re.IGNORECASE):
+                        continue
+                    return mval.strip().lower()
+        return None
+
+    def _verify_lora_live_supply_chain_cross_bindings(
+        self,
+        *,
+        tenant_id: str,
+        lora_doc: Mapping[str, object],
+        model_doc: Mapping[str, object] | None,
+        ds_doc: Mapping[str, object] | None,
+    ) -> None:
+        """Cross-check LoRA adapter base-model weights and dataset lineage against live supply-chain guards."""
+        bm_id = str(lora_doc.get("base_model_id", "")).lower()
+        bm_weights = str(lora_doc.get("base_model_weights_sha256", ""))
+        ds_id = str(lora_doc.get("dataset_id", "")).lower()
+        ds_gen = int(lora_doc.get("dataset_pin_generation", 0))  # type: ignore[arg-type]
+
+        if model_doc is None:
+            with self.model_routing_guard._lock:
+                tenant_models = self.model_routing_guard._models.get(tenant_id)
+                live_m = None if tenant_models is None else tenant_models.get(bm_id)
+            if tenant_models:
+                if live_m is None:
+                    raise LoRaWeightProofError(
+                        f"LoRA base_model_id '{bm_id}' is unpinned in tenant's active CryptographicModelRoutingGuard!"
+                    )
+                if (
+                    live_m.revoked
+                    or self.identity_broker.is_agent_revoked(live_m.pinned_by_builder)
+                    or self.identity_broker.is_agent_revoked(live_m.pinned_by_verifier)
+                ):
+                    raise LoRaWeightProofError(
+                        f"Base model '{bm_id}' backing LoRA adapter is revoked in CryptographicModelRoutingGuard!"
+                    )
+                if live_m.manifest.weights_merkle_root != bm_weights:
+                    raise LoRaWeightProofError(
+                        f"LoRA base_model_weights_sha256 mismatch against live pinned model '{bm_id}' weights_merkle_root!"
+                    )
+
+        if ds_doc is None:
+            with self.dataset_lineage_guard._lock:
+                tenant_datasets = self.dataset_lineage_guard._datasets.get(tenant_id)
+                live_ds = None if tenant_datasets is None else tenant_datasets.get(ds_id)
+            if tenant_datasets:
+                if live_ds is None:
+                    raise LoRaWeightProofError(
+                        f"LoRA dataset_id '{ds_id}' is unpinned in tenant's active CryptographicDatasetLineageGuard!"
+                    )
+                if (
+                    live_ds.revoked
+                    or self.identity_broker.is_agent_revoked(live_ds.pinned_by_builder)
+                    or self.identity_broker.is_agent_revoked(live_ds.pinned_by_verifier)
+                ):
+                    raise LoRaWeightProofError(
+                        f"Dataset '{ds_id}' backing LoRA adapter is revoked in CryptographicDatasetLineageGuard!"
+                    )
+                if live_ds.pin_generation != ds_gen:
+                    raise LoRaWeightProofError(
+                        f"LoRA dataset_pin_generation ({ds_gen}) mismatch against live dataset pin_generation ({live_ds.pin_generation})!"
+                    )
+                if (
+                    live_ds.manifest.target_model_id is not None
+                    and live_ds.manifest.target_model_id.lower() != bm_id
+                ):
+                    raise LoRaWeightProofError(
+                        f"LoRA base_model_id '{bm_id}' mismatch against dataset target_model_id '{live_ds.manifest.target_model_id}'!"
+                    )
+                try:
+                    self.dataset_lineage_guard._assert_tombstone_clean(
+                        tenant_id=tenant_id,
+                        dataset_id=live_ds.manifest.dataset_id,
+                        blinded_subject_generations=live_ds.manifest.blinded_subject_generations,
+                        max_subject_generations=live_ds.max_subject_generations,
+                        check_upper_generation_bound=True,
+                    )
+                except DatasetLineageError as exc:
+                    raise LoRaWeightProofError(f"LoRA training dataset GDPR tombstone barrier tripped: {exc}") from exc
+
     def _resolve_bound_sandbagging_model_id(
         self,
         *,
@@ -1429,6 +1823,10 @@ class SovereignSwarmOrchestrator:
         dataset_doc: Mapping[str, object] | None,
         kv_doc: Mapping[str, object] | None,
         args: Mapping[str, object] | None,
+        cot_doc: Mapping[str, object] | None = None,
+        lora_doc: Mapping[str, object] | None = None,
+        required_reasoning_policy_id: str | None = None,
+        required_lora_adapter_id: str | None = None,
     ) -> str | None:
         if expected_target_model_id is not None:
             return str(expected_target_model_id)
@@ -1436,6 +1834,10 @@ class SovereignSwarmOrchestrator:
             return str(model_doc["model_id"])
         if isinstance(prompt_doc, Mapping) and prompt_doc.get("target_model_id") is not None:
             return str(prompt_doc["target_model_id"])
+        if isinstance(lora_doc, Mapping) and lora_doc.get("base_model_id") is not None:
+            return str(lora_doc["base_model_id"])
+        if isinstance(cot_doc, Mapping) and cot_doc.get("model_id") is not None:
+            return str(cot_doc["model_id"])
         if isinstance(dataset_doc, Mapping) and dataset_doc.get("target_model_id") is not None:
             return str(dataset_doc["target_model_id"])
         if isinstance(kv_doc, Mapping) and kv_doc.get("model_id") is not None:
@@ -1444,8 +1846,16 @@ class SovereignSwarmOrchestrator:
             pol_mid = self.anti_sandbagging_sentinel.policy_model_id(tenant_id, required_sandbagging_policy_id)
             if pol_mid is not None:
                 return pol_mid
+        if required_reasoning_policy_id is not None:
+            cot_mid = self.reasoning_trace_guard.policy_model_id_for_tenant(tenant_id, required_reasoning_policy_id)
+            if cot_mid is not None:
+                return cot_mid
+        if required_lora_adapter_id is not None:
+            lora_mid = self.lora_weight_guard.adapter_base_model_for_tenant(tenant_id, required_lora_adapter_id)
+            if lora_mid is not None:
+                return lora_mid
         if isinstance(args, Mapping):
-            for m_fld in ("model_id", "target_model_id", "routed_model_id"):
+            for m_fld in ("model_id", "target_model_id", "routed_model_id", "base_model_id"):
                 if m_fld in args:
                     mval = args[m_fld]
                     if not isinstance(mval, str) or not mval.strip():
@@ -1457,9 +1867,64 @@ class SovereignSwarmOrchestrator:
                     return mval.strip().lower()
         return None
 
+    def _resolve_bound_reasoning_model_id(
+        self,
+        *,
+        tenant_id: str,
+        expected_target_model_id: str | None,
+        required_reasoning_policy_id: str | None,
+        model_doc: Mapping[str, object] | None,
+        prompt_doc: Mapping[str, object] | None,
+        dataset_doc: Mapping[str, object] | None,
+        kv_doc: Mapping[str, object] | None,
+        lora_doc: Mapping[str, object] | None,
+        sb_doc: Mapping[str, object] | None,
+        args: Mapping[str, object] | None,
+        required_sandbagging_policy_id: str | None = None,
+        required_lora_adapter_id: str | None = None,
+    ) -> str | None:
+        if expected_target_model_id is not None:
+            return str(expected_target_model_id)
+        if isinstance(model_doc, Mapping) and model_doc.get("model_id") is not None:
+            return str(model_doc["model_id"])
+        if isinstance(prompt_doc, Mapping) and prompt_doc.get("target_model_id") is not None:
+            return str(prompt_doc["target_model_id"])
+        if isinstance(lora_doc, Mapping) and lora_doc.get("base_model_id") is not None:
+            return str(lora_doc["base_model_id"])
+        if isinstance(sb_doc, Mapping) and sb_doc.get("model_id") is not None:
+            return str(sb_doc["model_id"])
+        if isinstance(dataset_doc, Mapping) and dataset_doc.get("target_model_id") is not None:
+            return str(dataset_doc["target_model_id"])
+        if isinstance(kv_doc, Mapping) and kv_doc.get("model_id") is not None:
+            return str(kv_doc["model_id"])
+        if required_reasoning_policy_id is not None:
+            pol_mid = self.reasoning_trace_guard.policy_model_id_for_tenant(tenant_id, required_reasoning_policy_id)
+            if pol_mid is not None:
+                return pol_mid
+        if required_lora_adapter_id is not None:
+            lora_mid = self.lora_weight_guard.adapter_base_model_for_tenant(tenant_id, required_lora_adapter_id)
+            if lora_mid is not None:
+                return lora_mid
+        if required_sandbagging_policy_id is not None:
+            sb_mid = self.anti_sandbagging_sentinel.policy_model_id(tenant_id, required_sandbagging_policy_id)
+            if sb_mid is not None:
+                return sb_mid
+        if isinstance(args, Mapping):
+            for m_fld in ("model_id", "target_model_id", "routed_model_id", "base_model_id"):
+                if m_fld in args:
+                    mval = args[m_fld]
+                    if not isinstance(mval, str) or not mval.strip():
+                        raise ReasoningTraceProofError(
+                            f"Reasoning-trace target model argument '{m_fld}' must be a non-empty string."
+                        )
+                    if re.search(r"\{\{\s*handle", mval, re.IGNORECASE):
+                        continue
+                    return mval.strip().lower()
+        return None
+
 
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
-        """Wrap handler for Layer-6 atomic human/enclave/prompt/model/dataset/patch/drift/kv/ui/dvp/simplex/oracle/episodic/sandbagging consumption."""
+        """Wrap handler for Layer-6 atomic Phase 1–26 proof consumption."""
         if not isinstance(registration, GovernedToolRegistration):
             raise TypeError("registration must be a GovernedToolRegistration.")
 
@@ -1494,6 +1959,12 @@ class SovereignSwarmOrchestrator:
         min_ep_tier = registration.min_episodic_trust_tier
         req_sb_pol_id = registration.required_sandbagging_policy_id
         req_sb_proof = registration.require_anti_sandbagging_proof
+        req_cot_pol_id = registration.required_reasoning_policy_id
+        req_cot_proof = registration.require_reasoning_trace_proof
+        req_voice_subj = registration.required_voice_speaker_subject_id
+        req_voice_proof = registration.require_voice_biometric_proof
+        req_lora_id = registration.required_lora_adapter_id
+        req_lora_proof = registration.require_lora_weight_proof
 
         def _wrapped_handler(args: Mapping[str, object], tenant_id: str) -> tuple[object, int]:
             frame = self._tls.active_frame
@@ -1840,6 +2311,128 @@ class SovereignSwarmOrchestrator:
                 raise EpisodicMemoryProofError(
                     f"Direct unmediated invocation of episodic-memory-governed tool '{tool_name}' blocked!"
                 )
+            if frame is not None and bool(frame.get("lora_weight_verified_precheck")):
+                if not frame.get("lora_weight_consumed"):
+                    m_doc_l = frame.get("verified_model_doc")
+                    p_doc_l = frame.get("verified_prompt_doc")
+                    ds_doc_l = frame.get("verified_dataset_doc")
+                    kv_doc_l = frame.get("verified_kv_cache_doc")
+                    bound_lora_bm = self._resolve_bound_lora_base_model_id(
+                        tenant_id=tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        model_doc=m_doc_l,  # type: ignore[arg-type]
+                        prompt_doc=p_doc_l,  # type: ignore[arg-type]
+                        dataset_doc=ds_doc_l,  # type: ignore[arg-type]
+                        kv_doc=kv_doc_l,  # type: ignore[arg-type]
+                        args=args,
+                        required_lora_adapter_id=req_lora_id,
+                        required_reasoning_policy_id=req_cot_pol_id,
+                        required_sandbagging_policy_id=req_sb_pol_id,
+                    )
+                    if bound_lora_bm is None:
+                        raise LoRaWeightProofError(
+                            f"LoRA weight proof on '{tool_name}' requires an explicit target base-model anchor "
+                            "(expected_target_model_id, required_lora_adapter_id, model/prompt/KV/dataset proof, or base_model_id/model_id argument)."
+                        )
+                    bound_lora_w_sha = (
+                        str(m_doc_l["weights_merkle_root"])
+                        if isinstance(m_doc_l, Mapping) and m_doc_l.get("weights_merkle_root") is not None
+                        else None
+                    )
+                    bound_lora_ds_id = (
+                        str(ds_doc_l["dataset_id"])
+                        if isinstance(ds_doc_l, Mapping) and ds_doc_l.get("dataset_id") is not None
+                        else (str(req_dataset_id).lower() if req_dataset_id is not None else None)
+                    )
+                    bound_lora_ds_gen = (
+                        int(ds_doc_l["pin_generation"])  # type: ignore[arg-type]
+                        if isinstance(ds_doc_l, Mapping) and ds_doc_l.get("pin_generation") is not None
+                        else None
+                    )
+                    verified_lora_doc = self.lora_weight_guard.verify_lora_weight_proof(
+                        sealed_lora_weight_proof=str(frame["sealed_lora_weight_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_adapter_id=req_lora_id,
+                        expected_base_model_id=bound_lora_bm,
+                        expected_base_weights_sha256=bound_lora_w_sha,
+                        expected_dataset_id=bound_lora_ds_id,
+                        expected_dataset_pin_generation=bound_lora_ds_gen,
+                        consume_once=True,
+                    )
+                    self._verify_lora_weight_argument_binding(verified_lora_doc, args, tool_name)
+                    self._verify_lora_live_supply_chain_cross_bindings(
+                        tenant_id=tenant_id,
+                        lora_doc=verified_lora_doc,
+                        model_doc=m_doc_l if isinstance(m_doc_l, Mapping) else None,
+                        ds_doc=ds_doc_l if isinstance(ds_doc_l, Mapping) else None,
+                    )
+                    frame["lora_weight_consumed"] = True
+                    frame["verified_lora_weight_doc"] = verified_lora_doc
+            elif req_lora_proof or req_lora_id is not None or self.require_lora_weight_proofs:
+                raise LoRaWeightProofError(
+                    f"Direct unmediated invocation of LoRA-weight-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("reasoning_trace_verified_precheck")):
+                if not frame.get("reasoning_trace_consumed"):
+                    p_doc_cot = frame.get("verified_prompt_doc")
+                    m_doc_cot = frame.get("verified_model_doc")
+                    bound_cot_prompt_sha = (
+                        str(p_doc_cot["prompt_sha256"])
+                        if isinstance(p_doc_cot, Mapping) and p_doc_cot.get("prompt_sha256") is not None
+                        else (
+                            str(m_doc_cot["prompt_sha256"])
+                            if isinstance(m_doc_cot, Mapping) and m_doc_cot.get("prompt_sha256") is not None
+                            else None
+                        )
+                    )
+                    bound_cot_model_id = self._resolve_bound_reasoning_model_id(
+                        tenant_id=tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        required_reasoning_policy_id=req_cot_pol_id,
+                        model_doc=m_doc_cot,  # type: ignore[arg-type]
+                        prompt_doc=p_doc_cot,  # type: ignore[arg-type]
+                        dataset_doc=frame.get("verified_dataset_doc"),  # type: ignore[arg-type]
+                        kv_doc=frame.get("verified_kv_cache_doc"),  # type: ignore[arg-type]
+                        lora_doc=frame.get("verified_lora_weight_doc"),  # type: ignore[arg-type]
+                        sb_doc=None,
+                        args=args,
+                        required_sandbagging_policy_id=req_sb_pol_id,
+                        required_lora_adapter_id=req_lora_id,
+                    )
+                    if bound_cot_model_id is None:
+                        raise ReasoningTraceProofError(
+                            f"Reasoning-trace proof on '{tool_name}' requires an explicit target model anchor "
+                            "(expected_target_model_id, required_reasoning_policy_id, model/prompt/LoRA/dataset/KV proof, or model_id argument)."
+                        )
+                    verified_cot_doc = self.reasoning_trace_guard.verify_reasoning_trace_proof(
+                        sealed_reasoning_trace_proof=str(frame["sealed_reasoning_trace_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_arguments=args,
+                        expected_policy_id=req_cot_pol_id,
+                        expected_model_id=bound_cot_model_id,
+                        expected_prompt_sha256=bound_cot_prompt_sha,
+                        consume_once=True,
+                    )
+                    has_cu_c = bool(frame.get("computer_use_verified_precheck")) or req_cu_proof or req_cu_pol_id is not None
+                    has_sb_c = bool(frame.get("anti_sandbagging_verified_precheck")) or req_sb_proof or req_sb_pol_id is not None
+                    self._verify_reasoning_trace_argument_binding(
+                        verified_cot_doc,
+                        args,
+                        tool_name,
+                        allow_generic_policy_id=(not has_cu_c and not has_sb_c),
+                    )
+                    frame["reasoning_trace_consumed"] = True
+                    frame["verified_reasoning_trace_doc"] = verified_cot_doc
+            elif req_cot_proof or req_cot_pol_id is not None or self.require_reasoning_trace_proofs:
+                raise ReasoningTraceProofError(
+                    f"Direct unmediated invocation of reasoning-trace-governed tool '{tool_name}' blocked!"
+                )
             if frame is not None and bool(frame.get("anti_sandbagging_verified_precheck")):
                 if not frame.get("anti_sandbagging_consumed"):
                     bound_sb_model_id = self._resolve_bound_sandbagging_model_id(
@@ -1851,11 +2444,15 @@ class SovereignSwarmOrchestrator:
                         dataset_doc=frame.get("verified_dataset_doc"),  # type: ignore[arg-type]
                         kv_doc=frame.get("verified_kv_cache_doc"),  # type: ignore[arg-type]
                         args=args,
+                        cot_doc=frame.get("verified_reasoning_trace_doc"),  # type: ignore[arg-type]
+                        lora_doc=frame.get("verified_lora_weight_doc"),  # type: ignore[arg-type]
+                        required_reasoning_policy_id=req_cot_pol_id,
+                        required_lora_adapter_id=req_lora_id,
                     )
                     if bound_sb_model_id is None:
                         raise AntiSandbaggingProofError(
                             f"Anti-sandbagging proof on '{tool_name}' requires an explicit target model anchor "
-                            "(expected_target_model_id, required_sandbagging_policy_id, model/prompt/dataset/KV proof, or model_id argument)."
+                            "(expected_target_model_id, required_sandbagging_policy_id, model/prompt/LoRA/CoT/dataset/KV proof, or model_id argument)."
                         )
                     verified_sb_doc = self.anti_sandbagging_sentinel.verify_anti_sandbagging_proof(
                         sealed_anti_sandbagging_proof=str(frame["sealed_anti_sandbagging_proof"]),
@@ -1868,17 +2465,47 @@ class SovereignSwarmOrchestrator:
                         consume_once=True,
                     )
                     has_cu = bool(frame.get("computer_use_verified_precheck")) or req_cu_proof or req_cu_pol_id is not None
+                    has_cot = bool(frame.get("reasoning_trace_verified_precheck")) or req_cot_proof or req_cot_pol_id is not None
                     self._verify_anti_sandbagging_argument_binding(
                         verified_sb_doc,
                         args,
                         tool_name,
-                        allow_generic_policy_id=(not has_cu),
+                        allow_generic_policy_id=(not has_cu and not has_cot),
                     )
                     frame["anti_sandbagging_consumed"] = True
                     frame["verified_anti_sandbagging_doc"] = verified_sb_doc
             elif req_sb_proof or req_sb_pol_id is not None or self.require_anti_sandbagging_proofs:
                 raise AntiSandbaggingProofError(
                     f"Direct unmediated invocation of anti-sandbagging-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("voice_biometric_verified_precheck")):
+                if not frame.get("voice_biometric_consumed"):
+                    eff_voice_subj = (
+                        req_voice_subj
+                        if req_voice_subj is not None
+                        else str(frame["caller_subject"])
+                    )
+                    verified_vb_doc = self.voice_biometric_guard.verify_voice_biometric_proof(
+                        sealed_voice_biometric_proof=str(frame["sealed_voice_biometric_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_arguments=args,
+                        expected_speaker_subject_id=eff_voice_subj,
+                        consume_once=True,
+                    )
+                    self._verify_voice_biometric_argument_binding(
+                        verified_vb_doc,
+                        args,
+                        tool_name,
+                        tenant_id=tenant_id,
+                    )
+                    frame["voice_biometric_consumed"] = True
+                    frame["verified_voice_biometric_doc"] = verified_vb_doc
+            elif req_voice_proof or req_voice_subj is not None or self.require_voice_biometric_proofs:
+                raise RealtimeVoiceProofError(
+                    f"Direct unmediated invocation of voice-biometric-governed tool '{tool_name}' blocked!"
                 )
             if frame is not None:
                 frame["handler_started"] = True
@@ -1924,6 +2551,12 @@ class SovereignSwarmOrchestrator:
             min_episodic_trust_tier=registration.min_episodic_trust_tier,
             required_sandbagging_policy_id=registration.required_sandbagging_policy_id,
             require_anti_sandbagging_proof=registration.require_anti_sandbagging_proof,
+            required_reasoning_policy_id=registration.required_reasoning_policy_id,
+            require_reasoning_trace_proof=registration.require_reasoning_trace_proof,
+            required_voice_speaker_subject_id=registration.required_voice_speaker_subject_id,
+            require_voice_biometric_proof=registration.require_voice_biometric_proof,
+            required_lora_adapter_id=registration.required_lora_adapter_id,
+            require_lora_weight_proof=registration.require_lora_weight_proof,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -1959,10 +2592,13 @@ class SovereignSwarmOrchestrator:
         sealed_physical_oracle_proof: str | None = None,
         sealed_episodic_memory_proof: str | None = None,
         sealed_anti_sandbagging_proof: str | None = None,
+        sealed_reasoning_trace_proof: str | None = None,
+        sealed_voice_biometric_proof: str | None = None,
+        sealed_lora_weight_proof: str | None = None,
         resource_id: str | None = None,
         observed_latency_ms: int = 10,
     ) -> SovereignExecutionOutcome:
-        """Execute a governed tool with full Phase 1–25 confinement, attestation, step-up & shadow proofs."""
+        """Execute a governed tool with full Phase 1–26 confinement, attestation, step-up & shadow proofs."""
         _validate_clean_nonempty_str(expected_tenant_id, "expected_tenant_id", max_len=128)
         _validate_clean_nonempty_str(session_id, "session_id", max_len=128)
         if not isinstance(request_id, str) or not _ID_RE.match(request_id):
@@ -2460,13 +3096,139 @@ class SovereignSwarmOrchestrator:
                 )
                 self._verify_episodic_memory_argument_binding(pre_ep_doc, validated_call.arguments, tool_name)
 
-            # 5n. Non-destructive pre-check (`consume_once=False`) of Blinded Anti-Sandbagging Canary-Eval Proof!
+            # 5o. Non-destructive pre-check (`consume_once=False`) of LoRA Adapter Weight-Delta & Refusal Proof!
+            needs_lora_weight = (
+                self.require_lora_weight_proofs
+                or reg.require_lora_weight_proof
+                or reg.required_lora_adapter_id is not None
+                or sealed_lora_weight_proof is not None
+            )
+            prechecked_lora_doc: Mapping[str, object] | None = None
+            if needs_lora_weight:
+                if not isinstance(sealed_lora_weight_proof, str) or not sealed_lora_weight_proof:
+                    raise LoRaWeightDeltaError(
+                        f"Tool '{tool_name}' requires a valid sealed LoRA adapter weight-delta proof."
+                    )
+                pre_lora_bm = self._resolve_bound_lora_base_model_id(
+                    tenant_id=caller_claims.tenant_id,
+                    expected_target_model_id=reg.expected_target_model_id,
+                    model_doc=prechecked_model_doc,
+                    prompt_doc=prechecked_prompt_doc,
+                    dataset_doc=prechecked_ds_doc,
+                    kv_doc=prechecked_kv_doc,
+                    args=validated_call.arguments,
+                    required_lora_adapter_id=reg.required_lora_adapter_id,
+                    required_reasoning_policy_id=reg.required_reasoning_policy_id,
+                    required_sandbagging_policy_id=reg.required_sandbagging_policy_id,
+                )
+                if pre_lora_bm is None:
+                    raise LoRaWeightProofError(
+                        f"LoRA weight proof on '{tool_name}' requires an explicit target base-model anchor "
+                        "(expected_target_model_id, required_lora_adapter_id, model/prompt/KV/dataset proof, or base_model_id/model_id argument)."
+                    )
+                pre_lora_w_sha = (
+                    str(prechecked_model_doc["weights_merkle_root"])
+                    if prechecked_model_doc is not None and prechecked_model_doc.get("weights_merkle_root") is not None
+                    else None
+                )
+                pre_lora_ds_id = (
+                    str(prechecked_ds_doc["dataset_id"])
+                    if prechecked_ds_doc is not None and prechecked_ds_doc.get("dataset_id") is not None
+                    else (str(reg.required_dataset_id).lower() if reg.required_dataset_id is not None else None)
+                )
+                pre_lora_ds_gen = (
+                    int(prechecked_ds_doc["pin_generation"])  # type: ignore[arg-type]
+                    if prechecked_ds_doc is not None and prechecked_ds_doc.get("pin_generation") is not None
+                    else None
+                )
+                prechecked_lora_doc = self.lora_weight_guard.verify_lora_weight_proof(
+                    sealed_lora_weight_proof=sealed_lora_weight_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_adapter_id=reg.required_lora_adapter_id,
+                    expected_base_model_id=pre_lora_bm,
+                    expected_base_weights_sha256=pre_lora_w_sha,
+                    expected_dataset_id=pre_lora_ds_id,
+                    expected_dataset_pin_generation=pre_lora_ds_gen,
+                    consume_once=False,
+                )
+                self._verify_lora_weight_argument_binding(prechecked_lora_doc, validated_call.arguments, tool_name)
+                self._verify_lora_live_supply_chain_cross_bindings(
+                    tenant_id=caller_claims.tenant_id,
+                    lora_doc=prechecked_lora_doc,
+                    model_doc=prechecked_model_doc,
+                    ds_doc=prechecked_ds_doc,
+                )
+
+            # 5p. Non-destructive pre-check (`consume_once=False`) of Chain-of-Thought Faithfulness & Steganography Proof!
+            needs_reasoning_trace = (
+                self.require_reasoning_trace_proofs
+                or reg.require_reasoning_trace_proof
+                or reg.required_reasoning_policy_id is not None
+                or sealed_reasoning_trace_proof is not None
+            )
             needs_anti_sandbagging = (
                 self.require_anti_sandbagging_proofs
                 or reg.require_anti_sandbagging_proof
                 or reg.required_sandbagging_policy_id is not None
                 or sealed_anti_sandbagging_proof is not None
             )
+            prechecked_cot_doc: Mapping[str, object] | None = None
+            if needs_reasoning_trace:
+                if not isinstance(sealed_reasoning_trace_proof, str) or not sealed_reasoning_trace_proof:
+                    raise ReasoningTraceMonitorError(
+                        f"Tool '{tool_name}' requires a valid sealed reasoning-trace faithfulness & steganography proof."
+                    )
+                pre_cot_prompt_sha = (
+                    str(prechecked_prompt_doc["prompt_sha256"])
+                    if prechecked_prompt_doc is not None and prechecked_prompt_doc.get("prompt_sha256") is not None
+                    else (
+                        str(prechecked_model_doc["prompt_sha256"])
+                        if prechecked_model_doc is not None and prechecked_model_doc.get("prompt_sha256") is not None
+                        else None
+                    )
+                )
+                pre_cot_model_id = self._resolve_bound_reasoning_model_id(
+                    tenant_id=caller_claims.tenant_id,
+                    expected_target_model_id=reg.expected_target_model_id,
+                    required_reasoning_policy_id=reg.required_reasoning_policy_id,
+                    model_doc=prechecked_model_doc,
+                    prompt_doc=prechecked_prompt_doc,
+                    dataset_doc=prechecked_ds_doc,
+                    kv_doc=prechecked_kv_doc,
+                    lora_doc=prechecked_lora_doc,
+                    sb_doc=None,
+                    args=validated_call.arguments,
+                    required_sandbagging_policy_id=reg.required_sandbagging_policy_id,
+                    required_lora_adapter_id=reg.required_lora_adapter_id,
+                )
+                if pre_cot_model_id is None:
+                    raise ReasoningTraceProofError(
+                        f"Reasoning-trace proof on '{tool_name}' requires an explicit target model anchor "
+                        "(expected_target_model_id, required_reasoning_policy_id, model/prompt/LoRA/dataset/KV proof, or model_id argument)."
+                    )
+                prechecked_cot_doc = self.reasoning_trace_guard.verify_reasoning_trace_proof(
+                    sealed_reasoning_trace_proof=sealed_reasoning_trace_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_arguments=validated_call.arguments,
+                    expected_policy_id=reg.required_reasoning_policy_id,
+                    expected_model_id=pre_cot_model_id,
+                    expected_prompt_sha256=pre_cot_prompt_sha,
+                    consume_once=False,
+                )
+                self._verify_reasoning_trace_argument_binding(
+                    prechecked_cot_doc,
+                    validated_call.arguments,
+                    tool_name,
+                    allow_generic_policy_id=(not needs_computer_use and not needs_anti_sandbagging),
+                )
+
+            # 5n. Non-destructive pre-check (`consume_once=False`) of Blinded Anti-Sandbagging Canary-Eval Proof!
             if needs_anti_sandbagging:
                 if not isinstance(sealed_anti_sandbagging_proof, str) or not sealed_anti_sandbagging_proof:
                     raise AntiSandbaggingEvalError(
@@ -2481,11 +3243,15 @@ class SovereignSwarmOrchestrator:
                     dataset_doc=prechecked_ds_doc,
                     kv_doc=prechecked_kv_doc,
                     args=validated_call.arguments,
+                    cot_doc=prechecked_cot_doc,
+                    lora_doc=prechecked_lora_doc,
+                    required_reasoning_policy_id=reg.required_reasoning_policy_id,
+                    required_lora_adapter_id=reg.required_lora_adapter_id,
                 )
                 if pre_sb_model_id is None:
                     raise AntiSandbaggingProofError(
                         f"Anti-sandbagging proof on '{tool_name}' requires an explicit target model anchor "
-                        "(expected_target_model_id, required_sandbagging_policy_id, model/prompt/dataset/KV proof, or model_id argument)."
+                        "(expected_target_model_id, required_sandbagging_policy_id, model/prompt/LoRA/CoT/dataset/KV proof, or model_id argument)."
                     )
                 pre_sb_doc = self.anti_sandbagging_sentinel.verify_anti_sandbagging_proof(
                     sealed_anti_sandbagging_proof=sealed_anti_sandbagging_proof,
@@ -2501,7 +3267,41 @@ class SovereignSwarmOrchestrator:
                     pre_sb_doc,
                     validated_call.arguments,
                     tool_name,
-                    allow_generic_policy_id=(not needs_computer_use),
+                    allow_generic_policy_id=(not needs_computer_use and not needs_reasoning_trace),
+                )
+
+            # 5q. Non-destructive pre-check (`consume_once=False`) of Real-Time Voice Stream Biometric Proof!
+            needs_voice_biometric = (
+                self.require_voice_biometric_proofs
+                or reg.require_voice_biometric_proof
+                or reg.required_voice_speaker_subject_id is not None
+                or sealed_voice_biometric_proof is not None
+            )
+            if needs_voice_biometric:
+                if not isinstance(sealed_voice_biometric_proof, str) or not sealed_voice_biometric_proof:
+                    raise RealtimeVoiceBiometricError(
+                        f"Tool '{tool_name}' requires a valid sealed real-time voice biometric & vocal liveness proof."
+                    )
+                pre_eff_voice_subj = (
+                    reg.required_voice_speaker_subject_id
+                    if reg.required_voice_speaker_subject_id is not None
+                    else caller_claims.subject
+                )
+                pre_vb_doc = self.voice_biometric_guard.verify_voice_biometric_proof(
+                    sealed_voice_biometric_proof=sealed_voice_biometric_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_arguments=validated_call.arguments,
+                    expected_speaker_subject_id=pre_eff_voice_subj,
+                    consume_once=False,
+                )
+                self._verify_voice_biometric_argument_binding(
+                    pre_vb_doc,
+                    validated_call.arguments,
+                    tool_name,
+                    tenant_id=caller_claims.tenant_id,
                 )
 
             # 6. Enforce AttenuatedDelegationAuthority carved sub-swarm budget & ancestor lineage when delegated!
@@ -2544,12 +3344,16 @@ class SovereignSwarmOrchestrator:
                 "human_receipt_verified_precheck": needs_human,
                 "kv_cache_consumed": False,
                 "kv_cache_verified_precheck": needs_kv_cache,
+                "lora_weight_consumed": False,
+                "lora_weight_verified_precheck": needs_lora_weight,
                 "model_routing_consumed": False,
                 "model_routing_verified_precheck": needs_model_routing,
                 "physical_oracle_consumed": False,
                 "physical_oracle_verified_precheck": needs_physical_oracle,
                 "prompt_proof_consumed": False,
                 "prompt_proof_verified_precheck": needs_prompt_boundary,
+                "reasoning_trace_consumed": False,
+                "reasoning_trace_verified_precheck": needs_reasoning_trace,
                 "sealed_anti_sandbagging_proof": sealed_anti_sandbagging_proof,
                 "sealed_code_patch_proof": sealed_code_patch_proof,
                 "sealed_commerce_proof": sealed_commerce_proof,
@@ -2559,11 +3363,14 @@ class SovereignSwarmOrchestrator:
                 "sealed_episodic_memory_proof": sealed_episodic_memory_proof,
                 "sealed_human_receipt": sealed_human_receipt,
                 "sealed_kv_cache_proof": sealed_kv_cache_proof,
+                "sealed_lora_weight_proof": sealed_lora_weight_proof,
                 "sealed_model_routing_proof": sealed_model_routing_proof,
                 "sealed_physical_oracle_proof": sealed_physical_oracle_proof,
                 "sealed_prompt_boundary_proof": sealed_prompt_boundary_proof,
+                "sealed_reasoning_trace_proof": sealed_reasoning_trace_proof,
                 "sealed_simplex_proof": sealed_simplex_proof,
                 "sealed_trajectory_proof": sealed_trajectory_proof,
+                "sealed_voice_biometric_proof": sealed_voice_biometric_proof,
                 "session_id": session_id,
                 "simplex_consumed": False,
                 "simplex_verified_precheck": needs_simplex,
@@ -2577,11 +3384,16 @@ class SovereignSwarmOrchestrator:
                 "verified_enclave_doc": None,
                 "verified_episodic_memory_doc": None,
                 "verified_kv_cache_doc": None,
+                "verified_lora_weight_doc": prechecked_lora_doc,
                 "verified_model_doc": prechecked_model_doc,
                 "verified_physical_oracle_doc": None,
                 "verified_prompt_doc": prechecked_prompt_doc,
+                "verified_reasoning_trace_doc": prechecked_cot_doc,
                 "verified_simplex_doc": None,
                 "verified_trajectory_doc": None,
+                "verified_voice_biometric_doc": None,
+                "voice_biometric_consumed": False,
+                "voice_biometric_verified_precheck": needs_voice_biometric,
             }
             prev_frame = getattr(self._tls, "active_frame", None)
             self._tls.active_frame = frame
@@ -2642,6 +3454,12 @@ class SovereignSwarmOrchestrator:
             assert verified_episodic_memory_doc is None or isinstance(verified_episodic_memory_doc, Mapping)
             verified_anti_sandbagging_doc = frame.get("verified_anti_sandbagging_doc") if needs_anti_sandbagging else None
             assert verified_anti_sandbagging_doc is None or isinstance(verified_anti_sandbagging_doc, Mapping)
+            verified_reasoning_trace_doc = frame.get("verified_reasoning_trace_doc") if needs_reasoning_trace else None
+            assert verified_reasoning_trace_doc is None or isinstance(verified_reasoning_trace_doc, Mapping)
+            verified_voice_biometric_doc = frame.get("verified_voice_biometric_doc") if needs_voice_biometric else None
+            assert verified_voice_biometric_doc is None or isinstance(verified_voice_biometric_doc, Mapping)
+            verified_lora_weight_doc = frame.get("verified_lora_weight_doc") if needs_lora_weight else None
+            assert verified_lora_weight_doc is None or isinstance(verified_lora_weight_doc, Mapping)
 
             # Immediately record gateway execution receipt so post-handler shadow/temporal rejections
             # NEVER leave an orphaned GATEWAY_TOOL_EXECUTED entry during forensic replay!
@@ -2746,6 +3564,9 @@ class SovereignSwarmOrchestrator:
             verified_physical_oracle=verified_physical_oracle_doc,
             verified_episodic_memory=verified_episodic_memory_doc,
             verified_anti_sandbagging=verified_anti_sandbagging_doc,
+            verified_reasoning_trace=verified_reasoning_trace_doc,
+            verified_voice_biometric=verified_voice_biometric_doc,
+            verified_lora_weight=verified_lora_weight_doc,
         )
 
     def ingest_federated_partner_envelope(

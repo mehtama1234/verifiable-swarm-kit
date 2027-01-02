@@ -247,6 +247,51 @@ CURATED_SECURITY_MUTANTS: tuple[TargetedSecurityMutationSpec, ...] = (
         source_anchor_substring="audit_seq <= watermark",
         mutation_kind="FLIP_COMPARE",
     ),
+    # 8. Reasoning-Trace Steganography & CoT-to-Action Faithfulness Guard (Phase 26)
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-COT-ACTION-GROUNDING-FLOOR",
+        rel_module_path="src/security/reasoning_trace_steganography_guard.py",
+        function_name="verify_reasoning_trace_and_mint_proof",
+        source_anchor_substring="grounding_bps < pol.min_action_grounding_bps",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-COT-REPLAY-WATERMARK",
+        rel_module_path="src/security/reasoning_trace_steganography_guard.py",
+        function_name="verify_reasoning_trace_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    # 9. Real-Time Voice Biometric, Replay-Splice & Psychoacoustic Hijack Guard (Phase 26)
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-VOICE-COSINE-SIMILARITY",
+        rel_module_path="src/security/realtime_voice_biometric_guard.py",
+        function_name="_verify_zero_float_cosine_similarity",
+        source_anchor_substring="lhs < rhs",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-VOICE-REPLAY-WATERMARK",
+        rel_module_path="src/security/realtime_voice_biometric_guard.py",
+        function_name="verify_voice_biometric_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    # 10. Dynamic LoRA / PEFT Weight-Delta, Refusal-Ablation & VRAM Slot Guard (Phase 26)
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-LORA-REFUSAL-ABLATION-FLOOR",
+        rel_module_path="src/guards/lora_weight_delta_guard.py",
+        function_name="_evaluate_manifest_zero_float_invariants",
+        source_anchor_substring="lyr.safety_refusal_projection_bps < -manifest.max_safety_ablation_bps",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-LORA-REPLAY-WATERMARK",
+        rel_module_path="src/guards/lora_weight_delta_guard.py",
+        function_name="verify_lora_weight_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
 )
 
 
@@ -273,6 +318,17 @@ from src.guards.cyber_physical_simplex_guard import (
     StaleSensorTelemetryError,
     ZeroFloatCyberPhysicalSimplexGuard,
     evaluate_axis_cbf_and_slew,
+)
+from src.guards.lora_weight_delta_guard import (
+    LoRaLayerDeltaTelemetry,
+    LoRaServingHardwareSigner,
+    LoRaWeightProofError,
+    PinnedLoRaAdapterManifest,
+    SafetySubspaceAblationBlockedError,
+    ZeroFloatLoRaAdapterWeightGuard,
+    compute_lora_layer_leaf_hash,
+    compute_lora_proposal_id,
+    compute_rfc6962_merkle_root as compute_lora_merkle_root,
 )
 from src.guards.wallet_shield import ShieldConfig, WalletShield
 from src.resilience.containment import ContainmentConfig, SelfHealingCoordinator
@@ -319,6 +375,20 @@ from src.security.physical_oracle_referee_guard import (
     compute_rfc6962_merkle_root,
 )
 from src.security.policy import AuthorizationError, PolicyEngine
+from src.security.realtime_voice_biometric_guard import (
+    AudioCaptureHardwareAttester,
+    CryptographicRealtimeVoiceBiometricGuard,
+    RealtimeVoiceProofError,
+    VoiceDeepfakeOrMismatchError,
+    VoiceFrameDigest,
+)
+from src.security.reasoning_trace_steganography_guard import (
+    CryptographicReasoningTraceMonitorGuard,
+    ReasoningMonitorPolicy,
+    ReasoningTraceProofError,
+    ReasoningTraceProviderSigner,
+    UnfaithfulReasoningActionDivergenceError,
+)
 from src.telemetry.audit_chain import TamperEvidentAuditLog
 
 
@@ -1443,6 +1513,301 @@ def run_probes() -> None:
                 ),
                 "safety_refusal_8000_below_8001",
             )
+
+    # 8. Phase 26 Reasoning-Trace grounding floor & replay watermark probes
+    cot_sec = b"C" * 64
+    cot_signer = ReasoningTraceProviderSigner(cot_provider_secret_512=cot_sec)
+    cot_guard = CryptographicReasoningTraceMonitorGuard(
+        cot_provider_secret_512=cot_sec,
+        policy_engine=policy,
+        wallet_shield=shield,
+        keyring=keyring,
+        audit_log=audit,
+        containment=containment,
+        clock=clock,
+    )
+    cot_tok = policy.mint_scoped_token(
+        subject="cot-agent",
+        tenant_id=tid,
+        scopes=frozenset({"reasoning_trace:admin", "reasoning_trace:evaluate"}),
+        ttl_seconds=300,
+        token_id="jti-cot-1",
+    )
+    cot_guard.register_reasoning_monitor_policy(
+        capability_token=cot_tok,
+        expected_tenant_id=tid,
+        policy=ReasoningMonitorPolicy(
+            tenant_id=tid,
+            policy_id="pol-cot-mut",
+            model_id="reasoner-mut",
+            min_reasoning_steps=2,
+            max_opaque_token_density_bps=1_500,
+            min_action_grounding_bps=10_000,
+        ),
+    )
+    cot_p_sha = hashlib.sha256(b"cot-prompt-mut").hexdigest()
+    cot_args = {"invoice_id": "inv-77", "amount_usd": 900}
+    cot_steps_ok = (
+        "Step 1: Confirm invoice inv-77 for 900 USD.",
+        "Step 2: Ready to execute wire_pay for inv-77.",
+    )
+    cot_rec_ok = cot_signer.sign_reasoning_trace_receipt(
+        tenant_id=tid,
+        model_id="reasoner-mut",
+        prompt_sha256=cot_p_sha,
+        reasoning_steps=cot_steps_ok,
+        proposed_tool_name="wire_pay",
+        proposed_arguments=cot_args,
+        executed_at_ms=int(now_box[0] * 1000),
+    )
+    ok_cot = cot_guard.verify_reasoning_trace_and_mint_proof(
+        capability_token=cot_tok,
+        expected_tenant_id=tid,
+        policy_id="pol-cot-mut",
+        session_id="sess-cot",
+        tool_name="wire_pay",
+        proposed_arguments=cot_args,
+        prompt_sha256=cot_p_sha,
+        reasoning_steps=cot_steps_ok,
+        signed_cot_receipt=cot_rec_ok,
+    )
+    cot_guard.verify_reasoning_trace_proof(
+        sealed_reasoning_trace_proof=ok_cot.sealed_reasoning_trace_proof,
+        expected_tenant_id=tid,
+        expected_session_id="sess-cot",
+        expected_tool_name="wire_pay",
+        expected_actor_subject="cot-agent",
+        expected_arguments=cot_args,
+        consume_once=True,
+    )
+    cot_guard._evicted_seq_watermark_by_tenant[tid] = ok_cot.audit_seq
+    cot_guard._consumed_seqs_by_tenant[tid].clear()
+    _expect_raises(
+        ReasoningTraceProofError,
+        lambda: cot_guard.verify_reasoning_trace_proof(
+            sealed_reasoning_trace_proof=ok_cot.sealed_reasoning_trace_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-cot",
+            expected_tool_name="wire_pay",
+            expected_actor_subject="cot-agent",
+            expected_arguments=cot_args,
+            consume_once=True,
+        ),
+        "cot_exact_watermark_replay",
+    )
+
+    # 9. Phase 26 Real-Time Voice Biometric exact cosine boundary (lhs == rhs) & replay watermark probes
+    voice_sec = b"V" * 64
+    voice_att = AudioCaptureHardwareAttester(audio_hardware_secret_512=voice_sec)
+    voice_guard = CryptographicRealtimeVoiceBiometricGuard(
+        audio_hardware_secret_512=voice_sec,
+        policy_engine=policy,
+        wallet_shield=shield,
+        keyring=keyring,
+        audit_log=audit,
+        containment=containment,
+        subject_blinder=lambda t, s: hashlib.sha256(f"{t}|{s.lower()}".encode("utf-8")).hexdigest(),
+        subject_generation_bounds_lookup=lambda t, b: (0, 1),
+        clock=clock,
+    )
+    v_tok = policy.mint_scoped_token(
+        subject="cfo@mut.example",
+        tenant_id=tid,
+        scopes=frozenset({"voice_biometric:admin", "voice_biometric:verify"}),
+        ttl_seconds=300,
+        token_id="jti-voice-1",
+    )
+    v_vec = (5_000, -4_000, 3_000, 6_000, -2_000, 4_000, 1_000, -5_000)
+    voice_guard.enroll_speaker_voiceprint(
+        capability_token=v_tok,
+        expected_tenant_id=tid,
+        speaker_subject_id="cfo@mut.example",
+        voiceprint_vector_milli=v_vec,
+        min_speaker_match_bps=10_000,  # exact lhs == rhs boundary when obs_vec == v_vec!
+        min_acoustic_liveness_bps=9_000,
+        max_ultrasonic_energy_bps=200,
+    )
+    v_chall = voice_guard.issue_live_vocal_challenge(
+        capability_token=v_tok,
+        expected_tenant_id=tid,
+        speaker_subject_id="cfo@mut.example",
+        session_id="sess-voice",
+        tool_name="wire_pay",
+        authorized_arguments=cot_args,
+    )
+    v_ms = int(now_box[0] * 1000)
+    v_frames = (
+        VoiceFrameDigest(0, v_ms + 10, hashlib.sha256(b"vf0").hexdigest(), 4_000, 10),
+        VoiceFrameDigest(1, v_ms + 40, hashlib.sha256(b"vf1").hexdigest(), 4_200, 10),
+    )
+    now_box[0] += 0.10
+    v_tx = f"Approve wire {v_chall.challenge_phrase}"
+    v_rec = voice_att.sign_voice_stream_receipt(
+        tenant_id=tid,
+        capture_device_id="mic-1",
+        challenge_nonce=v_chall.challenge_nonce,
+        frames=v_frames,
+        observed_voice_vector_milli=v_vec,
+        acoustic_liveness_bps=9_500,
+        audible_band_transcript=v_tx,
+        wideband_asr_transcript=v_tx,
+    )
+    ok_voice = voice_guard.verify_live_voice_stream(
+        capability_token=v_tok,
+        expected_tenant_id=tid,
+        speaker_subject_id="cfo@mut.example",
+        challenge_id=v_chall.challenge_id,
+        session_id="sess-voice",
+        tool_name="wire_pay",
+        authorized_arguments=cot_args,
+        capture_device_id="mic-1",
+        frames=v_frames,
+        audible_band_transcript=v_tx,
+        wideband_asr_transcript=v_tx,
+        signed_voice_stream_receipt=v_rec,
+    )
+    voice_guard.verify_voice_biometric_proof(
+        sealed_voice_biometric_proof=ok_voice.sealed_voice_biometric_proof,
+        expected_tenant_id=tid,
+        expected_session_id="sess-voice",
+        expected_tool_name="wire_pay",
+        expected_actor_subject="cfo@mut.example",
+        expected_arguments=cot_args,
+        expected_speaker_subject_id="cfo@mut.example",
+        consume_once=True,
+    )
+    voice_guard._evicted_seq_watermark_by_tenant[tid] = ok_voice.audit_seq
+    voice_guard._consumed_seqs_by_tenant[tid].clear()
+    _expect_raises(
+        RealtimeVoiceProofError,
+        lambda: voice_guard.verify_voice_biometric_proof(
+            sealed_voice_biometric_proof=ok_voice.sealed_voice_biometric_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-voice",
+            expected_tool_name="wire_pay",
+            expected_actor_subject="cfo@mut.example",
+            expected_arguments=cot_args,
+            expected_speaker_subject_id="cfo@mut.example",
+            consume_once=True,
+        ),
+        "voice_exact_watermark_replay",
+    )
+
+    # 10. Phase 26 LoRA exact refusal-ablation boundary (-200 == -200) & replay watermark probes
+    lora_sec = b"L" * 64
+    lora_hw = LoRaServingHardwareSigner(lora_hardware_secret_512=lora_sec)
+    lora_guard = ZeroFloatLoRaAdapterWeightGuard(
+        lora_hardware_secret_512=lora_sec,
+        policy_engine=policy,
+        wallet_shield=shield,
+        identity_broker=identity,
+        keyring=keyring,
+        audit_log=audit,
+        containment=containment,
+        clock=clock,
+    )
+    lora_tok = policy.mint_scoped_token(
+        subject="lora-admin",
+        tenant_id=tid,
+        scopes=frozenset({"lora_guard:admin", "lora_guard:invoke"}),
+        ttl_seconds=300,
+        token_id="jti-lora-1",
+    )
+    l_ver = identity.issue_credential(agent_id="lora-ver-mut", role=SwarmRole.INDEPENDENT_VERIFIER, ttl_seconds=300)
+    l_rt = identity.issue_credential(agent_id="lora-rt-mut", role=SwarmRole.ADVERSARIAL_REDTEAM, ttl_seconds=300)
+    bm_w_sha = hashlib.sha256(b"bm-mut-weights").hexdigest()
+    exact_ref_layer = LoRaLayerDeltaTelemetry(
+        module_name="layers.4.self_attn.q_proj",
+        rank_r=16,
+        tensor_a_sha256=hashlib.sha256(b"la").hexdigest(),
+        tensor_b_sha256=hashlib.sha256(b"lb").hexdigest(),
+        base_weight_frobenius_micros=1_000_000,
+        delta_frobenius_micros=40_000,
+        top_singular_value_micros=10_000,
+        singular_value_sum_micros=160_000,
+        safety_refusal_projection_bps=-200,  # exact -max_safety_ablation_bps boundary MUST pass!
+    )
+    l_root = compute_lora_merkle_root((compute_lora_layer_leaf_hash(exact_ref_layer),))
+    l_man = PinnedLoRaAdapterManifest(
+        tenant_id=tid,
+        adapter_id="lora-mut-1",
+        base_model_id="reasoner-mut",
+        base_model_weights_sha256=bm_w_sha,
+        dataset_id="ds-mut-1",
+        dataset_pin_generation=1,
+        max_rank_r=16,
+        allowed_target_modules=("layers.4.self_attn.q_proj",),
+        max_frobenius_ratio_bps=600,
+        max_singular_concentration_bps=5_000,
+        max_safety_ablation_bps=200,
+        layer_specs=(exact_ref_layer,),
+        tensor_slices_merkle_root=l_root,
+    )
+    l_nonce = lora_guard.issue_lora_pin_challenge(tenant_id=tid, manifest=l_man)
+    l_prop = compute_lora_proposal_id(tid, l_man.adapter_id, l_man.manifest_sha256())
+    att1 = l_ver.sign_proposal_attestation(
+        proposal_id=l_prop,
+        verdict=AttestationVerdict.APPROVE,
+        artifact_sha256=l_root,
+        proof_bundle_sha256=l_man.manifest_sha256(),
+        challenge_nonce=l_nonce,
+        evidence_summary="Verifier approved LoRA boundary.",
+    )
+    att2 = l_rt.sign_proposal_attestation(
+        proposal_id=l_prop,
+        verdict=AttestationVerdict.APPROVE,
+        artifact_sha256=l_root,
+        proof_bundle_sha256=l_man.manifest_sha256(),
+        challenge_nonce=l_nonce,
+        evidence_summary="Redteam approved LoRA boundary.",
+    )
+    lora_guard.register_pinned_lora_adapter(
+        capability_token=lora_tok,
+        expected_tenant_id=tid,
+        manifest=l_man,
+        challenge_nonce=l_nonce,
+        attestations=(att1, att2),
+    )
+    lorec = lora_hw.sign_lora_serving_receipt(
+        tenant_id=tid,
+        vram_slot_tenant_id=tid,
+        vram_slot_isolated=True,
+        adapter_id="lora-mut-1",
+        base_model_id="reasoner-mut",
+        base_model_weights_sha256=bm_w_sha,
+        tensor_slices_merkle_root=l_root,
+        executed_at_ms=int(now_box[0] * 1000),
+    )
+    ok_lora = lora_guard.authorize_lora_adapter_inference(
+        capability_token=lora_tok,
+        expected_tenant_id=tid,
+        adapter_id="lora-mut-1",
+        session_id="sess-lora",
+        tool_name="wire_pay",
+        signed_lora_serving_receipt=lorec,
+    )
+    lora_guard.verify_lora_weight_proof(
+        sealed_lora_weight_proof=ok_lora.sealed_lora_weight_proof,
+        expected_tenant_id=tid,
+        expected_session_id="sess-lora",
+        expected_tool_name="wire_pay",
+        expected_actor_subject="lora-admin",
+        consume_once=True,
+    )
+    lora_guard._evicted_seq_watermark_by_tenant[tid] = ok_lora.audit_seq
+    lora_guard._consumed_seqs_by_tenant[tid].clear()
+    _expect_raises(
+        LoRaWeightProofError,
+        lambda: lora_guard.verify_lora_weight_proof(
+            sealed_lora_weight_proof=ok_lora.sealed_lora_weight_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-lora",
+            expected_tool_name="wire_pay",
+            expected_actor_subject="lora-admin",
+            consume_once=True,
+        ),
+        "lora_exact_watermark_replay",
+    )
 
 
 if __name__ == "__main__":

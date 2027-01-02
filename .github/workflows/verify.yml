@@ -94,6 +94,9 @@ jobs:
       - name: Run North Star 16.0 physical oracle referee, episodic memory sleep consolidation & anti-sandbagging canary gate
         run: python3 scripts/run_north_star_v16_demo.py --self-test
 
+      - name: Run North Star 17.0 reasoning-trace faithfulness, real-time voice biometric & dynamic LoRA weight-delta gate
+        run: python3 scripts/run_north_star_v17_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 

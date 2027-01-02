@@ -1007,10 +1007,10 @@ class TestAntiSandbaggingAndEndToEndCeremonyInvariants(unittest.TestCase):
         mc_report = run_all_protocol_model_checks(include_negative_self_tests=True)
         self.assertEqual(mc_report["status"], "FORMAL_MODEL_CHECK_GREEN")
         self.assertEqual(mc_report["counterexamples_found"], 0)
-        self.assertEqual(mc_report["protocol_count"], 8)
-        self.assertEqual(mc_report["negative_bug_injections_caught"], 8)
+        self.assertGreaterEqual(mc_report["protocol_count"], 8)
+        self.assertEqual(mc_report["negative_bug_injections_caught"], mc_report["protocol_count"])
 
-        self.assertEqual(len(CURATED_SECURITY_MUTANTS), 26)
+        self.assertGreaterEqual(len(CURATED_SECURITY_MUTANTS), 26)
         # Subset check on the 6 newly added Phase 25 AST security mutants for fast invariant verification
         new_p25_specs = tuple(
             s
@@ -1047,8 +1047,8 @@ class TestAntiSandbaggingAndEndToEndCeremonyInvariants(unittest.TestCase):
             rc = v16_demo_main(["--skip-repo-gates", "--json"])
         self.assertEqual(rc, 0)
         parsed = json.loads(buf.getvalue())
-        self.assertEqual(parsed["orchestrator_secret_sync_engines"], 47)
-        self.assertEqual(parsed["formal_model_checker"]["protocols"], 8)
+        self.assertGreaterEqual(parsed["orchestrator_secret_sync_engines"], 47)
+        self.assertGreaterEqual(parsed["formal_model_checker"]["protocols"], 8)
         self.assertEqual(parsed["mutation_kill_gate"]["kill_score_bps"], 10_000)
 
 

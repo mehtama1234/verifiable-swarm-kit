@@ -49,6 +49,7 @@ from typing import TYPE_CHECKING, Callable
 from src.guards.agentic_goal_drift_sentinel import TrajectoryGoalDriftError
 from src.guards.anti_sandbagging_eval_guard import AntiSandbaggingEvalError
 from src.guards.cyber_physical_simplex_guard import CyberPhysicalSimplexError
+from src.guards.lora_weight_delta_guard import LoRaWeightDeltaError
 from src.guards.wallet_shield import KillSwitchTrippedError
 from src.runtime.shadow_verifier import ShadowVerificationError
 from src.security.agentic_commerce_escrow_guard import AgenticCommerceError
@@ -68,6 +69,8 @@ from src.security.multimodal_computer_use_guard import ComputerUseDomError
 from src.security.physical_oracle_referee_guard import PhysicalOracleRefereeError
 from src.security.policy import AuthorizationError
 from src.security.prompt_boundary_guard import PromptBoundaryError
+from src.security.realtime_voice_biometric_guard import RealtimeVoiceBiometricError
+from src.security.reasoning_trace_steganography_guard import ReasoningTraceMonitorError
 from src.security.remote_enclave_attestation import (
     RemoteEnclaveAttestationError,
     compute_governed_workload_manifest_sha256,
@@ -110,6 +113,9 @@ _NON_DISCARDABLE_SECURITY_EXCEPTIONS = (
     PhysicalOracleRefereeError,
     EpisodicMemoryConsolidationError,
     AntiSandbaggingEvalError,
+    ReasoningTraceMonitorError,
+    RealtimeVoiceBiometricError,
+    LoRaWeightDeltaError,
 )
 
 
@@ -314,6 +320,9 @@ class DagNodeSpec:
     sealed_physical_oracle_proof: str | None = None
     sealed_episodic_memory_proof: str | None = None
     sealed_anti_sandbagging_proof: str | None = None
+    sealed_reasoning_trace_proof: str | None = None
+    sealed_voice_biometric_proof: str | None = None
+    sealed_lora_weight_proof: str | None = None
     resource_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -415,6 +424,9 @@ class DagNodeSpec:
             ("sealed_physical_oracle_proof", self.sealed_physical_oracle_proof),
             ("sealed_episodic_memory_proof", self.sealed_episodic_memory_proof),
             ("sealed_anti_sandbagging_proof", self.sealed_anti_sandbagging_proof),
+            ("sealed_reasoning_trace_proof", self.sealed_reasoning_trace_proof),
+            ("sealed_voice_biometric_proof", self.sealed_voice_biometric_proof),
+            ("sealed_lora_weight_proof", self.sealed_lora_weight_proof),
         ):
             if s_val is not None and (not isinstance(s_val, str) or not s_val):
                 raise ValueError(f"{s_lbl} must be a non-empty string or None.")
@@ -529,6 +541,9 @@ class VerifiableSpeculativeDagEngine:
                 "sealed_physical_oracle_proof",
                 "sealed_episodic_memory_proof",
                 "sealed_anti_sandbagging_proof",
+                "sealed_reasoning_trace_proof",
+                "sealed_voice_biometric_proof",
+                "sealed_lora_weight_proof",
             ):
                 env_val = getattr(spec, env_attr)
                 if env_val is not None:
@@ -721,6 +736,21 @@ class VerifiableSpeculativeDagEngine:
                         **(
                             {"has_anti_sandbagging_proof": True}
                             if n.sealed_anti_sandbagging_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_reasoning_trace_proof": True}
+                            if n.sealed_reasoning_trace_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_voice_biometric_proof": True}
+                            if n.sealed_voice_biometric_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_lora_weight_proof": True}
+                            if n.sealed_lora_weight_proof is not None
                             else {}
                         ),
                         "has_human_receipt": n.sealed_human_receipt is not None,
@@ -1413,14 +1443,153 @@ class VerifiableSpeculativeDagEngine:
                 )
             seen_proof_seqs.add(ep_key)
 
+        req_lora_id = getattr(reg, "required_lora_adapter_id", None)
+        req_lora_proof = bool(getattr(reg, "require_lora_weight_proof", False))
+        req_cot_pol_id = getattr(reg, "required_reasoning_policy_id", None)
+        req_cot_proof = bool(getattr(reg, "require_reasoning_trace_proof", False))
         req_sb_pol_id = getattr(reg, "required_sandbagging_policy_id", None)
         req_sb_proof = bool(getattr(reg, "require_anti_sandbagging_proof", False))
+
+        needs_lora_weight = (
+            bool(getattr(self._orch, "require_lora_weight_proofs", False))
+            or req_lora_proof
+            or req_lora_id is not None
+            or node.sealed_lora_weight_proof is not None
+        )
+        lora_doc: Mapping[str, object] | None = None
+        if needs_lora_weight:
+            if not isinstance(node.sealed_lora_weight_proof, str) or not node.sealed_lora_weight_proof:
+                raise LoRaWeightDeltaError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed LoRA weight-delta proof."
+                )
+            bound_lora_bm = self._orch._resolve_bound_lora_base_model_id(
+                tenant_id=tenant_id,
+                expected_target_model_id=expected_model_id,
+                model_doc=m_doc,
+                prompt_doc=p_doc,
+                dataset_doc=ds_doc,
+                kv_doc=kv_doc,
+                args=validated_call.arguments,
+                required_lora_adapter_id=req_lora_id,
+                required_reasoning_policy_id=req_cot_pol_id,
+                required_sandbagging_policy_id=req_sb_pol_id,
+            )
+            if bound_lora_bm is None:
+                raise LoRaWeightDeltaError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') LoRA weight proof requires an explicit target base-model anchor."
+                )
+            bound_lora_w_sha = (
+                str(m_doc["weights_merkle_root"])
+                if isinstance(m_doc, Mapping) and m_doc.get("weights_merkle_root") is not None
+                else None
+            )
+            bound_lora_ds_id = (
+                str(ds_doc["dataset_id"])
+                if isinstance(ds_doc, Mapping) and ds_doc.get("dataset_id") is not None
+                else (str(req_dataset_id).lower() if req_dataset_id is not None else None)
+            )
+            bound_lora_ds_gen = (
+                int(ds_doc["pin_generation"])  # type: ignore[arg-type]
+                if isinstance(ds_doc, Mapping) and ds_doc.get("pin_generation") is not None
+                else None
+            )
+            lora_doc = self._orch.lora_weight_guard.verify_lora_weight_proof(
+                sealed_lora_weight_proof=node.sealed_lora_weight_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_adapter_id=req_lora_id,
+                expected_base_model_id=bound_lora_bm,
+                expected_base_weights_sha256=bound_lora_w_sha,
+                expected_dataset_id=bound_lora_ds_id,
+                expected_dataset_pin_generation=bound_lora_ds_gen,
+                consume_once=False,
+            )
+            self._orch._verify_lora_weight_argument_binding(lora_doc, validated_call.arguments, node.tool_name)
+            self._orch._verify_lora_live_supply_chain_cross_bindings(
+                tenant_id=tenant_id,
+                lora_doc=lora_doc,
+                model_doc=m_doc,
+                ds_doc=ds_doc,
+            )
+            lw_key = ("lora_weight", int(lora_doc["audit_seq"]))  # type: ignore[arg-type]
+            if lw_key in seen_proof_seqs:
+                raise LoRaWeightDeltaError(
+                    f"Duplicate single-use LoRaWeightProof (audit_seq={lw_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(lw_key)
+
+        needs_reasoning_trace = (
+            bool(getattr(self._orch, "require_reasoning_trace_proofs", False))
+            or req_cot_proof
+            or req_cot_pol_id is not None
+            or node.sealed_reasoning_trace_proof is not None
+        )
         needs_anti_sandbagging = (
             bool(getattr(self._orch, "require_anti_sandbagging_proofs", False))
             or req_sb_proof
             or req_sb_pol_id is not None
             or node.sealed_anti_sandbagging_proof is not None
         )
+        cot_doc: Mapping[str, object] | None = None
+        if needs_reasoning_trace:
+            if not isinstance(node.sealed_reasoning_trace_proof, str) or not node.sealed_reasoning_trace_proof:
+                raise ReasoningTraceMonitorError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed reasoning-trace proof."
+                )
+            bound_cot_prompt_sha = (
+                str(p_doc["prompt_sha256"])
+                if isinstance(p_doc, Mapping) and p_doc.get("prompt_sha256") is not None
+                else (
+                    str(m_doc["prompt_sha256"])
+                    if isinstance(m_doc, Mapping) and m_doc.get("prompt_sha256") is not None
+                    else None
+                )
+            )
+            bound_cot_model_id = self._orch._resolve_bound_reasoning_model_id(
+                tenant_id=tenant_id,
+                expected_target_model_id=expected_model_id,
+                required_reasoning_policy_id=req_cot_pol_id,
+                model_doc=m_doc,
+                prompt_doc=p_doc,
+                dataset_doc=ds_doc,
+                kv_doc=kv_doc,
+                lora_doc=lora_doc,
+                sb_doc=None,
+                args=validated_call.arguments,
+                required_sandbagging_policy_id=req_sb_pol_id,
+                required_lora_adapter_id=req_lora_id,
+            )
+            if bound_cot_model_id is None:
+                raise ReasoningTraceMonitorError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') reasoning-trace proof requires an explicit target model anchor."
+                )
+            cot_doc = self._orch.reasoning_trace_guard.verify_reasoning_trace_proof(
+                sealed_reasoning_trace_proof=node.sealed_reasoning_trace_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_arguments=validated_call.arguments,
+                expected_policy_id=req_cot_pol_id,
+                expected_model_id=bound_cot_model_id,
+                expected_prompt_sha256=bound_cot_prompt_sha,
+                consume_once=False,
+            )
+            self._orch._verify_reasoning_trace_argument_binding(
+                cot_doc,
+                validated_call.arguments,
+                node.tool_name,
+                allow_generic_policy_id=(not needs_computer_use and not needs_anti_sandbagging),
+            )
+            cot_key = ("reasoning_trace", int(cot_doc["audit_seq"]))  # type: ignore[arg-type]
+            if cot_key in seen_proof_seqs:
+                raise ReasoningTraceMonitorError(
+                    f"Duplicate single-use ReasoningTraceProof (audit_seq={cot_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(cot_key)
+
         if needs_anti_sandbagging:
             if not isinstance(node.sealed_anti_sandbagging_proof, str) or not node.sealed_anti_sandbagging_proof:
                 raise AntiSandbaggingEvalError(
@@ -1435,6 +1604,10 @@ class VerifiableSpeculativeDagEngine:
                 dataset_doc=ds_doc,
                 kv_doc=kv_doc,
                 args=validated_call.arguments,
+                cot_doc=cot_doc,
+                lora_doc=lora_doc,
+                required_reasoning_policy_id=req_cot_pol_id,
+                required_lora_adapter_id=req_lora_id,
             )
             if bound_sb_model_id is None:
                 raise AntiSandbaggingEvalError(
@@ -1454,7 +1627,7 @@ class VerifiableSpeculativeDagEngine:
                 sb_doc,
                 validated_call.arguments,
                 node.tool_name,
-                allow_generic_policy_id=(not needs_computer_use),
+                allow_generic_policy_id=(not needs_computer_use and not needs_reasoning_trace),
             )
             sb_key = ("anti_sandbagging", int(sb_doc["audit_seq"]))  # type: ignore[arg-type]
             if sb_key in seen_proof_seqs:
@@ -1462,6 +1635,43 @@ class VerifiableSpeculativeDagEngine:
                     f"Duplicate single-use AntiSandbaggingProof (audit_seq={sb_key[1]}) shared across DAG nodes."
                 )
             seen_proof_seqs.add(sb_key)
+
+        req_voice_subj = getattr(reg, "required_voice_speaker_subject_id", None)
+        req_voice_proof = bool(getattr(reg, "require_voice_biometric_proof", False))
+        needs_voice_biometric = (
+            bool(getattr(self._orch, "require_voice_biometric_proofs", False))
+            or req_voice_proof
+            or req_voice_subj is not None
+            or node.sealed_voice_biometric_proof is not None
+        )
+        if needs_voice_biometric:
+            if not isinstance(node.sealed_voice_biometric_proof, str) or not node.sealed_voice_biometric_proof:
+                raise RealtimeVoiceBiometricError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed voice biometric proof."
+                )
+            eff_voice_subj = req_voice_subj if req_voice_subj is not None else caller_subject
+            vb_doc = self._orch.voice_biometric_guard.verify_voice_biometric_proof(
+                sealed_voice_biometric_proof=node.sealed_voice_biometric_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_arguments=validated_call.arguments,
+                expected_speaker_subject_id=eff_voice_subj,
+                consume_once=False,
+            )
+            self._orch._verify_voice_biometric_argument_binding(
+                vb_doc,
+                validated_call.arguments,
+                node.tool_name,
+                tenant_id=tenant_id,
+            )
+            vb_key = ("voice_biometric", int(vb_doc["audit_seq"]))  # type: ignore[arg-type]
+            if vb_key in seen_proof_seqs:
+                raise RealtimeVoiceBiometricError(
+                    f"Duplicate single-use VoiceBiometricProof (audit_seq={vb_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(vb_key)
         return exec_args
 
     def execute_dag(
@@ -2101,13 +2311,198 @@ class VerifiableSpeculativeDagEngine:
                         )
                     upfront_seen_seqs.add(up_ep_key)
 
+                up_lora_id = getattr(reg, "required_lora_adapter_id", None)
+                up_cot_pid = getattr(reg, "required_reasoning_policy_id", None)
                 up_sb_pid = getattr(reg, "required_sandbagging_policy_id", None)
+                has_dynamic_model_arg = any(
+                    m_fld in node_spec.input_bindings
+                    for m_fld in ("model_id", "target_model_id", "routed_model_id", "base_model_id")
+                ) or (
+                    node_spec.detokenize_confidential_handles
+                    and any(
+                        isinstance(node_spec.static_arguments.get(m_fld), str)
+                        and bool(_HANDLE_ANY_PREFIX_RE.search(str(node_spec.static_arguments.get(m_fld))))
+                        for m_fld in ("model_id", "target_model_id", "routed_model_id", "base_model_id")
+                    )
+                )
+                up_static_no_handles = (
+                    {
+                        k: v
+                        for k, v in node_spec.static_arguments.items()
+                        if not (isinstance(v, str) and bool(_HANDLE_ANY_PREFIX_RE.search(v)))
+                    }
+                    if node_spec.detokenize_confidential_handles
+                    else node_spec.static_arguments
+                )
+                up_fb_no_handles = (
+                    {
+                        k: v
+                        for k, v in node_spec.speculative_fallbacks.items()
+                        if not (isinstance(v, str) and bool(_HANDLE_ANY_PREFIX_RE.search(v)))
+                    }
+                    if (node_spec.speculative_fallbacks and node_spec.detokenize_confidential_handles)
+                    else node_spec.speculative_fallbacks
+                )
+
+                needs_lora = (
+                    bool(getattr(self._orch, "require_lora_weight_proofs", False))
+                    or bool(getattr(reg, "require_lora_weight_proof", False))
+                    or up_lora_id is not None
+                    or node_spec.sealed_lora_weight_proof is not None
+                )
+                up_lora_doc: Mapping[str, object] | None = None
+                if needs_lora:
+                    if (
+                        not isinstance(node_spec.sealed_lora_weight_proof, str)
+                        or not node_spec.sealed_lora_weight_proof
+                    ):
+                        raise LoRaWeightDeltaError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed LoRA weight-delta proof."
+                        )
+                    up_lora_bm = self._orch._resolve_bound_lora_base_model_id(
+                        tenant_id=primary_claims.tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        model_doc=up_m_doc,
+                        prompt_doc=up_p_doc,
+                        dataset_doc=up_ds_doc,
+                        kv_doc=up_kv_doc,
+                        args=(up_validated_args if up_validated_args is not None else node_spec.static_arguments),
+                        required_lora_adapter_id=up_lora_id,
+                        required_reasoning_policy_id=up_cot_pid,
+                        required_sandbagging_policy_id=up_sb_pid,
+                    )
+                    if up_lora_bm is None and not has_dynamic_model_arg:
+                        raise LoRaWeightDeltaError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') LoRA weight proof requires an explicit target base-model anchor."
+                        )
+                    up_lora_w_sha = (
+                        str(up_m_doc["weights_merkle_root"])
+                        if isinstance(up_m_doc, Mapping) and up_m_doc.get("weights_merkle_root") is not None
+                        else None
+                    )
+                    up_lora_ds_id = (
+                        str(up_ds_doc["dataset_id"])
+                        if isinstance(up_ds_doc, Mapping) and up_ds_doc.get("dataset_id") is not None
+                        else (str(req_ds_id).lower() if req_ds_id is not None else None)
+                    )
+                    up_lora_ds_gen = (
+                        int(up_ds_doc["pin_generation"])  # type: ignore[arg-type]
+                        if isinstance(up_ds_doc, Mapping) and up_ds_doc.get("pin_generation") is not None
+                        else None
+                    )
+                    up_lora_doc = self._orch.lora_weight_guard.verify_lora_weight_proof(
+                        sealed_lora_weight_proof=node_spec.sealed_lora_weight_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_adapter_id=up_lora_id,
+                        expected_base_model_id=up_lora_bm,
+                        expected_base_weights_sha256=up_lora_w_sha,
+                        expected_dataset_id=up_lora_ds_id,
+                        expected_dataset_pin_generation=up_lora_ds_gen,
+                        consume_once=False,
+                    )
+                    self._orch._verify_lora_weight_argument_binding(
+                        up_lora_doc, up_static_no_handles, node_spec.tool_name
+                    )
+                    if up_fb_no_handles:
+                        self._orch._verify_lora_weight_argument_binding(
+                            up_lora_doc, up_fb_no_handles, node_spec.tool_name
+                        )
+                    self._orch._verify_lora_live_supply_chain_cross_bindings(
+                        tenant_id=primary_claims.tenant_id,
+                        lora_doc=up_lora_doc,
+                        model_doc=up_m_doc,
+                        ds_doc=up_ds_doc,
+                    )
+                    up_lw_key = ("lora_weight", int(up_lora_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_lw_key in upfront_seen_seqs:
+                        raise LoRaWeightDeltaError(
+                            f"Duplicate single-use LoRaWeightProof (audit_seq={up_lw_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_lw_key)
+
+                needs_cot = (
+                    bool(getattr(self._orch, "require_reasoning_trace_proofs", False))
+                    or bool(getattr(reg, "require_reasoning_trace_proof", False))
+                    or up_cot_pid is not None
+                    or node_spec.sealed_reasoning_trace_proof is not None
+                )
                 needs_sb = (
                     bool(getattr(self._orch, "require_anti_sandbagging_proofs", False))
                     or bool(getattr(reg, "require_anti_sandbagging_proof", False))
                     or up_sb_pid is not None
                     or node_spec.sealed_anti_sandbagging_proof is not None
                 )
+                up_cot_doc: Mapping[str, object] | None = None
+                if needs_cot:
+                    if (
+                        not isinstance(node_spec.sealed_reasoning_trace_proof, str)
+                        or not node_spec.sealed_reasoning_trace_proof
+                    ):
+                        raise ReasoningTraceMonitorError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed reasoning-trace proof."
+                        )
+                    up_cot_prompt_sha = (
+                        str(up_p_doc["prompt_sha256"])
+                        if isinstance(up_p_doc, Mapping) and up_p_doc.get("prompt_sha256") is not None
+                        else (
+                            str(up_m_doc["prompt_sha256"])
+                            if isinstance(up_m_doc, Mapping) and up_m_doc.get("prompt_sha256") is not None
+                            else None
+                        )
+                    )
+                    up_cot_model = self._orch._resolve_bound_reasoning_model_id(
+                        tenant_id=primary_claims.tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        required_reasoning_policy_id=up_cot_pid,
+                        model_doc=up_m_doc,
+                        prompt_doc=up_p_doc,
+                        dataset_doc=up_ds_doc,
+                        kv_doc=up_kv_doc,
+                        lora_doc=up_lora_doc,
+                        sb_doc=None,
+                        args=(up_validated_args if up_validated_args is not None else node_spec.static_arguments),
+                        required_sandbagging_policy_id=up_sb_pid,
+                        required_lora_adapter_id=up_lora_id,
+                    )
+                    if up_cot_model is None and not has_dynamic_model_arg:
+                        raise ReasoningTraceMonitorError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') reasoning-trace proof requires an explicit target model anchor."
+                        )
+                    up_cot_doc = self._orch.reasoning_trace_guard.verify_reasoning_trace_proof(
+                        sealed_reasoning_trace_proof=node_spec.sealed_reasoning_trace_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_arguments=up_validated_args,
+                        expected_policy_id=up_cot_pid,
+                        expected_model_id=up_cot_model,
+                        expected_prompt_sha256=up_cot_prompt_sha,
+                        consume_once=False,
+                    )
+                    self._orch._verify_reasoning_trace_argument_binding(
+                        up_cot_doc,
+                        up_static_no_handles,
+                        node_spec.tool_name,
+                        allow_generic_policy_id=(not needs_cu and not needs_sb),
+                    )
+                    if up_fb_no_handles:
+                        self._orch._verify_reasoning_trace_argument_binding(
+                            up_cot_doc,
+                            up_fb_no_handles,
+                            node_spec.tool_name,
+                            allow_generic_policy_id=(not needs_cu and not needs_sb),
+                        )
+                    up_cot_key = ("reasoning_trace", int(up_cot_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_cot_key in upfront_seen_seqs:
+                        raise ReasoningTraceMonitorError(
+                            f"Duplicate single-use ReasoningTraceProof (audit_seq={up_cot_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_cot_key)
+
                 if needs_sb:
                     if (
                         not isinstance(node_spec.sealed_anti_sandbagging_proof, str)
@@ -2125,16 +2520,10 @@ class VerifiableSpeculativeDagEngine:
                         dataset_doc=up_ds_doc,
                         kv_doc=up_kv_doc,
                         args=(up_validated_args if up_validated_args is not None else node_spec.static_arguments),
-                    )
-                    has_dynamic_model_arg = any(
-                        m_fld in node_spec.input_bindings for m_fld in ("model_id", "target_model_id", "routed_model_id")
-                    ) or (
-                        node_spec.detokenize_confidential_handles
-                        and any(
-                            isinstance(node_spec.static_arguments.get(m_fld), str)
-                            and bool(_HANDLE_ANY_PREFIX_RE.search(str(node_spec.static_arguments.get(m_fld))))
-                            for m_fld in ("model_id", "target_model_id", "routed_model_id")
-                        )
+                        cot_doc=up_cot_doc,
+                        lora_doc=up_lora_doc,
+                        required_reasoning_policy_id=up_cot_pid,
+                        required_lora_adapter_id=up_lora_id,
                     )
                     if up_sb_model is None and not has_dynamic_model_arg:
                         raise AntiSandbaggingEvalError(
@@ -2152,16 +2541,16 @@ class VerifiableSpeculativeDagEngine:
                     )
                     self._orch._verify_anti_sandbagging_argument_binding(
                         up_sb_doc,
-                        node_spec.static_arguments,
+                        up_static_no_handles,
                         node_spec.tool_name,
-                        allow_generic_policy_id=(not needs_cu),
+                        allow_generic_policy_id=(not needs_cu and not needs_cot),
                     )
-                    if node_spec.speculative_fallbacks:
+                    if up_fb_no_handles:
                         self._orch._verify_anti_sandbagging_argument_binding(
                             up_sb_doc,
-                            node_spec.speculative_fallbacks,
+                            up_fb_no_handles,
                             node_spec.tool_name,
-                            allow_generic_policy_id=(not needs_cu),
+                            allow_generic_policy_id=(not needs_cu and not needs_cot),
                         )
                     up_sb_key = ("anti_sandbagging", int(up_sb_doc["audit_seq"]))  # type: ignore[arg-type]
                     if up_sb_key in upfront_seen_seqs:
@@ -2169,6 +2558,52 @@ class VerifiableSpeculativeDagEngine:
                             f"Duplicate single-use AntiSandbaggingProof (audit_seq={up_sb_key[1]}) shared across DAG nodes."
                         )
                     upfront_seen_seqs.add(up_sb_key)
+
+                up_voice_subj = getattr(reg, "required_voice_speaker_subject_id", None)
+                needs_voice = (
+                    bool(getattr(self._orch, "require_voice_biometric_proofs", False))
+                    or bool(getattr(reg, "require_voice_biometric_proof", False))
+                    or up_voice_subj is not None
+                    or node_spec.sealed_voice_biometric_proof is not None
+                )
+                if needs_voice:
+                    if (
+                        not isinstance(node_spec.sealed_voice_biometric_proof, str)
+                        or not node_spec.sealed_voice_biometric_proof
+                    ):
+                        raise RealtimeVoiceBiometricError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed voice biometric proof."
+                        )
+                    up_eff_voice_subj = up_voice_subj if up_voice_subj is not None else active_claims.subject
+                    up_vb_doc = self._orch.voice_biometric_guard.verify_voice_biometric_proof(
+                        sealed_voice_biometric_proof=node_spec.sealed_voice_biometric_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_arguments=up_validated_args,
+                        expected_speaker_subject_id=up_eff_voice_subj,
+                        consume_once=False,
+                    )
+                    self._orch._verify_voice_biometric_argument_binding(
+                        up_vb_doc,
+                        up_static_no_handles,
+                        node_spec.tool_name,
+                        tenant_id=primary_claims.tenant_id,
+                    )
+                    if up_fb_no_handles:
+                        self._orch._verify_voice_biometric_argument_binding(
+                            up_vb_doc,
+                            up_fb_no_handles,
+                            node_spec.tool_name,
+                            tenant_id=primary_claims.tenant_id,
+                        )
+                    up_vb_key = ("voice_biometric", int(up_vb_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_vb_key in upfront_seen_seqs:
+                        raise RealtimeVoiceBiometricError(
+                            f"Duplicate single-use VoiceBiometricProof (audit_seq={up_vb_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_vb_key)
             except _NON_DISCARDABLE_SECURITY_EXCEPTIONS as exc:
                 upfront_proof_exc = exc
 
@@ -2250,6 +2685,9 @@ class VerifiableSpeculativeDagEngine:
                 sealed_physical_oracle_proof=node.sealed_physical_oracle_proof,
                 sealed_episodic_memory_proof=node.sealed_episodic_memory_proof,
                 sealed_anti_sandbagging_proof=node.sealed_anti_sandbagging_proof,
+                sealed_reasoning_trace_proof=node.sealed_reasoning_trace_proof,
+                sealed_voice_biometric_proof=node.sealed_voice_biometric_proof,
+                sealed_lora_weight_proof=node.sealed_lora_weight_proof,
                 resource_id=node.resource_id,
             )
             clean_output = outcome.frozen_output
