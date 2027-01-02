@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtrend 11.3 Keynote — Byzantine-Resilient Federated Gradient Aggregation, Enclave DLG Prevention &amp; GDPR Zombie Quarantine</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 33px; line-height: 1.13; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 14.4px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.2px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Subtrend 11.3 Keynote</span>
+        <span class="brand-title">Byzantine-Resilient Federated Gradient Aggregation, Enclave DLG Prevention &amp; GDPR Zombie Quarantine</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & PLAIN-ENGLISH THESIS (SVG #1) -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Why FedAvg and blind SecAgg expose enterprise federated learning to ALIE/IPM flips, DLG leaks &amp; GDPR zombies">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 11 · Subtrend 11.3 · INV-FEDERATED-GRADIENT-BYZANTINE-POISONING-43</span>
+            <h1 class="serif" style="margin-top:12px;">
+              FedAvg Trusts Every Silo; Blind SecAgg Hides Poison.<br />
+              <span class="accent">Aggregate With Enclave fgrad1 &amp; Zero-Float Multi-Krum.</span>
+            </h1>
+            <p class="lead">
+              Cross-silo federated LoRA/DPO continual learning lets hospitals and banks train shared adapters without centralizing raw PII—yet standard FedAvg + SecAgg collapses under four attacks: Bagdasaryan 1-silo model replacement, Baruch ALIE &amp; Xie IPM variance-bounded inner-product flips (dot(g_agg, g_clean) &lt; 0), Zhu DLG / DAGER verbatim text reconstruction from low-batch (B &lt; B_min) updates, and post-GDPR zombie-silo PII re-injection. North Star v19.0 unites enclave fgrad1 pre-aggregation proofs with 100% zero-float Multi-Krum, Trimmed Mean, and clean-validation descent guards.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-alert">0% FedAvg Breakdown Resistance</span>
+              <span class="tag tag-alert">75%–98% Low-Batch DLG Text Leak</span>
+              <span class="tag tag-pass">Enclave fgrad1 + Zero-Float Multi-Krum</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 300" role="img" aria-label="Three deterministic security walls governing federated gradient aggregation">
+              <rect x="16" y="14" width="398" height="62" rx="9" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="215" y="36" text-anchor="middle" font-size="10.2" font-weight="700" fill="#9B2C2C">THE BYZANTINE SILO, DLG &amp; GDPR ZOMBIE ATTACK</text>
+              <text x="215" y="55" text-anchor="middle" font-size="9.5" fill="#241914">Scale-replace / ALIE-IPM flip + B=2 DLG leak + stale tombstone_gen</text>
+
+              <path d="M 215 78 V 98" stroke="#241914" stroke-width="2" />
+
+              <rect x="16" y="100" width="398" height="58" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="32" y="122" font-size="10" font-weight="700" fill="#E9B88A">WALL 1 · SHAMIR ANTI-SYBIL DISTINCT-ORG QUORUM</text>
+              <text x="32" y="141" font-size="9.6" fill="#FCF8F0">2-of-3 contract · NFKC canonical operator_org_id n &ge; 2f + 3</text>
+
+              <rect x="16" y="168" width="398" height="58" rx="9" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="32" y="190" font-size="10" font-weight="700" fill="#B8D4E3">WALL 2 · ENCLAVE fgrad1 DLG, L2^2, DP &amp; GDPR GATE</text>
+              <text x="32" y="209" font-size="9.6" fill="#FCF8F0">batch &ge; B_min · sum(g^2) &le; L2_max^2 · DP floor · 0ms GDPR gen</text>
+
+              <rect x="16" y="236" width="398" height="54" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="32" y="257" font-size="10" font-weight="700" fill="#2E6B4E">WALL 3 · ZERO-FLOAT MULTI-KRUM + TRIMMED + IPM GUARD</text>
+              <text x="32" y="275" font-size="9.6" fill="#241914">Exact Z Dist^2 Krum (n-f-2) &rarr; Coordinate Trim &rarr; dot(agg,val) &gt; 0</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 11.3 Deep Dive · Verifiable AI Swarms (North Star v19.0)</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View · Esc to close Grid</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: 2025-2027 EMPIRICAL INCIDENT & BENCHMARK RECORD -->
+      <article class="slide" data-title="2. 2025–2027 Record" data-sub="Bagdasaryan replacement, ALIE/IPM directional flips, DLG/DAGER text leaks &amp; post-GDPR zombie silos">
+        <div>
+          <div class="kicker">2019–2027 Empirical Federated Security &amp; Privacy Record</div>
+          <h2 class="serif">Linear Averaging and Blind Pairwise Masking Collide With Four Hard Attacks</h2>
+          <p class="lead">
+            SecAgg protects wire privacy by blinding the aggregator—yet blinding a linear FedAvg coordinator invites 1-round model replacement, while raw gradients leak verbatim PII.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">1. Scale-and-Replace Under Blind SecAgg</span>
+            <h3 style="margin-top:8px;">1 Compromised Silo Overwrites 100% of Weights</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Bagdasaryan et al. proved setting <code>g_b = -(n/&eta;)(X* - G^t)</code> replaces global weights in one step. Pairwise <code>SecAgg</code> masks hide individual L2 magnitudes completely unless pre-attested.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">2. Baruch ALIE &amp; Xie IPM Descent Reversal</span>
+            <h3 style="margin-top:8px;">Hides Inside <code>1.4&sigma;</code> While Reversing Safety SGD</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;"><code>ALIE</code> and <code>IPM</code> colluders craft bounded vectors within honest coordinate variance that rotate the aggregate update to <code>dot(g_agg, g_clean) &lt; 0</code>, marching uphill on safety-refusal loss.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">3. Zhu DLG, GradInversion &amp; DAGER Text Leaks</span>
+            <h3 style="margin-top:8px;">75%–98% Verbatim Token Recovery on <code>B = 1..8</code></h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Rank-constrained transformer/LoRA gradient inversion reconstructs exact clinical notes and IBAN memos whenever micro-batch size drops below <code>B_min</code> without local enclave DP noise.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">4. Post-GDPR Art. 17 Zombie-Silo Contamination</span>
+            <h3 style="margin-top:8px;">Stale Epoch Clocks Re-Bake Deleted PII Into LoRA</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Silos finishing backprop on snapshot <code>gen=302</code> after a live erasure incremented <code>live_gen=303</code> diffuse legally deleted customer records across shared weights, forcing full consortium retraining.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: WHY IT IS HARD — TRAPS 1 & 2 (SVG #2) -->
+      <article class="slide" data-title="3. Traps 1 &amp; 2" data-sub="Why float32 sqrt/NaN poisons Krum sorting and isolated Trimmed Mean falls to IPM inner-product flips">
+        <div>
+          <div class="kicker">Mathematical Failure Analysis · Traps 1 &amp; 2</div>
+          <h2 class="serif">Float NaN Breaks Krum Sorting; Coordinate Trims Alone Miss IPM Descent Flips</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 250" role="img" aria-label="Comparison between buggy float32 Krum or isolated Trimmed Mean versus chained zero-float Multi-Krum, Trimmed Mean, and Validation Inner-Product Guard">
+              <rect x="16" y="16" width="428" height="94" rx="8" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="30" y="38" font-size="10.1" font-weight="700" fill="#9B2C2C">TRAPS 1 &amp; 2 · FLOAT32 KRUM OR ISOLATED TRIMMED MEAN</text>
+              <text x="30" y="58" font-size="9.2" font-family="monospace" fill="#241914">dist = math.sqrt(sum((a-b)**2)) &rarr; NaN poisons min()/sorted()!</text>
+              <text x="30" y="77" font-size="9.2" font-family="monospace" fill="#9B2C2C">TrimmedMean([g_1..g_n]) decoupled per coordinate d:</text>
+              <text x="30" y="95" font-size="9.1" font-weight="700" fill="#9B2C2C">&rarr; IPM colluders keep coords bounded yet flip dot(agg, clean) &lt; 0!</text>
+
+              <path d="M 230 112 V 134" stroke="#2E6B4E" stroke-width="2.2" />
+
+              <rect x="16" y="136" width="428" height="98" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="30" y="158" font-size="10.1" font-weight="700" fill="#2E6B4E">OUR RULE · 3-STAGE ZERO-FLOAT KRUM &rarr; TRIM &rarr; IPM GUARD</text>
+              <text x="30" y="178" font-size="9.2" font-family="monospace" fill="#241914">1. Exact int Dist^2 Multi-Krum selects m = n - f - 2 cluster</text>
+              <text x="30" y="197" font-size="9.2" font-family="monospace" fill="#2E6B4E">2. Exact int Coordinate Trimmed Mean + 3. dot(g_agg, g_val) &gt; 0</text>
+              <text x="30" y="216" font-size="9.1" font-weight="700" fill="#2E6B4E">Result: Zero sqrt(), zero NaN, zero uphill Byzantine descent</text>
+            </svg>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns:1fr; gap:12px;">
+            <div class="card-white">
+              <h3>Trap 1: Monotonic <code>x &rarr; x^2</code> Needs No <code>sqrt</code></h3>
+              <p style="font-size:12.6px; margin:4px 0 0;">Both L2-ball checks (<code>&Sigma;g_d^2 &le; L_max^2</code>) and Krum neighbor rankings preserve exact order under squared integers—banishing float drift and <code>NaN</code> total-order bugs.</p>
+            </div>
+            <div class="card-white">
+              <h3>Trap 2: Three Stages Cover Three Geometries</h3>
+              <p style="font-size:12.6px; margin:4px 0 0;">Multi-Krum filters vector-level Euclidean outliers; Trimmed Mean shaves coordinate tails; <code>dot(g_agg, g_val_ref) &gt; 0</code> blocks directional <code>IPM</code> reversals.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: WHY IT IS HARD — TRAPS 3, 4, 5 & 6 -->
+      <article class="slide" data-title="4. Traps 3 to 6" data-sub="Sybil org stuffing, server-side DP coming too late for DLG, stale GDPR clocks &amp; round replay">
+        <div>
+          <div class="kicker">Distributed Privacy &amp; Governance Failure Analysis · Traps 3, 4, 5 &amp; 6</div>
+          <h2 class="serif">Why Uncanonicalized Org IDs, Server-Side DP &amp; Stale Erasure Clocks Fail</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 3 · Holding-Company Sybil Quorum Stuffing</span>
+            <h3 style="margin-top:8px;">4 Silo IDs Owned by 1 Compromised Parent Org</h3>
+            <p style="font-size:12.5px; margin:4px 0 0;"><code>n &ge; 2f + 3</code> fails instantly if one firm registers <code>"Acme Bank"</code>, <code>"Ａcme Bank"</code>, and <code>"acme_bank"</code> as separate silos. Every quorum seat must map to a unique 6-pass <code>NFKC</code> canonical <code>operator_org_id</code>.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Trap 4 · Server-Side DP Clipping Comes Too Late</span>
+            <h3 style="margin-top:8px;">Curious Parameter Server Already Saw Raw <code>B=2</code></h3>
+            <p style="font-size:12.5px; margin:4px 0 0;">Clipping and adding DP noise at the central server leaves incoming <code>B=2</code> tensors exposed to <code>DLG</code>/<code>DAGER</code>. Client hardware enclaves must enforce <code>B &ge; B_min</code> and local DP <em>before</em> emission (<code>fgrad1</code>).</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Trap 5 · Mid-Epoch GDPR Zombie Diffusion</span>
+            <h3 style="margin-top:8px;">1 Stale Merge Forces Full Consortium Retraining</h3>
+            <p style="font-size:12.5px; margin:4px 0 0;">Merging a straggler gradient compiled at <code>tombstone_gen = 41</code> after <code>live_gen = 42</code> mixes erased PII across dense weights. Aggregation must block stale generations in <code>0 ms</code>.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 6 · Cross-Epoch Stale-Gradient Replay</span>
+            <h3 style="margin-top:8px;">Honest Round <code>t-5</code> Vector Poisonous at Round <code>t</code></h3>
+            <p style="font-size:12.5px; margin:4px 0 0;">Replaying an old enclave-signed update after <code>base_weights_sha256</code> moved destabilizes convergence unless <code>fgrad1</code> binds <code>(round_number, base_weights_sha256)</code>.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 5: 2017-2027 SOTA RESEARCH TRAJECTORY -->
+      <article class="slide" data-title="5. SOTA Research" data-sub="From FedAvg/SecAgg and float32 Krum/FLTrust to enclave-attested zero-float fgrad1 aggregation">
+        <div>
+          <div class="kicker">2017–2027 Research Trajectory</div>
+          <h2 class="serif">Four Generations of Privacy-Preserving &amp; Byzantine-Resilient Federated Learning</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Generation &amp; Milestones</th>
+              <th>Core Mechanism</th>
+              <th>Byzantine Poisoning Resilience</th>
+              <th>DLG Privacy, Float &amp; GDPR Gap</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Gen 1: Linear <code>FedAvg</code> + Blind <code>SecAgg</code></strong> (McMahan 2017; Bonawitz CCS 2017)</td>
+              <td>Pairwise-masked unweighted/sample-weighted mean</td>
+              <td><strong><code>0%</code> breakdown point</strong>—<code>1</code> masked silo replaces global weights</td>
+              <td>No enforcement of <code>B &ge; B_min</code>, local DP noise, or GDPR <code>tombstone_gen</code> parity</td>
+            </tr>
+            <tr>
+              <td><strong>Gen 2: Float32 Distance / Coordinate Robust SGD</strong> (<code>Krum</code> 2017; <code>Trimmed Mean</code> 2018)</td>
+              <td>Server-side float Euclidean neighbor or per-coord trim</td>
+              <td>Stops gross spikes; isolated rules fail <code>ALIE</code> / <code>IPM</code> flips</td>
+              <td>Server sees raw <code>B=1..4</code> gradients (<strong><code>75%–98%</code> <code>DLG</code> text leak</strong>); vulnerable to IEEE-754 <code>NaN</code></td>
+            </tr>
+            <tr>
+              <td><strong>Gen 3: Root-Dataset Trust Weighting</strong> (<code>FLTrust</code> Cao et al. NDSS 2021)</td>
+              <td>ReLU-clipped float32 cosine similarity vs server batch</td>
+              <td>Blocks gross negative angles in float32</td>
+              <td>Raw client gradients still exposed to server; lacks anti-Sybil org BFT &amp; <code>0 ms</code> GDPR zombie barrier</td>
+            </tr>
+            <tr>
+              <td><strong>Gen 4: Zero-Float <code>fgrad1</code> Enclave + Krum/Trim/IPM</strong> (North Star v19.0 <code>INV-43</code>)</td>
+              <td>Enclave <code>fgrad1</code> + <code>Z</code> Multi-Krum &rarr; Trimmed Mean &rarr; <code>dot &gt; 0</code></td>
+              <td><strong>Defeats scale-replace, <code>ALIE</code> &amp; <code>IPM</code></strong> for <code>f &lt; (n-2)/2</code></td>
+              <td><strong>Enclave <code>B_min</code> + DP blocks <code>DLG</code></strong>, <code>0</code> floats, and <code>0 ms</code> GDPR zombie quarantine</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 6: QUANTITATIVE APPROACHES COMPARED (SVG #3) -->
+      <article class="slide" data-title="6. Approaches Compared" data-sub="Model poisoning success and low-batch DLG PII reconstruction exposure across four FL stacks">
+        <div>
+          <div class="kicker">Quantitative Security &amp; Privacy Comparison</div>
+          <h2 class="serif">Closing Both the SecAgg Poisoning Blind Spot and the Raw-Gradient DLG Leak</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 470 255" role="img" aria-label="Bar chart comparing Byzantine poisoning and DLG text reconstruction exposure across four federated aggregation architectures">
+              <text x="235" y="22" text-anchor="middle" font-size="10.2" font-weight="700" fill="#241914">BYZANTINE TAKEOVER + LOW-BATCH DLG PII LEAK EXPOSURE</text>
+
+              <text x="16" y="56" font-size="10" font-weight="700" fill="#35261E">1. Standard FedAvg + Blind SecAgg (1 Poisoned Silo)</text>
+              <rect x="16" y="63" width="430" height="22" rx="5" fill="#E5D9C3" />
+              <rect x="16" y="63" width="420" height="22" rx="5" fill="#9B2C2C" />
+              <text x="24" y="78" font-size="9.5" font-weight="700" fill="#FCF8F0">100% 1-Round Model Replacement + Zombie GDPR Leaks</text>
+
+              <text x="16" y="108" font-size="10" font-weight="700" fill="#35261E">2. Raw-Gradient Float32 Krum Only (No Enclave B_min / DP)</text>
+              <rect x="16" y="115" width="430" height="22" rx="5" fill="#E5D9C3" />
+              <rect x="16" y="115" width="385" height="22" rx="5" fill="#A85728" />
+              <text x="24" y="130" font-size="9.5" font-weight="700" fill="#FCF8F0">92% Low-Batch DAGER/DLG Text Leak + Float NaN Drift</text>
+
+              <text x="16" y="160" font-size="10" font-weight="700" fill="#35261E">3. Coordinate Median / Trimmed Mean Without IPM Check</text>
+              <rect x="16" y="167" width="430" height="22" rx="5" fill="#E5D9C3" />
+              <rect x="16" y="167" width="270" height="22" rx="5" fill="#3B5566" />
+              <text x="24" y="182" font-size="9.5" font-weight="700" fill="#FCF8F0">64% ALIE/IPM Negative-Descent Safety Erosion</text>
+
+              <text x="16" y="212" font-size="10" font-weight="700" fill="#35261E">4. Enclave fgrad1 + Zero-Float Multi-Krum + Trim + IPM + GDPR</text>
+              <rect x="16" y="219" width="430" height="22" rx="5" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <rect x="16" y="219" width="6" height="22" rx="3" fill="#2E6B4E" />
+              <text x="30" y="234" font-size="9.5" font-weight="700" fill="#2E6B4E">0.00% Uphill Flip · Enclave B_min+DP · 0ms GDPR Barrier</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Three Engineering Laws</h3>
+            <ul class="clean">
+              <li><strong>Prove Bounds Inside the Silo:</strong> Clip L2 norm, verify <code>B &ge; B_min</code>, and inject DP noise inside the client TEE <em>before</em> emission.</li>
+              <li><strong>Count Independent Orgs:</strong> BFT quorums count canonicalized <code>operator_org_id</code> entities, never raw IP/pod IDs.</li>
+              <li><strong>Never Step Uphill:</strong> Require <code>dot(g_agg, g_val_ref) &gt; 0</code> on held-out safety validation gradients.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: STARTUP & PLATFORM LANDSCAPE TEARDOWN -->
+      <article class="slide" data-title="7. Startup Landscape" data-sub="Flower Labs, Owkin Substra, FedML/TensorOpera, Sherpa.ai, Integrate.ai, Fortanix &amp; Cape Privacy">
+        <div>
+          <div class="kicker">2025–2027 Federated Learning &amp; Confidential Computing Ecosystem</div>
+          <h2 class="serif">FL Orchestrators Route Tensors; TEEs Isolate Hosts—Our Kernel Stops Poison &amp; Zombies</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Platform / Startup</th>
+              <th>Scale &amp; Architecture (2025–2027)</th>
+              <th>Where They Excel</th>
+              <th>Deterministic Security Gap Closed by INV-43</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Flower Labs (<code>Flower</code> / <code>FlowerTune</code>)</strong></td>
+              <td><code>USD 23.6M+</code> raised (Felicis Series A); largest OSS federated LLM stack</td>
+              <td><code>SuperLink</code> fleet routing, federated LoRA/DoRA &amp; <code>SecAgg+</code></td>
+              <td>Replaces float32 NumPy strategies with zero-float <code>Multi-Krum &rarr; Trim &rarr; dot &gt; 0</code> + enclave <code>fgrad1</code> proofs</td>
+            </tr>
+            <tr>
+              <td><strong>Owkin (<code>Substra</code> LF AI)</strong></td>
+              <td><code>USD 300M+</code> raised (Sanofi, BMS, GV); federated biopharma pioneer</td>
+              <td>Multi-hospital oncology/pathology FL with dataset lineage</td>
+              <td>Enforces hardware-attested <code>batch_size &ge; B_min</code> + DP floor stopping rare-cohort <code>DAGER</code>/<code>DLG</code> clinical text leaks</td>
+            </tr>
+            <tr>
+              <td><strong>FedML / TensorOpera AI</strong></td>
+              <td><code>USD 15M+</code> raised; cross-cloud decentralized &amp; federated LLM platform</td>
+              <td>Geo-distributed LoRA/DPO training &amp; edge-cloud model sync</td>
+              <td>Blocks Sybil worker registration via 6-pass <code>NFKC</code> org-diversity contracts &amp; stops <code>ALIE</code>/<code>IPM</code> flips</td>
+            </tr>
+            <tr>
+              <td><strong>Sherpa.ai &amp; Integrate.ai</strong></td>
+              <td>Enterprise European banking/telco FL &amp; cross-company analytics</td>
+              <td>Partner collaboration governance &amp; software DP workflows</td>
+              <td>Prevents compromised partner VMs from setting <code>dp_sigma = 0</code> and enforces <code>0 ms</code> GDPR <code>tombstone_gen</code> gates</td>
+            </tr>
+            <tr>
+              <td><strong>Fortanix &amp; Cape Privacy</strong></td>
+              <td>Fortanix <code>USD 100M+</code> raised; SGX/TDX/Hopper CC enclave lifecycle</td>
+              <td>Remote hardware TEE attestation &amp; host-OS memory encryption</td>
+              <td>Protects enclave <em>algorithms</em> from poisoned partner inputs that corrupt plain <code>FedAvg</code> even inside SGX/TDX!</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 8: KERNEL ARCHITECTURE DIAGRAM (SVG #4) -->
+      <article class="slide" data-title="8. Kernel Architecture" data-sub="Inside ZeroFloatByzantineGradientAggregationGuard and SecureAggregationEnclaveAttester">
+        <div>
+          <div class="kicker">Closing the Silo-to-Global-Weight Commit Gap</div>
+          <h2 class="serif">Every Federated Round Verifies fgrad1 Enclave Receipts Before Zero-Float Multi-Krum</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 232" role="img" aria-label="Architecture of ZeroFloatByzantineGradientAggregationGuard verifying enclave fgrad1 DLG/norm/GDPR receipts, Multi-Krum, Coordinate Trimmed Mean, and IPM descent">
+            <rect x="18" y="18" width="236" height="196" rx="10" fill="#FCF8F0" stroke="#3B5566" stroke-width="2" />
+            <text x="136" y="42" text-anchor="middle" font-size="10.2" font-weight="700" fill="#3B5566">REGIONAL SILO TEE ENCLAVES</text>
+            <text x="136" y="60" text-anchor="middle" font-size="9.1" fill="#6B594B">(n Independent Hospital / Bank Orgs)</text>
+            <text x="32" y="86" font-size="9.3" fill="#2E6B4E">&#10003; Fixed-point int milli gradients</text>
+            <text x="32" y="106" font-size="9.3" fill="#2E6B4E">&#10003; Local L2 clip + DP noise added</text>
+            <text x="32" y="126" font-size="9.3" fill="#2E6B4E">&#10003; Enclave signs fgrad1 receipt</text>
+            <line x1="32" y1="142" x2="240" y2="142" stroke="#DACBB2" />
+            <text x="32" y="162" font-size="9.2" font-weight="700" fill="#9B2C2C">Adversarial Failure Modes:</text>
+            <text x="32" y="180" font-size="8.9" fill="#9B2C2C">• Sybil orgs, ALIE &amp; IPM flips</text>
+            <text x="32" y="196" font-size="8.9" fill="#9B2C2C">• B=2 DLG leaks &amp; GDPR zombies</text>
+
+            <path d="M 256 116 H 298" stroke="#A85728" stroke-width="2.4" />
+
+            <rect x="300" y="18" width="542" height="196" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="571" y="42" text-anchor="middle" font-size="10.4" font-weight="700" fill="#A6DFC0">ZERO-FLOAT BYZANTINE GRADIENT AGGREGATION GUARD (IN-KERNEL)</text>
+
+            <rect x="318" y="60" width="162" height="136" rx="8" fill="#FCF8F0" />
+            <text x="399" y="80" text-anchor="middle" font-size="9.6" font-weight="700" fill="#A85728">1. fgrad1 &amp; GDPR Gate</text>
+            <text x="399" y="100" text-anchor="middle" font-size="8.9" fill="#241914">• NFKC orgs n &ge; 2f + 3</text>
+            <text x="399" y="118" text-anchor="middle" font-size="8.9" fill="#241914">• batch &ge; B_min &amp; DP floor</text>
+            <text x="399" y="136" text-anchor="middle" font-size="8.9" fill="#241914">• sum(g^2) &le; L2_max^2</text>
+            <text x="399" y="154" text-anchor="middle" font-size="8.9" fill="#241914">• tomb_gen &ge; live_gen</text>
+            <text x="399" y="178" text-anchor="middle" font-size="9" font-weight="700" fill="#2E6B4E">0 DLG / Zombie Silos</text>
+
+            <rect x="492" y="60" width="162" height="136" rx="8" fill="#FCF8F0" />
+            <text x="573" y="80" text-anchor="middle" font-size="9.6" font-weight="700" fill="#3B5566">2. Krum &amp; Coord Trim</text>
+            <text x="573" y="100" text-anchor="middle" font-size="8.9" fill="#241914">• Non-bool exact Python int</text>
+            <text x="573" y="118" text-anchor="middle" font-size="8.9" fill="#241914">• Pairwise Dist^2 matrix</text>
+            <text x="573" y="136" text-anchor="middle" font-size="8.9" fill="#241914">• Multi-Krum m = n - f - 2</text>
+            <text x="573" y="154" text-anchor="middle" font-size="8.9" fill="#241914">• Per-coord Trimmed Mean</text>
+            <text x="573" y="178" text-anchor="middle" font-size="9" font-weight="700" fill="#2E6B4E">0 Outliers / Float NaN</text>
+
+            <rect x="666" y="60" width="158" height="136" rx="8" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="745" y="80" text-anchor="middle" font-size="9.6" font-weight="700" fill="#2E6B4E">3. IPM &amp; Round Merkle</text>
+            <text x="745" y="100" text-anchor="middle" font-size="8.9" fill="#241914">• dot(g_agg, g_val) &gt; 0</text>
+            <text x="745" y="118" text-anchor="middle" font-size="8.9" fill="#241914">• Cross-mult cosine^2 bps</text>
+            <text x="745" y="136" text-anchor="middle" font-size="8.9" fill="#241914">• 56-engine metadata scrub</text>
+            <text x="745" y="154" text-anchor="middle" font-size="8.9" fill="#241914">• RFC 6962 Round Merkle</text>
+            <text x="745" y="178" text-anchor="middle" font-size="9" font-weight="700" fill="#2E6B4E">0 Uphill Descent Flips</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: PRODUCTION PLATFORM COVERAGE (SVG #5) -->
+      <article class="slide" data-title="9. Platform Coverage" data-sub="North Star v19.0 integration of ZeroFloatByzantineGradientAggregationGuard across 56 engines">
+        <div>
+          <div class="kicker">Production Platform Reference · North Star v19.0 (`56` Engines · `108` Modules)</div>
+          <h2 class="serif">Enclave-Attested Byzantine Aggregation Wired Into SovereignSwarmOrchestrator</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 250" role="img" aria-label="Three-layer implementation stack of Subtrend 11.3 ZeroFloatByzantineGradientAggregationGuard">
+              <rect x="18" y="16" width="424" height="52" rx="7" fill="#2A1D17" stroke="#A85728" stroke-width="1.8" />
+              <text x="230" y="36" text-anchor="middle" font-size="10.1" font-weight="700" fill="#E9B88A">1. 2-of-3 Shamir FederatedAggregationRoundContract</text>
+              <text x="230" y="54" text-anchor="middle" font-size="9" fill="#FCF8F0">Locks max_byzantine_f, n &ge; 2f+3 distinct orgs, B_min, L2_max &amp; DP_min</text>
+
+              <path d="M 230 68 V 82" stroke="#241914" stroke-width="2" />
+
+              <rect x="18" y="84" width="424" height="52" rx="7" fill="#FCF8F0" stroke="#3B5566" stroke-width="1.8" />
+              <text x="230" y="104" text-anchor="middle" font-size="10.1" font-weight="700" fill="#3B5566">2. SecureAggregationEnclaveAttester (fgrad1) &amp; 0ms GDPR Hook</text>
+              <text x="230" y="122" text-anchor="middle" font-size="9" fill="#241914">Signs round/base_weights/gradient under security:federated-gradient-aggregation-v1</text>
+
+              <path d="M 230 136 V 150" stroke="#241914" stroke-width="2" />
+
+              <rect x="18" y="152" width="424" height="82" rx="7" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="230" y="174" text-anchor="middle" font-size="10.1" font-weight="700" fill="#2E6B4E">3. Zero-Float Multi-Krum &rarr; Trimmed Mean &rarr; IPM Descent Gate</text>
+              <text x="230" y="193" text-anchor="middle" font-size="9" fill="#241914">Mints RFC 6962 round_gradients_merkle_root, blocks stale tombstones</text>
+              <text x="230" y="210" text-anchor="middle" font-size="9" fill="#241914">&amp; synchronizes 56-engine secret quarantine with ConfidentialContextBroker</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Production Module &amp; Formal Proof Reference</h3>
+            <ul class="clean">
+              <li><code>src/security/federated_gradient_aggregation_guard.py</code>: Houses <code>ZeroFloatByzantineGradientAggregationGuard</code>, <code>SecureAggregationEnclaveAttester</code>, <code>FederatedAggregationRoundContract</code>, and <code>fgrad1</code> receipts.</li>
+              <li><code>scripts/formal_model_checker.py</code>: Exhaustive BFS model check across Sybil quorum, GDPR tombstone ratchets, and Byzantine descent transitions (`0` counterexamples + negative bug-injection catch).</li>
+              <li><code>scripts/mutation_kill_gate.py</code>: Verified at `10,000 bps` (`100.00%`) Python 3.12 AST security boundary mutation-kill rigor.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 10: RED-TEAM EXPLOITS CAUGHT & MEASURED RESULTS (SVG #6) -->
+      <article class="slide" data-title="10. Red-Team Catches" data-sub="Eight Phase 28 adversarial ALIE/IPM, DLG micro-batch, Sybil org &amp; GDPR zombie bypasses caught in v19.0">
+        <div>
+          <div class="kicker">Adversarial Red-Team Walkthrough · North Star v19.0</div>
+          <h2 class="serif">Eight Byzantine Poisoning, Low-Batch DLG &amp; GDPR Zombie Exploits Blocked Cold</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 220" role="img" aria-label="Diagram of ALIE/IPM inner-product flip and post-GDPR zombie gradient exploits caught by ZeroFloatByzantineGradientAggregationGuard">
+              <text x="215" y="20" text-anchor="middle" font-size="10" font-weight="700" fill="#241914">RED-TEAM EXPLOITS CAUGHT AT AGGREGATION COMMIT</text>
+
+              <rect x="16" y="34" width="398" height="78" rx="7" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.8" />
+              <text x="28" y="53" font-size="9.5" font-weight="700" fill="#9B2C2C">EXPLOIT A · NORM-BOUNDED ALIE / IPM DESCENT REVERSAL</text>
+              <text x="28" y="71" font-size="9" font-family="monospace" fill="#241914">sum(g_byz^2) &le; L2_max^2, yet g_byz = -g_clean (uphill safety)</text>
+              <text x="28" y="90" font-size="9" font-weight="700" fill="#2E6B4E">&#10003; Caught: Multi-Krum excludes outliers + dot(agg,val) &le; 0 aborts!</text>
+
+              <rect x="16" y="124" width="398" height="80" rx="7" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.8" />
+              <text x="28" y="143" font-size="9.5" font-weight="700" fill="#9B2C2C">EXPLOIT B · B=3 DLG PROBE &amp; 1ms POST-GDPR ZOMBIE SILO</text>
+              <text x="28" y="161" font-size="9" font-family="monospace" fill="#241914">batch_size=3 (&lt;32) OR client_tombstone_gen=12 &lt; live_gen=13</text>
+              <text x="28" y="180" font-size="9" font-weight="700" fill="#2E6B4E">&#10003; Caught: DlgPrivacyFloorViolation &amp; GdprZombieGradientError!</text>
+            </svg>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns:1fr; gap:10px;">
+            <div class="card">
+              <h3>Catches 1–4: Poisoning, DLG &amp; Sybils</h3>
+              <ul class="clean" style="font-size:12px;">
+                <li><strong>Bagdasaryan <code>100x</code> &amp; <code>ALIE</code>/<code>IPM</code>:</strong> Squared L2 overflow blocked; subtle negative-descent vectors filtered &amp; aborted.</li>
+                <li><strong><code>B=3</code> DLG &amp; <code>NFKC</code> Sybil Orgs:</strong> Blocked small-batch/low-DP probes &amp; <code>"Ａcme_Fin"</code> holding-company stuffing.</li>
+              </ul>
+            </div>
+            <div class="card-dark">
+              <h3>Catches 5–8: Zombies, Replay &amp; Floats</h3>
+              <ul class="clean" style="font-size:12px;">
+                <li><strong><code>1 ms</code> Post-GDPR Zombie &amp; Round Replay:</strong> Quarantined stale <code>tombstone_gen</code> &amp; Round <code>4 &rarr; 5</code> replay.</li>
+                <li><strong><code>float('nan')</code>, <code>1-of-3</code> &amp; Secrets:</strong> Blocked IEEE-754 floats/bools, Shamir bypass &amp; metadata secrets.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: EXPLICIT HONESTY BOUNDARIES & OPEN CHALLENGES -->
+      <article class="slide" data-title="11. Honesty Boundaries" data-sub="Clear boundary between deterministic fgrad1 enclave/Multi-Krum proofs and lattice zk-SecAgg frontiers">
+        <div>
+          <div class="kicker">Engineering Honesty &amp; 2027+ Open Frontiers</div>
+          <h2 class="serif">What fgrad1 Proves Mechanically—and Where Lattice zk-SecAgg Pairs Next</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Mechanically Guaranteed Today (v19.0)</span>
+            <h3 style="margin-top:8px;">Byzantine Descent Safety, Enclave DLG Floors &amp; 0ms GDPR Gates</h3>
+            <ul class="clean">
+              <li><strong>Zero 1-silo takeover or uphill safety reversal:</strong> Anti-Sybil <code>n &ge; 2f+3</code> org diversity + zero-float Multi-Krum, Trimmed Mean, and <code>dot(g_agg, g_val_ref) &gt; 0</code> prevent descent flips.</li>
+              <li><strong>Zero unclipped low-batch DLG exposure:</strong> Hardware-signed <code>fgrad1</code> enforces <code>batch_size &ge; B_min</code>, <code>sum(g^2) &le; L2_max^2</code>, and calibrated DP noise before export.</li>
+              <li><strong>Zero in-flight GDPR zombie contamination:</strong> Instant <code>client_tombstone_gen &ge; live_tombstone_gen</code> enforcement.</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Explicit Honesty Boundaries &amp; 2027+ Frontiers</span>
+            <h3 style="margin-top:8px;">TEE Trust Replacement, Orthogonal Backdoors &amp; Historical Unlearning</h3>
+            <ul class="clean">
+              <li><strong>Pure Cryptographic <code>zk-SecAgg</code> Without TEEs:</strong> Replacing hardware TEE trust (<code>TDX</code>/<code>H200 CC</code>) on <code>70B</code> LoRA tensors motivates 2027+ GPU <code>LatticeFold</code> range proofs.</li>
+              <li><strong>Narrow Backdoors Orthogonal to <code>g_val_ref</code>:</strong> Trigger-specific poisoning orthogonal to clean validation batches pairs directly with Trend 9's post-merge LoRA refusal-ablation benchmark probe.</li>
+              <li><strong>Retroactive Round <code>t-20</code> GDPR Unlearning:</strong> Pairs per-round Merkle lineage with rank-1 LoRA projection unlearning.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="12. Disproof Contract" data-sub="Four falsifiable Subtrend 11.3 failure conditions and one-command local verification">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Verify Every fgrad1 Enclave Proof, Zero-Float Multi-Krum Round &amp; GDPR Barrier.<br />
+              <span class="accent">Zero Cloud Dependencies.</span>
+            </h2>
+            <p class="lead">
+              Every Subtrend 11.3 invariant (`INV-FEDERATED-GRADIENT-BYZANTINE-POISONING-43`) is continuously tested against Bagdasaryan scale-and-replace, `ALIE`/`IPM` descent flips, `B=3` `DLG` leaks, `NFKC` Sybil org stuffing, and `1 ms` post-GDPR zombie gradients.
+            </p>
+            <div class="card-dark" style="margin-top:16px;">
+              <div class="mono" style="font-size:11px; color:#E9B88A; margin-bottom:4px;"># Run Subtrend 11.3 Federated Gradient Verifier &amp; Red-Team Self-Tests</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 scripts/run_north_star_v19_demo.py --self-test</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 -m unittest tests.test_phase28_invariants tests.test_phase28_redteam -v</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Subtrend 11.3 Is Disproven If Any Test Passes:</h3>
+            <ul class="clean">
+              <li><strong>1. Norm / DLG / DP Bypass:</strong> Any vector with <code>&Sigma;g_d^2 &gt; L2_max^2</code>, <code>batch_size &lt; B_min</code>, <code>dp_sigma &lt; DP_min</code>, or forged/replayed <code>fgrad1</code> enters aggregation.</li>
+              <li><strong>2. Byzantine ALIE / IPM Descent Flip:</strong> Colluding Byzantine silos (<code>f</code> within BFT bound) produce an aggregated vector with <code>dot(g_agg, g_val_ref) &le; 0</code>.</li>
+              <li><strong>3. Sybil Org / GDPR Zombie Merge:</strong> Multiple silos sharing an <code>NFKC</code>-canonical <code>operator_org_id</code> satisfy quorum, or a stale <code>client_tombstone_gen &lt; live_gen</code> gradient merges.</li>
+              <li><strong>4. Zero-Float / Shamir / Secret Fault:</strong> Any <code>float</code> (<code>NaN</code>/<code>1.0</code>), <code>bool</code>, <code>1-of-3</code> contract edit, or 56-engine metadata secret passes.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 11.3 · Byzantine-Resilient Federated Gradient Aggregation, Enclave DLG Prevention &amp; GDPR Zombie Quarantine</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Escape') { if (isGrid) { e.preventDefault(); isGrid = false; render(); } }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,12 +1,13 @@
 {
   "schema_version": "1.0",
   "blast_radius": {
-    "summary": "Complete Phase 1-27 (North Star 1.0 - North Star 18.0 Sovereign v18.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture across 104 protected modules, 53 synchronized secret-scrubbing boundary engines, 40 formal invariants, 27 adversarial red-team rounds, 14 exhaustively model-checked protocols (1,524 reachable states, 5,277 transitions, 0 counterexamples + 14/14 negative bug injections caught), 38/38 (10,000 bps = 100.0%) Python 3.12 AST security mutants killed, and 28 deterministic CI gates: ZeroFloatSpeculativeDecodingVerifierGuard & SpeculativeTargetHardwareSigner (2-role non-builder BFT draft-target pair pinning, shared tokenizer SHA-256 bijection, canonical specrec1 receipts over RFC 6962 draft_steps_merkle_root, exact zero-float Leviathan-Kalmanovitch-Matias rejection sampling u*q <= p*10000 with mandatory 0-bps mutating slack, constant-K timing pad, and sponge acceptance efficiency circuit breaker), CryptographicGraphRagOntologyGuard (Shamir-ratcheted OntologySchemaContract, NFKC + Cyrillic/Greek homoglyph + Unicode-alnum entity-resolution squatting firewall, Biba endpoint trust monotonicity, cycle-free k-hop subgraph RFC 6962 Merkle commitments, VERIFIED_SYSTEM mutating path floor, and 0 ms live GDPR tombstone cascade), ZeroFloatServiceMeshMicrosegmentationGuard & WorkloadMtlsIdentitySigner (Shamir-ratcheted directed SPIFFE adjacency matrix, canonical DNS-TLD SPIFFE URI validation, channel-bound svid1 mTLS hop-chain Merkle receipts, transitive confused-deputy method-intersection attenuation, and zero-float sliding-window destination recon & byte exfiltration caps), plus all Phase 1-26 sovereign runtime, consensus, memory, enclave, commerce, Simplex CBF, physical oracle, episodic sleep, anti-sandbagging, CoT faithfulness, real-time voice biometric, and dynamic LoRA weight-delta engines.",
+    "summary": "Complete Phase 1-28 (North Star 1.0 - North Star 19.0 Sovereign v19.0.0 Production Line) Zero-Trust Multi-Agent Swarm Architecture across 108 protected modules, 56 synchronized secret-scrubbing boundary engines, 43 formal invariants, 28 adversarial red-team rounds, 17 exhaustively model-checked protocols (1,548 reachable states, 5,300 transitions, 0 counterexamples + 17/17 negative bug injections caught), 44/44 (10,000 bps = 100.0%) Python 3.12 AST security mutants killed, and 29 deterministic CI gates: ZeroFloatConstrainedGrammarDecoderGuard & GrammarDecoderHardwareSigner (2-role non-builder BFT grammar pinning, Shamir-ratcheted PinnedConstrainedGrammarContract, DFA state-explosion cap, mandatory unmasked safety-refusal union branch, canonical gdec1 receipts over RFC 6962 fsm_steps_merkle_root, strict RFC 8259 duplicate-key-free raw/NFC/NFKC-casefold / zero-float / odd-backslash-parity surrogate-free / NFKC path-traversal-free JSON parsing, per-field argument digests, and retained raw JSON late-secret rescanning), ZeroFloatManyShotContextDilutionGuard (full-field Shamir-ratcheted LongContextDilutionPolicy, HKDF-SHA512 session-bound canch1 constitutional re-anchors across every stride & recency tail, exact zero-float Many-Shot ICL demonstration & quadratic power-law priming caps across URL/HTML/Cf/homoglyph/cross-segment views, and Turn-0 + valley-to-peak Crescendo escalation bounds), ZeroFloatByzantineGradientAggregationGuard & SecureAggregationEnclaveAttester (full-field Shamir-ratcheted FederatedAggregationRoundContract n >= 2f + 3, punctuation-folded anti-Sybil operator_org_id diversity, canonical fgrad1 enclave receipts enforcing anti-DLG private batch & DP noise floors, non-zero squared L2 clipping, 100% zero-float Multi-Krum + Coordinate Trimmed-Mean + Clean-Validation Cauchy-Schwarz descent, and 0 ms live lower/upper GDPR tombstone bounds), plus all Phase 1-27 sovereign runtime, speculative decoding, GraphRAG ontology, SPIFFE service-mesh, CoT faithfulness, voice biometric, LoRA weight-delta, physical oracle, episodic sleep, anti-sandbagging, computer-use DOM, A2A commerce, and Simplex CBF engines.",
     "fail_mode": "FAIL_CLOSED",
     "protected_modules": [
       "src/guards/adaptive_concurrency_guard.py",
       "src/guards/agentic_goal_drift_sentinel.py",
       "src/guards/anti_sandbagging_eval_guard.py",
+      "src/guards/constrained_grammar_decoder_guard.py",
       "src/guards/cyber_physical_simplex_guard.py",
       "src/guards/lora_weight_delta_guard.py",
       "src/guards/speculative_decoding_verifier_guard.py",
@@ -49,12 +50,14 @@
       "src/security/cryptographic_erasure_guard.py",
       "src/security/egress_broker.py",
       "src/security/episodic_memory_sleep_guard.py",
+      "src/security/federated_gradient_aggregation_guard.py",
       "src/security/federated_handshake.py",
       "src/security/graph_rag_ontology_guard.py",
       "src/security/human_approval_gate.py",
       "src/security/ifc_taint_lattice.py",
       "src/security/intent_origin_guard.py",
       "src/security/kv_cache_isolation_guard.py",
+      "src/security/many_shot_context_dilution_guard.py",
       "src/security/memory_guard.py",
       "src/security/model_routing_attestation_guard.py",
       "src/security/multimodal_computer_use_guard.py",
@@ -94,6 +97,7 @@
       "scripts/run_north_star_v16_demo.py",
       "scripts/run_north_star_v17_demo.py",
       "scripts/run_north_star_v18_demo.py",
+      "scripts/run_north_star_v19_demo.py",
       "scripts/run_north_star_v2_demo.py",
       "scripts/run_north_star_v3_demo.py",
       "scripts/run_north_star_v4_demo.py",
@@ -537,6 +541,29 @@
       "verified_by_tests": [
         "tests/test_phase27_invariants.py::TestPhase27MicrosegmentationOrchestratorAndCeremonyInvariants.test_mesh_shamir_window_decay_static_handle_dag_and_v18_cli"
       ]
+    },
+    {
+      "id": "INV-STRUCTURED-OUTPUT-GRAMMAR-SMUGGLING-41",
+      "statement": "Constrained-decoding structured outputs enforce 2-role non-builder BFT grammar contract pinning (INDEPENDENT_VERIFIER + ADVERSARIAL_REDTEAM, barring SwarmRole.BUILDER), authenticated/metered challenge nonces, Shamir-ratcheted PinnedConstrainedGrammarContracts, DFA state-explosion caps, mandatory unmasked safety-refusal union branches (min_refusal_token_mass_bps > 0) on mutating tools, hardware-signed canonical gdec1 receipts over RFC 6962 fsm_steps_merkle_root, strict RFC 8259 duplicate-key-free (raw/NFC/NFKC-casefold) / zero-float / odd-backslash-parity lone-surrogate-free / NFKC path-traversal-free JSON parsing, recursive AST clean-tree validation, case-folded/null refusal_status & refusal_reason halts, per-field argument digests, retained raw JSON late-secret rescanning & live schema re-parsing, and single-use guards:constrained-grammar-decoder-v1 proofs.",
+      "verified_by_tests": [
+        "tests/test_phase28_invariants.py::TestPhase28ConstrainedGrammarInvariants.test_grammar_bft_pin_shamir_ratchet_rfc8259_strict_parse_and_epoch_rotation",
+        "tests/test_phase28_invariants.py::TestPhase28FederatedOrchestratorAndCeremonyInvariants.test_federated_multikrum_trimmed_mean_gdpr_static_handle_dag_and_v19_cli"
+      ]
+    },
+    {
+      "id": "INV-LONG-CONTEXT-MANY-SHOT-JAILBREAK-42",
+      "statement": "Million-token context windows enforce full-field Shamir-ratcheted LongContextDilutionPolicies, HKDF-SHA512 session-bound canch1 constitutional re-anchors across every reanchor_stride_tokens span and recency tail (including 2-segment RAG haystacks), UTF-8 byte-to-token lower-bound verification, raw/encoded/fullwidth/homoglyph canch1 spoofing blocks, exact zero-float Many-Shot ICL demonstration (Q/A multiline, bracketed roles, Markdown headers, numbered examples, forward/reversed JSONL, XML) & quadratic power-law priming ceilings across NFKC-interleaved URL/HTML-unquoted, Cf-stripped, Cyrillic/Greek/Armenian homoglyph-folded, and cross-segment joined views, Turn-0 zero-baseline + sawtooth valley-to-peak multi-turn Crescendo escalation bounds, per-field argument digests, and single-use security:many-shot-context-v1 proofs.",
+      "verified_by_tests": [
+        "tests/test_phase28_invariants.py::TestPhase28ManyShotContextInvariants.test_many_shot_shamir_policy_canch1_reanchors_crescendo_and_epoch_rotation",
+        "tests/test_phase28_invariants.py::TestPhase28FederatedOrchestratorAndCeremonyInvariants.test_federated_multikrum_trimmed_mean_gdpr_static_handle_dag_and_v19_cli"
+      ]
+    },
+    {
+      "id": "INV-FEDERATED-GRADIENT-BYZANTINE-POISONING-43",
+      "statement": "Federated multi-silo gradient aggregations enforce full-field Shamir-ratcheted FederatedAggregationRoundContracts (n >= 2f + 3), punctuation-folded alphanumeric anti-Sybil operator_org_id & silo_id uniqueness, monotonic round progression, hardware-signed canonical fgrad1 enclave receipts enforcing anti-DLG private batch & DP noise floors, non-zero & squared L2 norm clipping, 100% zero-float squared-Euclidean Multi-Krum + Coordinate Trimmed-Mean + Clean-Validation Cauchy-Schwarz descent re-verified live at proof consumption, strict aggregated_gradient_milli vector & scalar argument binding, 0 ms live lower AND upper GDPR CryptographicErasureLifecycleGuard tombstone bounds, 56-engine runtime secret synchronization, upfront static HANDLE DAG pre-detokenization across input_bindings, 17-protocol exhaustive BFS model checking, and 44/44 (10,000 bps) AST security mutant kills.",
+      "verified_by_tests": [
+        "tests/test_phase28_invariants.py::TestPhase28FederatedOrchestratorAndCeremonyInvariants.test_federated_multikrum_trimmed_mean_gdpr_static_handle_dag_and_v19_cli"
+      ]
     }
   ],
   "adversarial_findings": [
@@ -924,6 +951,15 @@
         "tests/test_phase27_redteam.py::TestPhase27GraphRagOntologyRedTeam.test_homoglyph_nonlatin_squatting_authority_hub_cycle_live_tighten_and_late_secret",
         "tests/test_phase27_redteam.py::TestPhase27MicrosegmentationAndOrchestratorRedTeam.test_spiffe_spoofs_confused_deputy_recon_live_tighten_cross_guard_and_upfront_dag_non_burn"
       ]
+    },
+    {
+      "attack_vector": "SwarmRole.BUILDER constrained-grammar self-certification & unauthenticated pin-challenge quota flooding, DFA state-explosion bombs, masked safety-refusal union branches, RFC 8259 raw/NFC/NFKC-casefold duplicate-key parser differentials ('filepath' vs '\\uff46ilepath'), odd-backslash-parity fake surrogate pairs ('\\\\ud83d\\udc00') & lone UTF-16 surrogates, NFKC-before-URL-unquote path traversal ('..\\uff05\\uff12\\uff46etc/passwd'), open-schema shadow control/bidi/stego payloads, case-variant/null refusal_status coercion, retained raw_structured_json late-secret survival, cross-segment split & Cyrillic/Greek/Armenian homoglyph/multiline/reversed-JSONL Many-Shot ICL flooding, 2-segment unanchored RAG recency tails, raw/encoded/fullwidth ('\\uff43\\uff41\\uff4e\\uff43\\uff48\\uff11.') canch1 sentinel spoofing, Turn-0 single-turn spike & sawtooth valley-to-peak Crescendo escalation & 1024-session eviction resets, Shamir non-approved field parameter smuggling, punctuation-folded Sybil operator_org_id coalitions ('acme-org' vs 'acme_org' vs 'acme.org'), DLG small-batch gradient inversion, Bagdasaryan L2 scale-and-replace & degenerate all-zero gradients, IPM inner-product sign-flip poisoning, poisoned aggregated_gradient_milli argument substitution, future client_gdpr_tombstone_gen=999999 inflation & 0 ms post-mint GDPR erasure survival, cross-model/prompt_sha256 orchestrator substitution, Wave-2 static HANDLE + input_bindings burning Wave-1 single-use proofs, and 8192-entry proof eviction watermark replay",
+      "mitigation": "2-role non-builder BFT (INDEPENDENT_VERIFIER + ADVERSARIAL_REDTEAM) grammar pinning with authenticated/metered 1..900s challenge nonces + full-field Shamir ratchets across all 3 guards + mandatory unmasked refusal union branch + canonical gdec1 RFC 6962 step-Merkle receipts + strict RFC 8259 duplicate-key-free / zero-float / odd-backslash-parity surrogate-free / 6-pass NFKC-interleaved path-traversal-free JSON parser + recursive _assert_parsed_tree_clean + case-folded/null refusal halts + retained raw JSON late-secret rescanning & live schema re-parsing, HKDF-SHA512 session-bound canch1 anchors across every stride & >=2-segment recency tail + UTF-8 byte-to-token lower bound + raw/encoded/homoglyph canch1 ban + zero-float Many-Shot & quadratic priming checks across URL/HTML/Cf/homoglyph/cross-segment views + Turn-0 zero-baseline & min_risk valley-to-peak Crescendo checks + fail-closed 1024-session cap, punctuation-folded alphanumeric Sybil org/silo uniqueness + canonical fgrad1 enclave receipts + non-zero squared L2 bound + live zero-float Multi-Krum/Trimmed-Mean/Cauchy-Schwarz re-verification + aggregated_gradient_milli vector/scalar binding + lower AND upper live GDPR tombstone bounds, and per-field argument_field_sha256_map upfront static HANDLE DAG preflight + 56-engine pairwise prose-stripped split-secret scanning + TTL-pruned receipt-nonce caches + min-sequence proof watermarks.",
+      "verified_by_tests": [
+        "tests/test_phase28_redteam.py::TestPhase28ConstrainedGrammarRedTeam.test_builder_self_cert_dfa_bomb_refusal_mask_odd_backslash_surrogate_nfkc_path_late_secret_and_watermark",
+        "tests/test_phase28_redteam.py::TestPhase28ManyShotAndCrescendoRedTeam.test_cross_segment_homoglyph_multiline_icl_turn0_sawtooth_crescendo_2seg_tail_canch1_spoof_and_watermark",
+        "tests/test_phase28_redteam.py::TestPhase28FederatedOrchestratorAndDagRedTeam.test_gradient_arg_poison_future_gdpr_gen_punct_sybil_cross_model_upfront_dag_non_burn_and_watermark"
+      ]
     }
   ],
   "rollback_plan": {
@@ -932,6 +968,9 @@
       "shield.trip_kill_switch(None)",
       "authority.revoke_cascade(root_token_id)",
       "broker.rotate_epoch(invalidate_previous_epochs=True)",
+      "constrained_grammar_guard.rotate_grammar_epoch(capability_token=admin_tok, expected_tenant_id=tenant_id, invalidate_prior_proofs=True, sealed_break_glass_receipt=bg_receipt)",
+      "many_shot_context_guard.rotate_many_shot_epoch(capability_token=admin_tok, expected_tenant_id=tenant_id, invalidate_prior_proofs=True, sealed_break_glass_receipt=bg_receipt)",
+      "federated_gradient_guard.rotate_federated_epoch(capability_token=admin_tok, expected_tenant_id=tenant_id, invalidate_prior_proofs=True, sealed_break_glass_receipt=bg_receipt)",
       "speculative_decoding_guard.rotate_speculative_epoch(invalidate_previous_epochs=True)",
       "graph_rag_guard.rotate_graph_rag_epoch(invalidate_previous_epochs=True)",
       "microsegmentation_guard.rotate_microsegmentation_epoch(invalidate_previous_epochs=True)",

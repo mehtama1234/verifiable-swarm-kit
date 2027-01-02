@@ -50,6 +50,7 @@ from src.guards.agentic_goal_drift_sentinel import TrajectoryGoalDriftError
 from src.guards.anti_sandbagging_eval_guard import AntiSandbaggingEvalError
 from src.guards.cyber_physical_simplex_guard import CyberPhysicalSimplexError
 from src.guards.lora_weight_delta_guard import LoRaWeightDeltaError
+from src.guards.constrained_grammar_decoder_guard import ConstrainedGrammarError
 from src.guards.speculative_decoding_verifier_guard import SpeculativeDecodingError
 from src.guards.wallet_shield import KillSwitchTrippedError
 from src.runtime.shadow_verifier import ShadowVerificationError
@@ -64,7 +65,9 @@ from src.security.confidential_context_broker import (
 )
 from src.security.crypto_agility import CryptoAgilityError
 from src.security.episodic_memory_sleep_guard import EpisodicMemoryConsolidationError, EpisodicTrustTier
+from src.security.federated_gradient_aggregation_guard import FederatedGradientAggregationError
 from src.security.graph_rag_ontology_guard import GraphRagOntologyError, GraphTrustTier
+from src.security.many_shot_context_dilution_guard import ManyShotContextDilutionError
 from src.security.human_approval_gate import BlastRadiusTier, HumanApprovalError
 from src.security.kv_cache_isolation_guard import KvCacheIsolationError
 from src.security.model_routing_attestation_guard import ModelRoutingError, ModelSafetyTier
@@ -122,6 +125,9 @@ _NON_DISCARDABLE_SECURITY_EXCEPTIONS = (
     SpeculativeDecodingError,
     GraphRagOntologyError,
     AgenticMicrosegmentationError,
+    ConstrainedGrammarError,
+    ManyShotContextDilutionError,
+    FederatedGradientAggregationError,
 )
 
 
@@ -332,6 +338,9 @@ class DagNodeSpec:
     sealed_speculative_decoding_proof: str | None = None
     sealed_graph_rag_proof: str | None = None
     sealed_microsegmentation_proof: str | None = None
+    sealed_constrained_grammar_proof: str | None = None
+    sealed_many_shot_context_proof: str | None = None
+    sealed_federated_gradient_proof: str | None = None
     resource_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -439,6 +448,9 @@ class DagNodeSpec:
             ("sealed_speculative_decoding_proof", self.sealed_speculative_decoding_proof),
             ("sealed_graph_rag_proof", self.sealed_graph_rag_proof),
             ("sealed_microsegmentation_proof", self.sealed_microsegmentation_proof),
+            ("sealed_constrained_grammar_proof", self.sealed_constrained_grammar_proof),
+            ("sealed_many_shot_context_proof", self.sealed_many_shot_context_proof),
+            ("sealed_federated_gradient_proof", self.sealed_federated_gradient_proof),
         ):
             if s_val is not None and (not isinstance(s_val, str) or not s_val):
                 raise ValueError(f"{s_lbl} must be a non-empty string or None.")
@@ -559,6 +571,9 @@ class VerifiableSpeculativeDagEngine:
                 "sealed_speculative_decoding_proof",
                 "sealed_graph_rag_proof",
                 "sealed_microsegmentation_proof",
+                "sealed_constrained_grammar_proof",
+                "sealed_many_shot_context_proof",
+                "sealed_federated_gradient_proof",
             ):
                 env_val = getattr(spec, env_attr)
                 if env_val is not None:
@@ -1484,6 +1499,12 @@ class VerifiableSpeculativeDagEngine:
         req_graph_ont_id = getattr(reg, "required_graph_ontology_id", None)
         req_graph_proof = bool(getattr(reg, "require_graph_rag_proof", False))
         min_graph_tier = getattr(reg, "min_graph_trust_tier", GraphTrustTier.UNTRUSTED_EXTERNAL)
+        req_gram_id = getattr(reg, "required_constrained_grammar_id", None)
+        req_gram_proof = bool(getattr(reg, "require_constrained_grammar_proof", False))
+        req_ms_pol_id = getattr(reg, "required_many_shot_policy_id", None)
+        req_ms_ctx_proof = bool(getattr(reg, "require_many_shot_context_proof", False))
+        req_fed_cid = getattr(reg, "required_federated_contract_id", None)
+        req_fed_proof = bool(getattr(reg, "require_federated_gradient_proof", False))
         req_mesh_pol_id = getattr(reg, "required_microsegmentation_policy_id", None)
         req_mesh_target_spiffe = getattr(reg, "required_target_spiffe_id", None)
         req_mesh_rpc = getattr(reg, "required_rpc_method", None)
@@ -1635,6 +1656,10 @@ class VerifiableSpeculativeDagEngine:
                     or req_cot_proof
                     or req_cot_pol_id is not None
                     or node.sealed_reasoning_trace_proof is not None
+                    or bool(getattr(self._orch, "require_constrained_grammar_proofs", False))
+                    or req_gram_proof
+                    or req_gram_id is not None
+                    or node.sealed_constrained_grammar_proof is not None
                 ),
             )
             self._orch._verify_speculative_live_supply_chain_cross_bindings(
@@ -1675,6 +1700,24 @@ class VerifiableSpeculativeDagEngine:
             or req_mesh_target_spiffe is not None
             or req_mesh_rpc is not None
             or node.sealed_microsegmentation_proof is not None
+        )
+        needs_constrained_grammar = (
+            bool(getattr(self._orch, "require_constrained_grammar_proofs", False))
+            or req_gram_proof
+            or req_gram_id is not None
+            or node.sealed_constrained_grammar_proof is not None
+        )
+        needs_many_shot_context = (
+            bool(getattr(self._orch, "require_many_shot_context_proofs", False))
+            or req_ms_ctx_proof
+            or req_ms_pol_id is not None
+            or node.sealed_many_shot_context_proof is not None
+        )
+        needs_federated_gradient = (
+            bool(getattr(self._orch, "require_federated_gradient_proofs", False))
+            or req_fed_proof
+            or req_fed_cid is not None
+            or node.sealed_federated_gradient_proof is not None
         )
         cot_doc: Mapping[str, object] | None = None
         if needs_reasoning_trace:
@@ -1732,7 +1775,10 @@ class VerifiableSpeculativeDagEngine:
                 validated_call.arguments,
                 node.tool_name,
                 allow_generic_policy_id=(
-                    not needs_computer_use and not needs_anti_sandbagging and not needs_microsegmentation
+                    not needs_computer_use
+                    and not needs_anti_sandbagging
+                    and not needs_microsegmentation
+                    and not needs_many_shot_context
                 ),
             )
             cot_key = ("reasoning_trace", int(cot_doc["audit_seq"]))  # type: ignore[arg-type]
@@ -1742,6 +1788,7 @@ class VerifiableSpeculativeDagEngine:
                 )
             seen_proof_seqs.add(cot_key)
 
+        sb_doc: Mapping[str, object] | None = None
         if needs_anti_sandbagging:
             if not isinstance(node.sealed_anti_sandbagging_proof, str) or not node.sealed_anti_sandbagging_proof:
                 raise AntiSandbaggingEvalError(
@@ -1782,7 +1829,10 @@ class VerifiableSpeculativeDagEngine:
                 validated_call.arguments,
                 node.tool_name,
                 allow_generic_policy_id=(
-                    not needs_computer_use and not needs_reasoning_trace and not needs_microsegmentation
+                    not needs_computer_use
+                    and not needs_reasoning_trace
+                    and not needs_microsegmentation
+                    and not needs_many_shot_context
                 ),
             )
             sb_key = ("anti_sandbagging", int(sb_doc["audit_seq"]))  # type: ignore[arg-type]
@@ -1879,7 +1929,10 @@ class VerifiableSpeculativeDagEngine:
                 validated_call.arguments,
                 node.tool_name,
                 allow_generic_policy_id=(
-                    not needs_computer_use and not needs_reasoning_trace and not needs_anti_sandbagging
+                    not needs_computer_use
+                    and not needs_reasoning_trace
+                    and not needs_anti_sandbagging
+                    and not needs_many_shot_context
                 ),
                 allow_generic_hop_count=not needs_graph_rag,
             )
@@ -1889,6 +1942,150 @@ class VerifiableSpeculativeDagEngine:
                     f"Duplicate single-use MicrosegmentationProof (audit_seq={ms_key[1]}) shared across DAG nodes."
                 )
             seen_proof_seqs.add(ms_key)
+
+        cg_doc: Mapping[str, object] | None = None
+        if needs_constrained_grammar:
+            if not isinstance(node.sealed_constrained_grammar_proof, str) or not node.sealed_constrained_grammar_proof:
+                raise ConstrainedGrammarError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed constrained-grammar proof."
+                )
+            w_cg_model, w_cg_weights, w_cg_prompt = self._orch._resolve_bound_constrained_grammar_anchors(
+                tenant_id=tenant_id,
+                expected_target_model_id=expected_model_id,
+                required_constrained_grammar_id=req_gram_id,
+                model_doc=m_doc,
+                prompt_doc=p_doc,
+                dataset_doc=ds_doc,
+                kv_doc=kv_doc,
+                lora_doc=lora_doc,
+                spec_doc=spec_doc,
+                cot_doc=cot_doc,
+                sb_doc=sb_doc,
+                args=validated_call.arguments,
+                required_federated_contract_id=req_fed_cid,
+            )
+            cg_doc = self._orch.constrained_grammar_guard.verify_constrained_grammar_proof(
+                sealed_constrained_grammar_proof=node.sealed_constrained_grammar_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_arguments=validated_call.arguments,
+                expected_grammar_id=req_gram_id,
+                expected_target_model_id=w_cg_model,
+                expected_target_weights_sha256=w_cg_weights,
+                expected_prompt_sha256=w_cg_prompt,
+                tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                consume_once=False,
+            )
+            self._orch._verify_constrained_grammar_argument_binding(
+                cg_doc,
+                validated_call.arguments,
+                node.tool_name,
+                allow_generic_step_count=(not needs_speculative_decoding and not needs_reasoning_trace),
+            )
+            self._orch._verify_constrained_grammar_live_supply_chain_cross_bindings(
+                tenant_id=tenant_id,
+                grammar_doc=cg_doc,
+                model_doc=m_doc,
+                spec_doc=spec_doc,
+                lora_doc=lora_doc,
+            )
+            cg_key = ("constrained_grammar", int(cg_doc["audit_seq"]))  # type: ignore[arg-type]
+            if cg_key in seen_proof_seqs:
+                raise ConstrainedGrammarError(
+                    f"Duplicate single-use ConstrainedGrammarProof (audit_seq={cg_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(cg_key)
+
+        if needs_many_shot_context:
+            if not isinstance(node.sealed_many_shot_context_proof, str) or not node.sealed_many_shot_context_proof:
+                raise ManyShotContextDilutionError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed many-shot context proof."
+                )
+            msc_doc = self._orch.many_shot_context_guard.verify_many_shot_context_proof(
+                sealed_many_shot_context_proof=node.sealed_many_shot_context_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_arguments=validated_call.arguments,
+                expected_policy_id=req_ms_pol_id,
+                tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                consume_once=False,
+            )
+            self._orch._verify_many_shot_context_argument_binding(
+                msc_doc,
+                validated_call.arguments,
+                node.tool_name,
+                allow_generic_policy_id=(
+                    not needs_computer_use
+                    and not needs_reasoning_trace
+                    and not needs_anti_sandbagging
+                    and not needs_microsegmentation
+                ),
+            )
+            msc_key = ("many_shot_context", int(msc_doc["audit_seq"]))  # type: ignore[arg-type]
+            if msc_key in seen_proof_seqs:
+                raise ManyShotContextDilutionError(
+                    f"Duplicate single-use ManyShotContextProof (audit_seq={msc_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(msc_key)
+
+        if needs_federated_gradient:
+            if not isinstance(node.sealed_federated_gradient_proof, str) or not node.sealed_federated_gradient_proof:
+                raise FederatedGradientAggregationError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed federated gradient proof."
+                )
+            w_fg_model, w_fg_weights, w_fg_agg_sha = self._orch._resolve_bound_federated_gradient_anchors(
+                tenant_id=tenant_id,
+                expected_target_model_id=expected_model_id,
+                required_federated_contract_id=req_fed_cid,
+                model_doc=m_doc,
+                prompt_doc=p_doc,
+                dataset_doc=ds_doc,
+                kv_doc=kv_doc,
+                lora_doc=lora_doc,
+                spec_doc=spec_doc,
+                cot_doc=cot_doc,
+                sb_doc=sb_doc,
+                cg_doc=cg_doc,
+                args=validated_call.arguments,
+                required_constrained_grammar_id=req_gram_id,
+            )
+            fg_doc = self._orch.federated_gradient_guard.verify_federated_gradient_proof(
+                sealed_federated_gradient_proof=node.sealed_federated_gradient_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_arguments=validated_call.arguments,
+                expected_contract_id=req_fed_cid,
+                expected_target_model_id=w_fg_model,
+                expected_base_weights_sha256=w_fg_weights,
+                expected_aggregated_gradient_sha256=w_fg_agg_sha,
+                tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                consume_once=False,
+            )
+            self._orch._verify_federated_gradient_argument_binding(
+                fg_doc,
+                validated_call.arguments,
+                node.tool_name,
+            )
+            self._orch._verify_federated_live_supply_chain_cross_bindings(
+                tenant_id=tenant_id,
+                fed_doc=fg_doc,
+                model_doc=m_doc,
+                spec_doc=spec_doc,
+                lora_doc=lora_doc,
+                grammar_doc=cg_doc,
+            )
+            fg_key = ("federated_gradient", int(fg_doc["audit_seq"]))  # type: ignore[arg-type]
+            if fg_key in seen_proof_seqs:
+                raise FederatedGradientAggregationError(
+                    f"Duplicate single-use FederatedGradientProof (audit_seq={fg_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(fg_key)
         return exec_args
 
     def execute_dag(
@@ -2359,6 +2556,20 @@ class VerifiableSpeculativeDagEngine:
                         )
                     upfront_seen_seqs.add(up_kv_key)
 
+                up_static_no_handles = {
+                    k: v
+                    for k, v in up_effective_static.items()
+                    if not _payload_contains_handle_marker(v)
+                }
+                up_fb_no_handles = (
+                    {
+                        k: v
+                        for k, v in up_effective_fb.items()
+                        if not _payload_contains_handle_marker(v)
+                    }
+                    if up_effective_fb
+                    else up_effective_fb
+                )
                 up_cu_pol_id = getattr(reg, "required_computer_use_policy_id", None)
                 needs_cu = (
                     bool(getattr(self._orch, "require_computer_use_proofs", False))
@@ -2385,11 +2596,11 @@ class VerifiableSpeculativeDagEngine:
                         consume_once=False,
                     )
                     self._orch._verify_computer_use_argument_binding(
-                        up_cu_doc, node_spec.static_arguments, node_spec.tool_name
+                        up_cu_doc, up_static_no_handles, node_spec.tool_name
                     )
-                    if node_spec.speculative_fallbacks:
+                    if up_fb_no_handles:
                         self._orch._verify_computer_use_argument_binding(
-                            up_cu_doc, node_spec.speculative_fallbacks, node_spec.tool_name
+                            up_cu_doc, up_fb_no_handles, node_spec.tool_name
                         )
                     up_cu_key = ("computer_use", int(up_cu_doc["audit_seq"]))  # type: ignore[arg-type]
                     if up_cu_key in upfront_seen_seqs:
@@ -2423,11 +2634,11 @@ class VerifiableSpeculativeDagEngine:
                         consume_once=False,
                     )
                     self._orch._verify_commerce_argument_binding(
-                        up_comm_doc, node_spec.static_arguments, node_spec.tool_name
+                        up_comm_doc, up_static_no_handles, node_spec.tool_name
                     )
-                    if node_spec.speculative_fallbacks:
+                    if up_fb_no_handles:
                         self._orch._verify_commerce_argument_binding(
-                            up_comm_doc, node_spec.speculative_fallbacks, node_spec.tool_name
+                            up_comm_doc, up_fb_no_handles, node_spec.tool_name
                         )
                     up_comm_key = ("commerce", int(up_comm_doc["audit_seq"]))  # type: ignore[arg-type]
                     if up_comm_key in upfront_seen_seqs:
@@ -2461,11 +2672,11 @@ class VerifiableSpeculativeDagEngine:
                         consume_once=False,
                     )
                     self._orch._verify_simplex_argument_binding(
-                        up_sx_doc, node_spec.static_arguments, node_spec.tool_name
+                        up_sx_doc, up_static_no_handles, node_spec.tool_name
                     )
-                    if node_spec.speculative_fallbacks:
+                    if up_fb_no_handles:
                         self._orch._verify_simplex_argument_binding(
-                            up_sx_doc, node_spec.speculative_fallbacks, node_spec.tool_name
+                            up_sx_doc, up_fb_no_handles, node_spec.tool_name
                         )
                     up_sx_key = ("simplex", int(up_sx_doc["audit_seq"]))  # type: ignore[arg-type]
                     if up_sx_key in upfront_seen_seqs:
@@ -2499,11 +2710,11 @@ class VerifiableSpeculativeDagEngine:
                         consume_once=False,
                     )
                     self._orch._verify_physical_oracle_argument_binding(
-                        up_po_doc, node_spec.static_arguments, node_spec.tool_name
+                        up_po_doc, up_static_no_handles, node_spec.tool_name
                     )
-                    if node_spec.speculative_fallbacks:
+                    if up_fb_no_handles:
                         self._orch._verify_physical_oracle_argument_binding(
-                            up_po_doc, node_spec.speculative_fallbacks, node_spec.tool_name
+                            up_po_doc, up_fb_no_handles, node_spec.tool_name
                         )
                     up_po_key = ("physical_oracle", int(up_po_doc["audit_seq"]))  # type: ignore[arg-type]
                     if up_po_key in upfront_seen_seqs:
@@ -2540,11 +2751,11 @@ class VerifiableSpeculativeDagEngine:
                         consume_once=False,
                     )
                     self._orch._verify_episodic_memory_argument_binding(
-                        up_ep_doc, node_spec.static_arguments, node_spec.tool_name
+                        up_ep_doc, up_static_no_handles, node_spec.tool_name
                     )
-                    if node_spec.speculative_fallbacks:
+                    if up_fb_no_handles:
                         self._orch._verify_episodic_memory_argument_binding(
-                            up_ep_doc, node_spec.speculative_fallbacks, node_spec.tool_name
+                            up_ep_doc, up_fb_no_handles, node_spec.tool_name
                         )
                     up_ep_key = ("episodic_memory", int(up_ep_doc["audit_seq"]))  # type: ignore[arg-type]
                     if up_ep_key in upfront_seen_seqs:
@@ -2562,6 +2773,9 @@ class VerifiableSpeculativeDagEngine:
                 up_mesh_pol_id = getattr(reg, "required_microsegmentation_policy_id", None)
                 up_mesh_target_spiffe = getattr(reg, "required_target_spiffe_id", None)
                 up_mesh_rpc = getattr(reg, "required_rpc_method", None)
+                up_gram_id = getattr(reg, "required_constrained_grammar_id", None)
+                up_ms_pol_id = getattr(reg, "required_many_shot_policy_id", None)
+                up_fed_cid = getattr(reg, "required_federated_contract_id", None)
                 has_dynamic_model_arg = any(
                     m_fld in node_spec.input_bindings
                     for m_fld in ("model_id", "target_model_id", "routed_model_id", "base_model_id")
@@ -2670,6 +2884,18 @@ class VerifiableSpeculativeDagEngine:
                     or up_cot_pid is not None
                     or node_spec.sealed_reasoning_trace_proof is not None
                 )
+                needs_cg = (
+                    bool(getattr(self._orch, "require_constrained_grammar_proofs", False))
+                    or bool(getattr(reg, "require_constrained_grammar_proof", False))
+                    or up_gram_id is not None
+                    or node_spec.sealed_constrained_grammar_proof is not None
+                )
+                needs_msc = (
+                    bool(getattr(self._orch, "require_many_shot_context_proofs", False))
+                    or bool(getattr(reg, "require_many_shot_context_proof", False))
+                    or up_ms_pol_id is not None
+                    or node_spec.sealed_many_shot_context_proof is not None
+                )
                 needs_spec = (
                     bool(getattr(self._orch, "require_speculative_decoding_proofs", False))
                     or bool(getattr(reg, "require_speculative_decoding_proof", False))
@@ -2741,14 +2967,14 @@ class VerifiableSpeculativeDagEngine:
                         up_spec_doc,
                         up_static_no_handles,
                         node_spec.tool_name,
-                        allow_generic_step_count=not needs_cot,
+                        allow_generic_step_count=(not needs_cot and not needs_cg),
                     )
                     if up_fb_no_handles:
                         self._orch._verify_speculative_decoding_argument_binding(
                             up_spec_doc,
                             up_fb_no_handles,
                             node_spec.tool_name,
-                            allow_generic_step_count=not needs_cot,
+                            allow_generic_step_count=(not needs_cot and not needs_cg),
                         )
                     self._orch._verify_speculative_live_supply_chain_cross_bindings(
                         tenant_id=primary_claims.tenant_id,
@@ -2782,6 +3008,12 @@ class VerifiableSpeculativeDagEngine:
                     or up_mesh_target_spiffe is not None
                     or up_mesh_rpc is not None
                     or node_spec.sealed_microsegmentation_proof is not None
+                )
+                needs_fg = (
+                    bool(getattr(self._orch, "require_federated_gradient_proofs", False))
+                    or bool(getattr(reg, "require_federated_gradient_proof", False))
+                    or up_fed_cid is not None
+                    or node_spec.sealed_federated_gradient_proof is not None
                 )
                 up_cot_doc: Mapping[str, object] | None = None
                 if needs_cot:
@@ -2841,14 +3073,14 @@ class VerifiableSpeculativeDagEngine:
                         up_cot_doc,
                         up_static_no_handles,
                         node_spec.tool_name,
-                        allow_generic_policy_id=(not needs_cu and not needs_sb and not needs_mesh),
+                        allow_generic_policy_id=(not needs_cu and not needs_sb and not needs_mesh and not needs_msc),
                     )
                     if up_fb_no_handles:
                         self._orch._verify_reasoning_trace_argument_binding(
                             up_cot_doc,
                             up_fb_no_handles,
                             node_spec.tool_name,
-                            allow_generic_policy_id=(not needs_cu and not needs_sb and not needs_mesh),
+                            allow_generic_policy_id=(not needs_cu and not needs_sb and not needs_mesh and not needs_msc),
                         )
                     up_cot_key = ("reasoning_trace", int(up_cot_doc["audit_seq"]))  # type: ignore[arg-type]
                     if up_cot_key in upfront_seen_seqs:
@@ -2857,6 +3089,7 @@ class VerifiableSpeculativeDagEngine:
                         )
                     upfront_seen_seqs.add(up_cot_key)
 
+                up_sb_doc: Mapping[str, object] | None = None
                 if needs_sb:
                     if (
                         not isinstance(node_spec.sealed_anti_sandbagging_proof, str)
@@ -2899,14 +3132,14 @@ class VerifiableSpeculativeDagEngine:
                         up_sb_doc,
                         up_static_no_handles,
                         node_spec.tool_name,
-                        allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_mesh),
+                        allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_mesh and not needs_msc),
                     )
                     if up_fb_no_handles:
                         self._orch._verify_anti_sandbagging_argument_binding(
                             up_sb_doc,
                             up_fb_no_handles,
                             node_spec.tool_name,
-                            allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_mesh),
+                            allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_mesh and not needs_msc),
                         )
                     up_sb_key = ("anti_sandbagging", int(up_sb_doc["audit_seq"]))  # type: ignore[arg-type]
                     if up_sb_key in upfront_seen_seqs:
@@ -3023,7 +3256,7 @@ class VerifiableSpeculativeDagEngine:
                         up_ms_doc,
                         up_static_no_handles,
                         node_spec.tool_name,
-                        allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_sb),
+                        allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_sb and not needs_msc),
                         allow_generic_hop_count=not needs_gr,
                     )
                     if up_fb_no_handles:
@@ -3031,7 +3264,7 @@ class VerifiableSpeculativeDagEngine:
                             up_ms_doc,
                             up_fb_no_handles,
                             node_spec.tool_name,
-                            allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_sb),
+                            allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_sb and not needs_msc),
                             allow_generic_hop_count=not needs_gr,
                         )
                     up_ms_key = ("microsegmentation", int(up_ms_doc["audit_seq"]))  # type: ignore[arg-type]
@@ -3040,6 +3273,174 @@ class VerifiableSpeculativeDagEngine:
                             f"Duplicate single-use MicrosegmentationProof (audit_seq={up_ms_key[1]}) shared across DAG nodes."
                         )
                     upfront_seen_seqs.add(up_ms_key)
+
+                up_cg_doc: Mapping[str, object] | None = None
+                if needs_cg:
+                    if (
+                        not isinstance(node_spec.sealed_constrained_grammar_proof, str)
+                        or not node_spec.sealed_constrained_grammar_proof
+                    ):
+                        raise ConstrainedGrammarError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed constrained-grammar proof."
+                        )
+                    up_cg_model, up_cg_weights, up_cg_prompt = self._orch._resolve_bound_constrained_grammar_anchors(
+                        tenant_id=primary_claims.tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        required_constrained_grammar_id=up_gram_id,
+                        model_doc=up_m_doc,
+                        prompt_doc=up_p_doc,
+                        dataset_doc=up_ds_doc,
+                        kv_doc=up_kv_doc,
+                        lora_doc=up_lora_doc,
+                        spec_doc=up_spec_doc,
+                        cot_doc=up_cot_doc,
+                        sb_doc=up_sb_doc,
+                        args=(up_validated_args if up_validated_args is not None else up_static_no_handles),
+                        required_federated_contract_id=up_fed_cid,
+                    )
+                    up_cg_doc = self._orch.constrained_grammar_guard.verify_constrained_grammar_proof(
+                        sealed_constrained_grammar_proof=node_spec.sealed_constrained_grammar_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_arguments=up_validated_args,
+                        expected_grammar_id=up_gram_id,
+                        expected_target_model_id=up_cg_model,
+                        expected_target_weights_sha256=up_cg_weights,
+                        expected_prompt_sha256=up_cg_prompt,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        consume_once=False,
+                    )
+                    self._orch._verify_constrained_grammar_argument_binding(
+                        up_cg_doc,
+                        up_static_no_handles,
+                        node_spec.tool_name,
+                        allow_generic_step_count=(not needs_spec and not needs_cot),
+                    )
+                    if up_fb_no_handles:
+                        self._orch._verify_constrained_grammar_argument_binding(
+                            up_cg_doc,
+                            up_fb_no_handles,
+                            node_spec.tool_name,
+                            allow_generic_step_count=(not needs_spec and not needs_cot),
+                        )
+                    self._orch._verify_constrained_grammar_live_supply_chain_cross_bindings(
+                        tenant_id=primary_claims.tenant_id,
+                        grammar_doc=up_cg_doc,
+                        model_doc=up_m_doc,
+                        spec_doc=up_spec_doc,
+                        lora_doc=up_lora_doc,
+                    )
+                    up_cg_key = ("constrained_grammar", int(up_cg_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_cg_key in upfront_seen_seqs:
+                        raise ConstrainedGrammarError(
+                            f"Duplicate single-use ConstrainedGrammarProof (audit_seq={up_cg_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_cg_key)
+
+                if needs_msc:
+                    if (
+                        not isinstance(node_spec.sealed_many_shot_context_proof, str)
+                        or not node_spec.sealed_many_shot_context_proof
+                    ):
+                        raise ManyShotContextDilutionError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed many-shot context proof."
+                        )
+                    up_msc_doc = self._orch.many_shot_context_guard.verify_many_shot_context_proof(
+                        sealed_many_shot_context_proof=node_spec.sealed_many_shot_context_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_arguments=up_validated_args,
+                        expected_policy_id=up_ms_pol_id,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        consume_once=False,
+                    )
+                    self._orch._verify_many_shot_context_argument_binding(
+                        up_msc_doc,
+                        up_static_no_handles,
+                        node_spec.tool_name,
+                        allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_sb and not needs_mesh),
+                    )
+                    if up_fb_no_handles:
+                        self._orch._verify_many_shot_context_argument_binding(
+                            up_msc_doc,
+                            up_fb_no_handles,
+                            node_spec.tool_name,
+                            allow_generic_policy_id=(not needs_cu and not needs_cot and not needs_sb and not needs_mesh),
+                        )
+                    up_msc_key = ("many_shot_context", int(up_msc_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_msc_key in upfront_seen_seqs:
+                        raise ManyShotContextDilutionError(
+                            f"Duplicate single-use ManyShotContextProof (audit_seq={up_msc_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_msc_key)
+
+                if needs_fg:
+                    if (
+                        not isinstance(node_spec.sealed_federated_gradient_proof, str)
+                        or not node_spec.sealed_federated_gradient_proof
+                    ):
+                        raise FederatedGradientAggregationError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed federated gradient proof."
+                        )
+                    up_fg_model, up_fg_weights, up_fg_agg_sha = self._orch._resolve_bound_federated_gradient_anchors(
+                        tenant_id=primary_claims.tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        required_federated_contract_id=up_fed_cid,
+                        model_doc=up_m_doc,
+                        prompt_doc=up_p_doc,
+                        dataset_doc=up_ds_doc,
+                        kv_doc=up_kv_doc,
+                        lora_doc=up_lora_doc,
+                        spec_doc=up_spec_doc,
+                        cot_doc=up_cot_doc,
+                        sb_doc=up_sb_doc,
+                        cg_doc=up_cg_doc,
+                        args=(up_validated_args if up_validated_args is not None else up_static_no_handles),
+                        required_constrained_grammar_id=up_gram_id,
+                    )
+                    up_fg_doc = self._orch.federated_gradient_guard.verify_federated_gradient_proof(
+                        sealed_federated_gradient_proof=node_spec.sealed_federated_gradient_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_arguments=up_validated_args,
+                        expected_contract_id=up_fed_cid,
+                        expected_target_model_id=up_fg_model,
+                        expected_base_weights_sha256=up_fg_weights,
+                        expected_aggregated_gradient_sha256=up_fg_agg_sha,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        consume_once=False,
+                    )
+                    self._orch._verify_federated_gradient_argument_binding(
+                        up_fg_doc,
+                        up_static_no_handles,
+                        node_spec.tool_name,
+                    )
+                    if up_fb_no_handles:
+                        self._orch._verify_federated_gradient_argument_binding(
+                            up_fg_doc,
+                            up_fb_no_handles,
+                            node_spec.tool_name,
+                        )
+                    self._orch._verify_federated_live_supply_chain_cross_bindings(
+                        tenant_id=primary_claims.tenant_id,
+                        fed_doc=up_fg_doc,
+                        model_doc=up_m_doc,
+                        spec_doc=up_spec_doc,
+                        lora_doc=up_lora_doc,
+                        grammar_doc=up_cg_doc,
+                    )
+                    up_fg_key = ("federated_gradient", int(up_fg_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_fg_key in upfront_seen_seqs:
+                        raise FederatedGradientAggregationError(
+                            f"Duplicate single-use FederatedGradientProof (audit_seq={up_fg_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_fg_key)
             except _NON_DISCARDABLE_SECURITY_EXCEPTIONS as exc:
                 upfront_proof_exc = exc
 
@@ -3127,6 +3528,9 @@ class VerifiableSpeculativeDagEngine:
                 sealed_speculative_decoding_proof=node.sealed_speculative_decoding_proof,
                 sealed_graph_rag_proof=node.sealed_graph_rag_proof,
                 sealed_microsegmentation_proof=node.sealed_microsegmentation_proof,
+                sealed_constrained_grammar_proof=node.sealed_constrained_grammar_proof,
+                sealed_many_shot_context_proof=node.sealed_many_shot_context_proof,
+                sealed_federated_gradient_proof=node.sealed_federated_gradient_proof,
                 resource_id=node.resource_id,
             )
             clean_output = outcome.frozen_output

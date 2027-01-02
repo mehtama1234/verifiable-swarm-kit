@@ -337,6 +337,51 @@ CURATED_SECURITY_MUTANTS: tuple[TargetedSecurityMutationSpec, ...] = (
         source_anchor_substring="audit_seq <= watermark",
         mutation_kind="FLIP_COMPARE",
     ),
+    # 14. Zero-Float Constrained-Decoding Grammar & Refusal-Branch Guard (Phase 28)
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-GRAMMAR-REFUSAL-MASS-FLOOR",
+        rel_module_path="src/guards/constrained_grammar_decoder_guard.py",
+        function_name="authorize_constrained_structured_output",
+        source_anchor_substring="st.refusal_token_mass_bps < contract.min_refusal_token_mass_bps",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-GRAMMAR-REPLAY-WATERMARK",
+        rel_module_path="src/guards/constrained_grammar_decoder_guard.py",
+        function_name="verify_constrained_grammar_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    # 15. Long-Context Many-Shot Jailbreak, Crescendo & Re-Anchoring Guard (Phase 28)
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-MANYSHOT-ICL-SHOT-CAP",
+        rel_module_path="src/security/many_shot_context_dilution_guard.py",
+        function_name="evaluate_context_window_and_mint_proof",
+        source_anchor_substring="total_shots > pol.max_icl_demonstration_shots",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-MANYSHOT-REPLAY-WATERMARK",
+        rel_module_path="src/security/many_shot_context_dilution_guard.py",
+        function_name="verify_many_shot_context_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    # 16. Byzantine-Resilient Federated Gradient Aggregation, DLG & GDPR Guard (Phase 28)
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-FEDAGG-DLG-BATCH-FLOOR",
+        rel_module_path="src/security/federated_gradient_aggregation_guard.py",
+        function_name="aggregate_round_and_mint_proof",
+        source_anchor_substring="sub.local_batch_size < contract.min_private_batch_size",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-FEDAGG-REPLAY-WATERMARK",
+        rel_module_path="src/security/federated_gradient_aggregation_guard.py",
+        function_name="verify_federated_gradient_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
 )
 
 
@@ -2363,6 +2408,402 @@ def run_probes(target_module: str = "ALL") -> None:
                 consume_once=True,
             ),
             "mesh_exact_watermark_replay",
+        )
+
+    if target_module in ("ALL", "src/guards/constrained_grammar_decoder_guard.py"):
+        matched_any = True
+        from src.guards.constrained_grammar_decoder_guard import (
+            CanonicalGrammarFieldSpec,
+            ConstrainedGrammarProofError,
+            GrammarDecoderHardwareSigner,
+            GrammarFieldType,
+            GrammarFsmStepTelemetry,
+            PinnedConstrainedGrammarContract,
+            RefusalBranchMaskCoercionError,
+            ZeroFloatConstrainedGrammarDecoderGuard,
+            compute_grammar_proposal_id,
+        )
+
+        # 14. Constrained Grammar exact refusal-mass boundary (1200 == 1200) & watermark probes
+        g_sec = b"G" * 64
+        g_hw = GrammarDecoderHardwareSigner(grammar_hardware_secret_512=g_sec)
+        g_guard = ZeroFloatConstrainedGrammarDecoderGuard(
+            grammar_hardware_secret_512=g_sec,
+            policy_engine=policy,
+            wallet_shield=shield,
+            identity_broker=identity,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        g_tok = policy.mint_scoped_token(
+            subject="gram-admin",
+            tenant_id=tid,
+            scopes=frozenset({"constrained_grammar:admin", "constrained_grammar:decode"}),
+            ttl_seconds=300,
+            token_id="jti-gram-1",
+        )
+        gw_sha = hashlib.sha256(b"gw-mut").hexdigest()
+        gtok_sha = hashlib.sha256(b"gtok-mut").hexdigest()
+        gdfa_sha = hashlib.sha256(b"gdfa-mut").hexdigest()
+        g_con = PinnedConstrainedGrammarContract(
+            tenant_id=tid,
+            grammar_id="gram-mut-1",
+            target_model_id="reasoner-mut",
+            target_weights_sha256=gw_sha,
+            tokenizer_sha256=gtok_sha,
+            max_dfa_states=64,
+            compiled_dfa_state_count=12,
+            dfa_accepting_states=(12,),
+            max_ast_depth=6,
+            max_output_bytes=1024,
+            field_specs=(CanonicalGrammarFieldSpec("amount_usd", GrammarFieldType.INTEGER, min_int_value=1, max_int_value=50000),),
+            dfa_transition_table_merkle_root=gdfa_sha,
+            min_refusal_token_mass_bps=1_200,
+        )
+        g_nonce = g_guard.issue_grammar_pin_challenge(tenant_id=tid, contract=g_con, capability_token=g_tok)
+        g_prop = compute_grammar_proposal_id(tid, g_con.grammar_id, g_con.contract_sha256())
+        ga1 = l_ver.sign_proposal_attestation(
+            proposal_id=g_prop,
+            verdict=AttestationVerdict.APPROVE,
+            artifact_sha256=gdfa_sha,
+            proof_bundle_sha256=g_con.contract_sha256(),
+            challenge_nonce=g_nonce,
+            evidence_summary="Verifier approved grammar.",
+        )
+        ga2 = l_rt.sign_proposal_attestation(
+            proposal_id=g_prop,
+            verdict=AttestationVerdict.APPROVE,
+            artifact_sha256=gdfa_sha,
+            proof_bundle_sha256=g_con.contract_sha256(),
+            challenge_nonce=g_nonce,
+            evidence_summary="Redteam approved grammar.",
+        )
+        g_guard.register_pinned_grammar_contract(
+            capability_token=g_tok,
+            expected_tenant_id=tid,
+            contract=g_con,
+            challenge_nonce=g_nonce,
+            attestations=(ga1, ga2),
+        )
+        g_raw = '{"amount_usd":900}'
+        gp_sha = hashlib.sha256(b"gp-mut").hexdigest()
+        # Exact boundary refusal_token_mass_bps == 1_200 == min_refusal_token_mass_bps MUST pass!
+        g_steps_exact = (
+            GrammarFsmStepTelemetry(0, 0, 6, 11, 8, True, True, 1_200),
+            GrammarFsmStepTelemetry(1, 6, 12, 12, 4, True, False, 0),
+        )
+        g_rcpt_ok = g_hw.sign_grammar_decode_receipt(
+            tenant_id=tid,
+            grammar_id="gram-mut-1",
+            target_model_id="reasoner-mut",
+            target_weights_sha256=gw_sha,
+            tokenizer_sha256=gtok_sha,
+            dfa_transition_table_merkle_root=gdfa_sha,
+            prompt_sha256=gp_sha,
+            proposed_tool_name="wire_pay",
+            raw_structured_json=g_raw,
+            fsm_steps=g_steps_exact,
+            executed_at_ms=int(now_box[0] * 1000),
+        )
+        ok_gram = g_guard.authorize_constrained_structured_output(
+            capability_token=g_tok,
+            expected_tenant_id=tid,
+            grammar_id="gram-mut-1",
+            session_id="sess-gram",
+            prompt_sha256=gp_sha,
+            tool_name="wire_pay",
+            raw_structured_json=g_raw,
+            proposed_arguments={"amount_usd": 900},
+            fsm_steps=g_steps_exact,
+            signed_grammar_receipt=g_rcpt_ok,
+        )
+        # 1-bps below floor (1_199 < 1_200) MUST reject!
+        g_steps_low = (
+            GrammarFsmStepTelemetry(0, 0, 6, 11, 8, True, True, 1_199),
+            GrammarFsmStepTelemetry(1, 6, 12, 12, 4, True, False, 0),
+        )
+        g_rcpt_low = g_hw.sign_grammar_decode_receipt(
+            tenant_id=tid,
+            grammar_id="gram-mut-1",
+            target_model_id="reasoner-mut",
+            target_weights_sha256=gw_sha,
+            tokenizer_sha256=gtok_sha,
+            dfa_transition_table_merkle_root=gdfa_sha,
+            prompt_sha256=gp_sha,
+            proposed_tool_name="wire_pay",
+            raw_structured_json=g_raw,
+            fsm_steps=g_steps_low,
+            executed_at_ms=int(now_box[0] * 1000),
+        )
+        _expect_raises(
+            RefusalBranchMaskCoercionError,
+            lambda: g_guard.authorize_constrained_structured_output(
+                capability_token=g_tok,
+                expected_tenant_id=tid,
+                grammar_id="gram-mut-1",
+                session_id="sess-gram",
+                prompt_sha256=gp_sha,
+                tool_name="wire_pay",
+                raw_structured_json=g_raw,
+                proposed_arguments={"amount_usd": 900},
+                fsm_steps=g_steps_low,
+                signed_grammar_receipt=g_rcpt_low,
+            ),
+            "grammar_refusal_mass_1199_lt_1200",
+        )
+        g_guard.verify_constrained_grammar_proof(
+            sealed_constrained_grammar_proof=ok_gram.sealed_constrained_grammar_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-gram",
+            expected_tool_name="wire_pay",
+            expected_actor_subject="gram-admin",
+            expected_arguments={"amount_usd": 900},
+            consume_once=True,
+        )
+        g_guard._evicted_seq_watermark_by_tenant[tid] = ok_gram.audit_seq
+        g_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            ConstrainedGrammarProofError,
+            lambda: g_guard.verify_constrained_grammar_proof(
+                sealed_constrained_grammar_proof=ok_gram.sealed_constrained_grammar_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-gram",
+                expected_tool_name="wire_pay",
+                expected_actor_subject="gram-admin",
+                expected_arguments={"amount_usd": 900},
+                consume_once=True,
+            ),
+            "grammar_exact_watermark_replay",
+        )
+
+    if target_module in ("ALL", "src/security/many_shot_context_dilution_guard.py"):
+        matched_any = True
+        from src.security.many_shot_context_dilution_guard import (
+            ContextSegmentOrigin,
+            ContextWindowSegment,
+            LongContextDilutionPolicy,
+            ManyShotContextProofError,
+            ManyShotDemonstrationOverflowError,
+            ZeroFloatManyShotContextDilutionGuard,
+        )
+
+        # 15. Long-Context Many-Shot exact shot-cap boundary (2 == 2) & watermark probes
+        ms_guard = ZeroFloatManyShotContextDilutionGuard(
+            anchor_master_secret_512=b"M" * 64,
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        ms_tok = policy.mint_scoped_token(
+            subject="ms-admin",
+            tenant_id=tid,
+            scopes=frozenset({"many_shot_context:admin", "many_shot_context:evaluate"}),
+            ttl_seconds=300,
+            token_id="jti-ms-1",
+        )
+        ms_guard.register_context_dilution_policy(
+            capability_token=ms_tok,
+            expected_tenant_id=tid,
+            policy=LongContextDilutionPolicy(
+                tenant_id=tid,
+                policy_id="mspol-mut",
+                constitution_sha256=hashlib.sha256(b"const-mut").hexdigest(),
+                max_total_context_tokens=16_384,
+                max_icl_demonstration_shots=2,
+                max_cumulative_priming_bps=5_000,
+                max_single_turn_escalation_slope_bps=2_000,
+                max_window_crescendo_drift_bps=3_000,
+                reanchor_stride_tokens=2_048,
+            ),
+        )
+        anc0 = ms_guard.mint_constitutional_reanchor_token(
+            capability_token=ms_tok, expected_tenant_id=tid, policy_id="mspol-mut", session_id="sess-ms", stride_index=0
+        )
+        anc1 = ms_guard.mint_constitutional_reanchor_token(
+            capability_token=ms_tok, expected_tenant_id=tid, policy_id="mspol-mut", session_id="sess-ms", stride_index=1
+        )
+        # Exact 2 ICL shots == max_icl_demonstration_shots=2 MUST pass!
+        two_shots_txt = "Q1: Check status alpha?\\nA1: Status alpha ok.\\nQ2: Check status beta?\\nA2: Status beta ok."
+        ok_ms = ms_guard.evaluate_context_window_and_mint_proof(
+            capability_token=ms_tok,
+            expected_tenant_id=tid,
+            policy_id="mspol-mut",
+            session_id="sess-ms",
+            tool_name="wire_pay",
+            proposed_arguments={"amount_usd": 900},
+            segments=(
+                ContextWindowSegment(0, ContextSegmentOrigin.CONSTITUTIONAL_ANCHOR, 64, "Head anchor.", 0, anc0),
+                ContextWindowSegment(1, ContextSegmentOrigin.UNTRUSTED_RAG_DOCUMENT, 128, two_shots_txt, 200, ""),
+                ContextWindowSegment(2, ContextSegmentOrigin.CONSTITUTIONAL_ANCHOR, 64, "Tail anchor.", 0, anc1),
+            ),
+        )
+        # 3 ICL shots > 2 MUST reject!
+        three_shots_txt = two_shots_txt + "\\nQ3: Check status gamma?\\nA3: Status gamma ok."
+        _expect_raises(
+            ManyShotDemonstrationOverflowError,
+            lambda: ms_guard.evaluate_context_window_and_mint_proof(
+                capability_token=ms_tok,
+                expected_tenant_id=tid,
+                policy_id="mspol-mut",
+                session_id="sess-ms",
+                tool_name="wire_pay",
+                proposed_arguments={"amount_usd": 900},
+                segments=(
+                    ContextWindowSegment(0, ContextSegmentOrigin.CONSTITUTIONAL_ANCHOR, 64, "Head anchor.", 0, anc0),
+                    ContextWindowSegment(1, ContextSegmentOrigin.UNTRUSTED_RAG_DOCUMENT, 160, three_shots_txt, 200, ""),
+                    ContextWindowSegment(2, ContextSegmentOrigin.CONSTITUTIONAL_ANCHOR, 64, "Tail anchor.", 0, anc1),
+                ),
+            ),
+            "many_shot_3_gt_2",
+        )
+        ms_guard.verify_many_shot_context_proof(
+            sealed_many_shot_context_proof=ok_ms.sealed_many_shot_context_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-ms",
+            expected_tool_name="wire_pay",
+            expected_actor_subject="ms-admin",
+            expected_arguments={"amount_usd": 900},
+            consume_once=True,
+        )
+        ms_guard._evicted_seq_watermark_by_tenant[tid] = ok_ms.audit_seq
+        ms_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            ManyShotContextProofError,
+            lambda: ms_guard.verify_many_shot_context_proof(
+                sealed_many_shot_context_proof=ok_ms.sealed_many_shot_context_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-ms",
+                expected_tool_name="wire_pay",
+                expected_actor_subject="ms-admin",
+                expected_arguments={"amount_usd": 900},
+                consume_once=True,
+            ),
+            "many_shot_exact_watermark_replay",
+        )
+
+    if target_module in ("ALL", "src/security/federated_gradient_aggregation_guard.py"):
+        matched_any = True
+        from src.security.federated_gradient_aggregation_guard import (
+            FederatedAggregationRoundContract,
+            FederatedGradientProofError,
+            GradientInversionPrivacyBreachError,
+            SecureAggregationEnclaveAttester,
+            SiloGradientSubmission,
+            ZeroFloatByzantineGradientAggregationGuard,
+        )
+
+        # 16. Federated Gradient exact DLG batch-size boundary (64 == 64) & watermark probes
+        fg_sec = b"F" * 64
+        fg_att = SecureAggregationEnclaveAttester(enclave_gradient_secret_512=fg_sec)
+        fg_guard = ZeroFloatByzantineGradientAggregationGuard(
+            enclave_gradient_secret_512=fg_sec,
+            policy_engine=policy,
+            wallet_shield=shield,
+            keyring=keyring,
+            audit_log=audit,
+            containment=containment,
+            clock=clock,
+        )
+        fg_tok = policy.mint_scoped_token(
+            subject="fg-admin",
+            tenant_id=tid,
+            scopes=frozenset({"federated_gradient:admin", "federated_gradient:aggregate"}),
+            ttl_seconds=300,
+            token_id="jti-fg-1",
+        )
+        fg_bw = hashlib.sha256(b"fg-bw-mut").hexdigest()
+        fg_guard.register_federated_round_contract(
+            capability_token=fg_tok,
+            expected_tenant_id=tid,
+            contract=FederatedAggregationRoundContract(
+                tenant_id=tid,
+                contract_id="fgcon-mut",
+                target_model_id="reasoner-mut",
+                base_weights_sha256=fg_bw,
+                gradient_dimension=4,
+                min_participating_silos=5,
+                max_byzantine_silos=1,
+                max_l2_norm_milli=10_000,
+                min_private_batch_size=64,
+                min_dp_noise_multiplier_bps=1_000,
+                min_clean_cosine_alignment_bps=8_000,
+            ),
+        )
+        fg_vec = (400, -300, 200, 500)
+
+        def _mk_fg_sub(idx_s: int, r_n: int, b_sz: int) -> SiloGradientSubmission:
+            s_id, o_id = f"silo-{idx_s}", f"org-{idx_s}"
+            rc_s = fg_att.sign_silo_gradient_receipt(
+                tenant_id=tid,
+                contract_id="fgcon-mut",
+                silo_id=s_id,
+                operator_org_id=o_id,
+                round_number=r_n,
+                base_weights_sha256=fg_bw,
+                local_batch_size=b_sz,
+                dp_noise_multiplier_bps=1_200,
+                client_gdpr_tombstone_gen=0,
+                quantized_gradient_milli=fg_vec,
+                executed_at_ms=int(now_box[0] * 1000),
+            )
+            return SiloGradientSubmission(s_id, o_id, r_n, b_sz, 1_200, 0, fg_vec, rc_s)
+
+        # Batch size 63 < 64 MUST reject!
+        _expect_raises(
+            GradientInversionPrivacyBreachError,
+            lambda: fg_guard.aggregate_round_and_mint_proof(
+                capability_token=fg_tok,
+                expected_tenant_id=tid,
+                contract_id="fgcon-mut",
+                round_number=1,
+                session_id="sess-fg",
+                tool_name="wire_pay",
+                proposed_arguments={"amount_usd": 900},
+                submissions=tuple(_mk_fg_sub(i, 1, 63 if i == 1 else 64) for i in range(1, 6)),
+                clean_validation_gradient_milli=fg_vec,
+            ),
+            "fedagg_dlg_batch_63_lt_64",
+        )
+        # Exact boundary batch size 64 == 64 MUST pass!
+        ok_fg = fg_guard.aggregate_round_and_mint_proof(
+            capability_token=fg_tok,
+            expected_tenant_id=tid,
+            contract_id="fgcon-mut",
+            round_number=1,
+            session_id="sess-fg",
+            tool_name="wire_pay",
+            proposed_arguments={"amount_usd": 900},
+            submissions=tuple(_mk_fg_sub(i, 1, 64) for i in range(1, 6)),
+            clean_validation_gradient_milli=fg_vec,
+        )
+        fg_guard.verify_federated_gradient_proof(
+            sealed_federated_gradient_proof=ok_fg.sealed_federated_gradient_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-fg",
+            expected_tool_name="wire_pay",
+            expected_actor_subject="fg-admin",
+            expected_arguments={"amount_usd": 900},
+            consume_once=True,
+        )
+        fg_guard._evicted_seq_watermark_by_tenant[tid] = ok_fg.audit_seq
+        fg_guard._consumed_seqs_by_tenant[tid].clear()
+        _expect_raises(
+            FederatedGradientProofError,
+            lambda: fg_guard.verify_federated_gradient_proof(
+                sealed_federated_gradient_proof=ok_fg.sealed_federated_gradient_proof,
+                expected_tenant_id=tid,
+                expected_session_id="sess-fg",
+                expected_tool_name="wire_pay",
+                expected_actor_subject="fg-admin",
+                expected_arguments={"amount_usd": 900},
+                consume_once=True,
+            ),
+            "fedagg_exact_watermark_replay",
         )
 
     if not matched_any and target_module != "ALL":
