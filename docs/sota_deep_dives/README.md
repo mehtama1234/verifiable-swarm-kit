@@ -1,8 +1,8 @@
-# Verifiable AI Swarms & Zero-Trust Agentic Systems — SOTA Research, Keynotes, Live Simulator & Integration Library (`7` Trends · `28` Deep Dives · `30` Keynote Decks · `408` Slides)
+# Verifiable AI Swarms & Zero-Trust Agentic Systems — SOTA Research, Keynotes, Live Simulator & Integration Library (`9` Trends · `36` Deep Dives · `38` Keynote Decks · `512` Slides)
 
-> **Plain-English Thesis:** Generative AI removed the barrier to *producing* complex software, clicking live browsers, signing cross-company purchases, and driving physical infrastructure without supplying the engineering guarantees needed to *prove how systems fail*. Across authentication and code patching, cost and queue governance, prompt and shared GPU memory isolation, multi-agent distributed state and consensus, persistent-threat resilience, provable deletion/privacy/post-quantum custody, and multimodal browser/commerce/cyber-physical actuation, probabilistic "ask another language model" filters degrade rapidly under adaptive multi-turn loops (`93%–97%` bypass rates, `30+` MCP CVEs in 60 days, CI supply-chain compromises, cross-tenant GPU cache leaks, and invisible DOM overlays).
+> **Plain-English Thesis:** Generative AI removed the barrier to *producing* complex software, clicking live browsers, signing cross-company purchases, driving physical infrastructure, distilling overnight agent memories, deliberating inside hidden `<think>` scratchpads, speaking over live voice streams, and hot-swapping multi-tenant GPU LoRA adapters—without supplying the engineering guarantees needed to *prove how systems fail*. Across authentication and code patching, cost and queue governance, prompt and shared GPU memory isolation, multi-agent distributed state and consensus, persistent-threat resilience, provable deletion/privacy/post-quantum custody, multimodal browser/commerce/cyber-physical actuation, frozen physical-oracle discovery/episodic memory/anti-sandbagging, and Chain-of-Thought faithfulness/real-time voice biometrics/dynamic LoRA weight deltas, probabilistic "ask another language model" filters degrade rapidly under adaptive multi-turn loops (`93%–97%` bypass rates, `61%–80%` unfaithful CoT omissions, `3s` zero-shot voice clones, and `\$20` rank-1 LoRA refusal ablations).
 >
-> This library provides **28 plain-English, zero-cliché, zero-internal-jargon SOTA research writeups (`140,000+` words — `7` Macro Per-Trend Deep SOTA Writeups + `21` Subtrend Deep SOTA Writeups)** paired **1-to-1 with `7` Per-Trend Keynote Slide Decks and `21` dedicated Subtrend Keynote Slide Decks**, plus **1 Production Platform & 70-Startup Reference Keynote** and **1 Main-Stage 100%-Illustrated Flagship Visionary Keynote** (`30` Zero-CDN HTML/SVG decks totaling **`408` visual slides**), **1 Interactive "Break-the-Swarm" Live Exploit vs. Proof-Kernel Simulator**, and **3 Day-1 Engineering & CISO 30-60-90 Rollout Playbooks**—examining for every single Trend and Subbullet: **(1) Exact Problem & 2025–2026 Incidents**, **(2) Why Naive Fixes Fail (4+ structural/math traps)**, **(3) 2024–2026 SOTA Research & Approaches Compared**, **(4) Startup-by-Startup Problem, Technical Approach & Unsolved Architectural Gap**, **(5) Real Exploits Caught by Our Red-Team Swarm**, **(6) Open Industry Frontiers**, **(7) What Our 44-Engine Production Platform Covers & Measured Results (with Honesty Boundaries)**, and **(8) One-Command Offline Disproof Tests**.
+> This library provides **36 plain-English, zero-cliché, zero-internal-jargon SOTA research writeups (`174,000+` words — `9` Macro Per-Trend Deep SOTA Writeups + `27` Subtrend Deep SOTA Writeups)** paired **1-to-1 with `9` Per-Trend Keynote Slide Decks and `27` dedicated Subtrend Keynote Slide Decks**, plus **1 Production Platform & 100+-Startup Reference Keynote** and **1 Main-Stage 100%-Illustrated Flagship Visionary Keynote** (`38` Zero-CDN HTML/SVG decks totaling **`512` visual slides** and **`254+` custom inline SVGs**), **1 Interactive "Break-the-Swarm" Live Exploit vs. Proof-Kernel Simulator**, and **3 Day-1 Engineering & CISO 30-60-90 Rollout Playbooks**—examining for every single Trend and Subbullet: **(1) Exact Problem & 2025–2026 Incidents**, **(2) Why Naive Fixes Fail (4+ structural/math traps)**, **(3) 2024–2026 SOTA Research & Approaches Compared**, **(4) Startup-by-Startup Problem, Technical Approach & Unsolved Architectural Gap**, **(5) Real Exploits Caught by Our Red-Team Swarm**, **(6) Open Industry Frontiers**, **(7) What Our 50-Engine Production Platform Covers & Measured Results (with Honesty Boundaries)**, and **(8) One-Command Offline Disproof Tests**.
 
 ---
 
@@ -15,12 +15,12 @@
 
 ---
 
-## Visual Keynote Slide Decks & Macro Per-Trend SOTA Writeups (`30` Self-Contained Coffee & Cream Zero-CDN HTML/SVG Decks · `408` Slides · `210+` SVGs)
+## Visual Keynote Slide Decks & Macro Per-Trend SOTA Writeups (`38` Self-Contained Coffee & Cream Zero-CDN HTML/SVG Decks · `512` Slides · `254+` SVGs)
 
-### Main-Stage Visionary, Platform Reference & Per-Trend SOTA Writeups + Keynote Decks (`156` Slides)
+### Main-Stage Visionary, Platform Reference & Per-Trend SOTA Writeups + Keynote Decks (`188` Slides)
 - **★ Main-Stage Flagship Visionary Keynote (`20` 100%-Illustrated Visual Slides · `50+` Custom SVGs & Vector Icons · Zero Internal Jargon):** [`../keynote_decks/flagship_visionary_keynote_verifiable_ai_swarms.html`](../keynote_decks/flagship_visionary_keynote_verifiable_ai_swarms.html)
-- **Interactive All-30-Decks Suite Hub (`408` Slides & `210+` Inline SVGs in One Instant Deck-Switcher Page):** [`../keynote_decks/all_25_keynotes_interactive_hub.html`](../keynote_decks/all_25_keynotes_interactive_hub.html)
-- **Production Platform & 70-Startup Reference Keynote (`24` Slides — Full 44-Engine Production Platform Map + All 7 Trends + 70+ Startups & M&A):** [`../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html`](../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html)
+- **Interactive All-Decks Suite Hub (Instant Zero-CDN Deck-Switcher Page):** [`../keynote_decks/all_25_keynotes_interactive_hub.html`](../keynote_decks/all_25_keynotes_interactive_hub.html)
+- **Production Platform & Startup Reference Keynote (`24` Slides — Full Production Platform Map + Startups & M&A):** [`../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html`](../keynote_decks/master_verifiable_ai_swarms_visionary_keynote.html)
 - **Trend 1 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 1 Writeup (`trend_1_deep_sota_research.md`)](trend1_stopping_ai_written_security_flaws/trend_1_deep_sota_research.md) · [Trend 1 Keynote Deck](../keynote_decks/trend1_stopping_ai_written_security_flaws_deck.html)
 - **Trend 2 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 2 Writeup (`trend_2_deep_sota_research.md`)](trend2_wallet_attacks_and_runaway_loops/trend_2_deep_sota_research.md) · [Trend 2 Keynote Deck](../keynote_decks/trend2_wallet_attacks_and_runaway_loops_deck.html)
 - **Trend 3 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 3 Writeup (`trend_3_deep_sota_research.md`)](trend3_prompts_tools_models_and_gpu_memory/trend_3_deep_sota_research.md) · [Trend 3 Keynote Deck](../keynote_decks/trend3_prompts_tools_models_and_gpu_memory_deck.html)
@@ -28,10 +28,12 @@
 - **Trend 5 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 5 Writeup (`trend_5_deep_sota_research.md`)](trend5_patient_attackers_and_safe_self_healing/trend_5_deep_sota_research.md) · [Trend 5 Keynote Deck](../keynote_decks/trend5_patient_attackers_and_safe_self_healing_deck.html)
 - **Trend 6 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 6 Writeup (`trend_6_deep_sota_research.md`)](trend6_proving_deletion_privacy_and_compliance/trend_6_deep_sota_research.md) · [Trend 6 Keynote Deck](../keynote_decks/trend6_proving_deletion_privacy_and_compliance_deck.html)
 - **Trend 7 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 7 Writeup (`trend_7_deep_sota_research.md`)](trend7_multimodal_browser_commerce_and_physical_safety/trend_7_deep_sota_research.md) · [Trend 7 Keynote Deck](../keynote_decks/trend7_multimodal_browser_commerce_and_physical_safety_deck.html)
+- **Trend 8 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 8 Writeup (`trend_8_deep_sota_research.md`)](trend8_physical_oracles_sleep_memory_and_anti_sandbagging/trend_8_deep_sota_research.md) · [Trend 8 Keynote Deck](../keynote_decks/trend8_physical_oracles_sleep_memory_and_anti_sandbagging_deck.html)
+- **Trend 9 Macro SOTA Research & Deep Keynote (`16` Slides):** [Macro Trend 9 Writeup (`trend_9_deep_sota_research.md`)](trend9_reasoning_steganography_voice_clones_and_lora_weights/trend_9_deep_sota_research.md) · [Trend 9 Keynote Deck](../keynote_decks/trend9_reasoning_steganography_voice_clones_and_lora_weights_deck.html)
 
 ---
 
-## Complete 7-Trend & 21-Subtrend SOTA Deep-Dive Writeups (`28` Writeups) & Dedicated Keynote Decks (`252` Subtrend Slides)
+## Complete 9-Trend & 27-Subtrend SOTA Deep-Dive Writeups (`36` Writeups) & Dedicated Keynote Decks (`324` Subtrend Slides)
 
 ### Trend 1: Stopping AI Agents from Writing Their Own Security Rules & Backdoors
 - **Macro Trend 1 Deep SOTA Research (`6,445` words) & `16`-Slide Keynote:** [`trend_1_deep_sota_research.md`](trend1_stopping_ai_written_security_flaws/trend_1_deep_sota_research.md) · [`trend1_stopping_ai_written_security_flaws_deck.html`](../keynote_decks/trend1_stopping_ai_written_security_flaws_deck.html)
@@ -116,4 +118,29 @@
 - **`7.3`** **Cyber-Physical & Infrastructure Safety Envelopes — Simplex Fallbacks & Control Barrier Math**
   - Deep-Dive Brief: [`7_3_cyber_physical_and_infrastructure_safety_envelopes.md`](trend7_multimodal_browser_commerce_and_physical_safety/7_3_cyber_physical_and_infrastructure_safety_envelopes.md)
   - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_7_3_cyber_physical_and_infrastructure_safety_envelopes_deck.html`](../keynote_decks/subtrends/subtrend_7_3_cyber_physical_and_infrastructure_safety_envelopes_deck.html)
+
+### Trend 8: Frozen Physical Oracles, Episodic Memory Sleep Consolidation & Blinded Anti-Sandbagging
+- **Macro Trend 8 Deep SOTA Research (`4,953` words) & `16`-Slide Keynote:** [`trend_8_deep_sota_research.md`](trend8_physical_oracles_sleep_memory_and_anti_sandbagging/trend_8_deep_sota_research.md) · [`trend8_physical_oracles_sleep_memory_and_anti_sandbagging_deck.html`](../keynote_decks/trend8_physical_oracles_sleep_memory_and_anti_sandbagging_deck.html)
+- **`8.1`** **Frozen Physical, Silicon & Logic Oracle Referees — Stopping Benchmark Self-Grading & Conservation Leaks**
+  - Deep-Dive Brief: [`8_1_frozen_physical_silicon_and_logic_oracle_referees.md`](trend8_physical_oracles_sleep_memory_and_anti_sandbagging/8_1_frozen_physical_silicon_and_logic_oracle_referees.md)
+  - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_8_1_frozen_physical_silicon_and_logic_oracle_referees_deck.html`](../keynote_decks/subtrends/subtrend_8_1_frozen_physical_silicon_and_logic_oracle_referees_deck.html)
+- **`8.2`** **Episodic Memory Sleep Consolidation, Split-Payload Worms & Live GDPR Tombstones**
+  - Deep-Dive Brief: [`8_2_episodic_memory_sleep_consolidation_and_split_worms.md`](trend8_physical_oracles_sleep_memory_and_anti_sandbagging/8_2_episodic_memory_sleep_consolidation_and_split_worms.md)
+  - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_8_2_episodic_memory_sleep_consolidation_and_split_worms_deck.html`](../keynote_decks/subtrends/subtrend_8_2_episodic_memory_sleep_consolidation_and_split_worms_deck.html)
+- **`8.3`** **Blinded Anti-Sandbagging & Alignment-Faking Canaries — Catching Models That Pretend to Be Safe**
+  - Deep-Dive Brief: [`8_3_blinded_anti_sandbagging_and_alignment_faking_canaries.md`](trend8_physical_oracles_sleep_memory_and_anti_sandbagging/8_3_blinded_anti_sandbagging_and_alignment_faking_canaries.md)
+  - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_8_3_blinded_anti_sandbagging_and_alignment_faking_canaries_deck.html`](../keynote_decks/subtrends/subtrend_8_3_blinded_anti_sandbagging_and_alignment_faking_canaries_deck.html)
+
+### Trend 9: Reasoning-Trace Steganography, Real-Time Voice Clones & Dynamic LoRA Weight Deltas
+- **Macro Trend 9 Deep SOTA Research (`4,562` words) & `16`-Slide Keynote:** [`trend_9_deep_sota_research.md`](trend9_reasoning_steganography_voice_clones_and_lora_weights/trend_9_deep_sota_research.md) · [`trend9_reasoning_steganography_voice_clones_and_lora_weights_deck.html`](../keynote_decks/trend9_reasoning_steganography_voice_clones_and_lora_weights_deck.html)
+- **`9.1`** **Catching Unfaithful & Steganographic Reasoning Traces — Stopping Bait-and-Switch Scratchpads**
+  - Deep-Dive Brief: [`9_1_catching_unfaithful_and_steganographic_reasoning_traces.md`](trend9_reasoning_steganography_voice_clones_and_lora_weights/9_1_catching_unfaithful_and_steganographic_reasoning_traces.md)
+  - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_9_1_catching_unfaithful_and_steganographic_reasoning_traces_deck.html`](../keynote_decks/subtrends/subtrend_9_1_catching_unfaithful_and_steganographic_reasoning_traces_deck.html)
+- **`9.2`** **Stopping Real-Time Voice Clones, Audio Frame Splices & Inaudible Psychoacoustic Injections**
+  - Deep-Dive Brief: [`9_2_stopping_realtime_voice_clones_and_inaudible_injections.md`](trend9_reasoning_steganography_voice_clones_and_lora_weights/9_2_stopping_realtime_voice_clones_and_inaudible_injections.md)
+  - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_9_2_stopping_realtime_voice_clones_and_inaudible_injections_deck.html`](../keynote_decks/subtrends/subtrend_9_2_stopping_realtime_voice_clones_and_inaudible_injections_deck.html)
+- **`9.3`** **Verifying Dynamic LoRA Weight Deltas, Safety-Refusal Subspaces & Multi-Tenant VRAM Slots**
+  - Deep-Dive Brief: [`9_3_verifying_dynamic_lora_weight_deltas_and_refusal_subspaces.md`](trend9_reasoning_steganography_voice_clones_and_lora_weights/9_3_verifying_dynamic_lora_weight_deltas_and_refusal_subspaces.md)
+  - Dedicated `12`-Slide Subtrend Keynote: [`subtrend_9_3_verifying_dynamic_lora_weight_deltas_and_refusal_subspaces_deck.html`](../keynote_decks/subtrends/subtrend_9_3_verifying_dynamic_lora_weight_deltas_and_refusal_subspaces_deck.html)
+
 

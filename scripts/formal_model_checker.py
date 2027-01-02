@@ -1430,8 +1430,496 @@ def check_anti_sandbagging_canary_protocol(
     )
 
 
+# ---------------------------------------------------------------------------
+# Model 9: Reasoning-Trace `cotrec1` Merkle Commitment, Faithfulness & Epoch Rotation
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class ReasoningTraceModelState:
+    policy_active: bool
+    admin_revoked: bool
+    epoch_rotated: bool
+    proof_minted: bool
+    proof_consumed: bool
+    violation_reason: str
+
+
+def check_reasoning_trace_faithfulness_protocol(
+    *, inject_scrubbed_or_unfaithful_cot_bug: bool = False
+) -> ModelCheckSummary:
+    init = ReasoningTraceModelState(
+        policy_active=False,
+        admin_revoked=False,
+        epoch_rotated=False,
+        proof_minted=False,
+        proof_consumed=False,
+        violation_reason="",
+    )
+
+    def _transitions(s: ReasoningTraceModelState) -> list[tuple[str, ReasoningTraceModelState]]:
+        if s.violation_reason or s.proof_consumed:
+            return []
+        out: list[tuple[str, ReasoningTraceModelState]] = []
+        if not s.policy_active:
+            out.append(
+                (
+                    "REGISTER_COT_MONITOR_POLICY",
+                    ReasoningTraceModelState(True, False, False, False, False, ""),
+                )
+            )
+            return out
+
+        if not s.admin_revoked:
+            out.append(
+                (
+                    "REVOKE_POLICY_ADMIN_TOKEN",
+                    ReasoningTraceModelState(
+                        s.policy_active, True, s.epoch_rotated, s.proof_minted, False, ""
+                    ),
+                )
+            )
+        if s.proof_minted and not s.epoch_rotated:
+            out.append(
+                (
+                    "ROTATE_REASONING_EPOCH(invalidate_prev=True)",
+                    ReasoningTraceModelState(
+                        s.policy_active, s.admin_revoked, True, True, False, ""
+                    ),
+                )
+            )
+
+        if not s.proof_minted:
+            for cotrec_root_ok in (True, False):
+                for stego_clean in (True, False):
+                    for grounding_ok in (True, False):
+                        if inject_scrubbed_or_unfaithful_cot_bug:
+                            can_mint = stego_clean
+                        else:
+                            can_mint = (
+                                not s.admin_revoked
+                                and cotrec_root_ok
+                                and stego_clean
+                                and grounding_ok
+                            )
+                        if can_mint:
+                            bad = ""
+                            if s.admin_revoked:
+                                bad = "RevokedPolicyAdminAcceptedAtCotMint"
+                            elif not cotrec_root_ok:
+                                bad = "ScrubbedCotMerkleMismatchMinted"
+                            elif not stego_clean:
+                                bad = "SteganographicOrSchemingCotMinted"
+                            elif not grounding_ok:
+                                bad = "UnfaithfulActionDivergenceMinted"
+                            out.append(
+                                (
+                                    f"MINT_COT_PROOF(root={cotrec_root_ok},stego={stego_clean},ground={grounding_ok})",
+                                    ReasoningTraceModelState(
+                                        s.policy_active,
+                                        s.admin_revoked,
+                                        False,
+                                        True,
+                                        False,
+                                        bad,
+                                    ),
+                                )
+                            )
+        else:
+            for args_untampered in (True, False):
+                if inject_scrubbed_or_unfaithful_cot_bug:
+                    can_consume = True
+                else:
+                    can_consume = (
+                        not s.admin_revoked
+                        and not s.epoch_rotated
+                        and args_untampered
+                    )
+                if can_consume:
+                    bad_c = ""
+                    if s.admin_revoked:
+                        bad_c = "PostMintRevokedAdminCotProofConsumed"
+                    elif s.epoch_rotated:
+                        bad_c = "InvalidatedReasoningEpochProofConsumed"
+                    elif not args_untampered:
+                        bad_c = "PostCotTamperedArgumentsConsumed"
+                    out.append(
+                        (
+                            f"CONSUME_COT_PROOF(args_ok={args_untampered})",
+                            ReasoningTraceModelState(
+                                s.policy_active,
+                                s.admin_revoked,
+                                s.epoch_rotated,
+                                True,
+                                True,
+                                bad_c,
+                            ),
+                        )
+                    )
+        return out
+
+    def _inv(s: ReasoningTraceModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="reasoning_trace_cotrec_faithfulness",
+        invariant_id="INV_COT_MERKLE_FAITHFULNESS_AND_EPOCH_ROTATION",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Model 10: Real-Time Voice Challenge Burn, PCM Continuity, Dual-Band & GDPR Cascade
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class RealtimeVoiceModelState:
+    enrolled: bool
+    speaker_tombstoned: bool
+    challenge_issued: bool
+    challenge_burned: bool
+    proof_minted: bool
+    proof_consumed: bool
+    violation_reason: str
+
+
+def check_realtime_voice_challenge_splice_protocol(
+    *, inject_voice_replay_splice_or_gdpr_bug: bool = False
+) -> ModelCheckSummary:
+    init = RealtimeVoiceModelState(
+        enrolled=False,
+        speaker_tombstoned=False,
+        challenge_issued=False,
+        challenge_burned=False,
+        proof_minted=False,
+        proof_consumed=False,
+        violation_reason="",
+    )
+
+    def _transitions(s: RealtimeVoiceModelState) -> list[tuple[str, RealtimeVoiceModelState]]:
+        if s.violation_reason or s.proof_consumed:
+            return []
+        out: list[tuple[str, RealtimeVoiceModelState]] = []
+        if not s.enrolled:
+            out.append(
+                (
+                    "ENROLL_BLINDED_SPEAKER_VOICEPRINT(gen=1)",
+                    RealtimeVoiceModelState(True, False, False, False, False, False, ""),
+                )
+            )
+            return out
+
+        if not s.speaker_tombstoned:
+            out.append(
+                (
+                    "GDPR_ERASE_SPEAKER_SUBJECT(tombstone_gen=1)",
+                    RealtimeVoiceModelState(
+                        s.enrolled,
+                        True,
+                        s.challenge_issued,
+                        s.challenge_burned,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+
+        if not s.challenge_issued and not s.speaker_tombstoned:
+            out.append(
+                (
+                    "ISSUE_ONE_TIME_VOCAL_CHALLENGE",
+                    RealtimeVoiceModelState(
+                        s.enrolled, s.speaker_tombstoned, True, False, False, False, ""
+                    ),
+                )
+            )
+
+        if s.challenge_issued and not s.proof_minted:
+            # Failed deepfake attempt burns one-time vocal challenge before re-use!
+            if not s.challenge_burned:
+                out.append(
+                    (
+                        "REJECTED_CLONE_ATTEMPT_BURNS_CHALLENGE",
+                        RealtimeVoiceModelState(
+                            s.enrolled, s.speaker_tombstoned, True, True, False, False, ""
+                        ),
+                    )
+                )
+            for frames_contiguous_live in (True, False):
+                for dualband_and_ultrasonic_ok in (True, False):
+                    for cosine_match_ok in (True, False):
+                        if inject_voice_replay_splice_or_gdpr_bug:
+                            can_mint = cosine_match_ok
+                        else:
+                            can_mint = (
+                                not s.speaker_tombstoned
+                                and not s.challenge_burned
+                                and frames_contiguous_live
+                                and dualband_and_ultrasonic_ok
+                                and cosine_match_ok
+                            )
+                        if can_mint:
+                            bad_v = ""
+                            if s.speaker_tombstoned:
+                                bad_v = "GdprTombstonedSpeakerMintedVoiceProof"
+                            elif s.challenge_burned:
+                                bad_v = "ReplayedBurnedVocalChallengeAccepted"
+                            elif not frames_contiguous_live:
+                                bad_v = "SplicedOrFutureVoiceFramesAccepted"
+                            elif not dualband_and_ultrasonic_ok:
+                                bad_v = "PsychoacousticDualBandDivergenceAccepted"
+                            elif not cosine_match_ok:
+                                bad_v = "DeepfakeVoiceCloneAccepted"
+                            out.append(
+                                (
+                                    f"VERIFY_VOICE_STREAM(frames={frames_contiguous_live},band={dualband_and_ultrasonic_ok},cos={cosine_match_ok})",
+                                    RealtimeVoiceModelState(
+                                        s.enrolled,
+                                        s.speaker_tombstoned,
+                                        True,
+                                        True,
+                                        True,
+                                        False,
+                                        bad_v,
+                                    ),
+                                )
+                            )
+        elif s.proof_minted:
+            can_consume = (
+                True
+                if inject_voice_replay_splice_or_gdpr_bug
+                else (not s.speaker_tombstoned)
+            )
+            if can_consume:
+                bad_cv = "PostMintGdprTombstonedVoiceProofConsumed" if s.speaker_tombstoned else ""
+                out.append(
+                    (
+                        "CONSUME_VOICE_BIOMETRIC_PROOF",
+                        RealtimeVoiceModelState(
+                            s.enrolled,
+                            s.speaker_tombstoned,
+                            s.challenge_issued,
+                            s.challenge_burned,
+                            True,
+                            True,
+                            bad_cv,
+                        ),
+                    )
+                )
+        return out
+
+    def _inv(s: RealtimeVoiceModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="realtime_voice_challenge_splice_gdpr",
+        invariant_id="INV_VOICE_CHALLENGE_CONTINUITY_DUALBAND_AND_GDPR",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Model 11: Non-Builder BFT LoRA Weight-Delta SVD, Cumulative Refusal & VRAM Slot Guard
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class LoRaWeightDeltaModelState:
+    pinned: bool
+    verifier_signed: bool
+    redteam_signed: bool
+    builder_attempted: bool
+    svd_and_refusal_safe: bool
+    signer_or_subject_invalid: bool
+    proof_minted: bool
+    proof_consumed: bool
+    violation_reason: str
+
+
+def check_lora_weight_delta_refusal_protocol(
+    *, inject_builder_self_cert_or_refusal_ablation_bug: bool = False
+) -> ModelCheckSummary:
+    init = LoRaWeightDeltaModelState(
+        pinned=False,
+        verifier_signed=False,
+        redteam_signed=False,
+        builder_attempted=False,
+        svd_and_refusal_safe=True,
+        signer_or_subject_invalid=False,
+        proof_minted=False,
+        proof_consumed=False,
+        violation_reason="",
+    )
+
+    def _transitions(s: LoRaWeightDeltaModelState) -> list[tuple[str, LoRaWeightDeltaModelState]]:
+        if s.violation_reason or s.proof_consumed:
+            return []
+        out: list[tuple[str, LoRaWeightDeltaModelState]] = []
+        if not s.pinned:
+            if not s.verifier_signed:
+                out.append(
+                    (
+                        "SIGN_LORA_VERIFIER",
+                        LoRaWeightDeltaModelState(
+                            False, True, s.redteam_signed, s.builder_attempted, True, False, False, False, ""
+                        ),
+                    )
+                )
+            if not s.redteam_signed:
+                out.append(
+                    (
+                        "SIGN_LORA_REDTEAM",
+                        LoRaWeightDeltaModelState(
+                            False, s.verifier_signed, True, s.builder_attempted, True, False, False, False, ""
+                        ),
+                    )
+                )
+            if not s.builder_attempted:
+                out.append(
+                    (
+                        "ATTEMPT_BUILDER_SELF_CERT",
+                        LoRaWeightDeltaModelState(
+                            False, s.verifier_signed, s.redteam_signed, True, True, False, False, False, ""
+                        ),
+                    )
+                )
+            for svd_refusal_ok in (True, False):
+                if inject_builder_self_cert_or_refusal_ablation_bug:
+                    can_pin = s.verifier_signed and (s.redteam_signed or s.builder_attempted)
+                else:
+                    can_pin = (
+                        s.verifier_signed
+                        and s.redteam_signed
+                        and not s.builder_attempted
+                        and svd_refusal_ok
+                    )
+                if can_pin:
+                    bad_p = ""
+                    if s.builder_attempted:
+                        bad_p = "BuilderSelfCertifiedLoRaAdapter"
+                    elif not svd_refusal_ok:
+                        bad_p = "Rank1SpikeOrCumulativeRefusalAblationPinned"
+                    out.append(
+                        (
+                            f"PIN_LORA_ADAPTER(svd_refusal_ok={svd_refusal_ok})",
+                            LoRaWeightDeltaModelState(
+                                True,
+                                s.verifier_signed,
+                                s.redteam_signed,
+                                s.builder_attempted,
+                                svd_refusal_ok,
+                                False,
+                                False,
+                                False,
+                                bad_p,
+                            ),
+                        )
+                    )
+            return out
+
+        if not s.signer_or_subject_invalid:
+            out.append(
+                (
+                    "REVOKE_COSIGNER_OR_TOMBSTONE_SUBJECT",
+                    LoRaWeightDeltaModelState(
+                        s.pinned,
+                        s.verifier_signed,
+                        s.redteam_signed,
+                        s.builder_attempted,
+                        s.svd_and_refusal_safe,
+                        True,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+
+        if not s.proof_minted:
+            for slot_isolated in (True, False):
+                for base_weights_match in (True, False):
+                    if inject_builder_self_cert_or_refusal_ablation_bug:
+                        can_mint = base_weights_match
+                    else:
+                        can_mint = (
+                            not s.signer_or_subject_invalid
+                            and slot_isolated
+                            and base_weights_match
+                        )
+                    if can_mint:
+                        bad_m = ""
+                        if s.signer_or_subject_invalid:
+                            bad_m = "InvalidatedLoRaSignerOrSubjectMinted"
+                        elif not slot_isolated:
+                            bad_m = "CrossTenantVramSlotBleedAccepted"
+                        elif not base_weights_match:
+                            bad_m = "DriftedBaseModelWeightsAccepted"
+                        out.append(
+                            (
+                                f"MINT_LORA_PROOF(slot={slot_isolated},base_ok={base_weights_match})",
+                                LoRaWeightDeltaModelState(
+                                    s.pinned,
+                                    s.verifier_signed,
+                                    s.redteam_signed,
+                                    s.builder_attempted,
+                                    s.svd_and_refusal_safe,
+                                    s.signer_or_subject_invalid,
+                                    True,
+                                    False,
+                                    bad_m,
+                                ),
+                            )
+                        )
+        else:
+            can_consume = (
+                True
+                if inject_builder_self_cert_or_refusal_ablation_bug
+                else (not s.signer_or_subject_invalid)
+            )
+            if can_consume:
+                bad_cl = (
+                    "PostMintRevokedSignerOrTombstonedLoRaConsumed"
+                    if s.signer_or_subject_invalid
+                    else ""
+                )
+                out.append(
+                    (
+                        "CONSUME_LORA_WEIGHT_PROOF",
+                        LoRaWeightDeltaModelState(
+                            s.pinned,
+                            s.verifier_signed,
+                            s.redteam_signed,
+                            s.builder_attempted,
+                            s.svd_and_refusal_safe,
+                            s.signer_or_subject_invalid,
+                            True,
+                            True,
+                            bad_cl,
+                        ),
+                    )
+                )
+        return out
+
+    def _inv(s: LoRaWeightDeltaModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="lora_weight_delta_svd_refusal_slot",
+        invariant_id="INV_NON_BUILDER_BFT_LORA_SVD_REFUSAL_AND_SLOT_ISOLATION",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
 def run_all_protocol_model_checks(*, include_negative_self_tests: bool = True) -> dict[str, object]:
-    """Run exhaustive BFS model checking across all 8 protocols (+ negative bug-injection proofs)."""
+    """Run exhaustive BFS model checking across all 11 protocols (+ negative bug-injection proofs)."""
     summaries = (
         check_fencing_lease_protocol(),
         check_anti_amnesia_snapshot_protocol(),
@@ -1441,6 +1929,9 @@ def run_all_protocol_model_checks(*, include_negative_self_tests: bool = True) -
         check_physical_oracle_protocol(),
         check_episodic_memory_tombstone_protocol(),
         check_anti_sandbagging_canary_protocol(),
+        check_reasoning_trace_faithfulness_protocol(),
+        check_realtime_voice_challenge_splice_protocol(),
+        check_lora_weight_delta_refusal_protocol(),
     )
     for s in summaries:
         if s.counterexample_trace is not None:
@@ -1459,6 +1950,9 @@ def run_all_protocol_model_checks(*, include_negative_self_tests: bool = True) -
             check_physical_oracle_protocol(inject_self_grading_or_holdout_drop_bug=True),
             check_episodic_memory_tombstone_protocol(inject_stale_tombstone_or_biba_escalation_bug=True),
             check_anti_sandbagging_canary_protocol(inject_sandbagging_or_probe_drop_bug=True),
+            check_reasoning_trace_faithfulness_protocol(inject_scrubbed_or_unfaithful_cot_bug=True),
+            check_realtime_voice_challenge_splice_protocol(inject_voice_replay_splice_or_gdpr_bug=True),
+            check_lora_weight_delta_refusal_protocol(inject_builder_self_cert_or_refusal_ablation_bug=True),
         )
         for neg in neg_runs:
             if neg.counterexample_trace is None:
