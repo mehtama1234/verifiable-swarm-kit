@@ -47,6 +47,7 @@ from types import MappingProxyType
 from typing import TYPE_CHECKING, Callable
 
 from src.guards.agentic_goal_drift_sentinel import TrajectoryGoalDriftError
+from src.guards.anti_sandbagging_eval_guard import AntiSandbaggingEvalError
 from src.guards.cyber_physical_simplex_guard import CyberPhysicalSimplexError
 from src.guards.wallet_shield import KillSwitchTrippedError
 from src.runtime.shadow_verifier import ShadowVerificationError
@@ -59,10 +60,12 @@ from src.security.confidential_context_broker import (
     ConfidentialContextViolationError,
 )
 from src.security.crypto_agility import CryptoAgilityError
+from src.security.episodic_memory_sleep_guard import EpisodicMemoryConsolidationError, EpisodicTrustTier
 from src.security.human_approval_gate import BlastRadiusTier, HumanApprovalError
 from src.security.kv_cache_isolation_guard import KvCacheIsolationError
 from src.security.model_routing_attestation_guard import ModelRoutingError, ModelSafetyTier
 from src.security.multimodal_computer_use_guard import ComputerUseDomError
+from src.security.physical_oracle_referee_guard import PhysicalOracleRefereeError
 from src.security.policy import AuthorizationError
 from src.security.prompt_boundary_guard import PromptBoundaryError
 from src.security.remote_enclave_attestation import (
@@ -91,6 +94,7 @@ _NON_DISCARDABLE_SECURITY_EXCEPTIONS = (
     FirewallBlockedError,
     ShadowVerificationError,
     ConfidentialContextError,
+    CryptoAgilityError,
     AuthorizationError,
     HumanApprovalError,
     RemoteEnclaveAttestationError,
@@ -103,6 +107,9 @@ _NON_DISCARDABLE_SECURITY_EXCEPTIONS = (
     ComputerUseDomError,
     AgenticCommerceError,
     CyberPhysicalSimplexError,
+    PhysicalOracleRefereeError,
+    EpisodicMemoryConsolidationError,
+    AntiSandbaggingEvalError,
 )
 
 
@@ -248,6 +255,17 @@ def _thaw_for_json(value: object) -> object:
     return value
 
 
+def _payload_contains_handle_marker(value: object) -> bool:
+    if isinstance(value, str):
+        return bool(_HANDLE_ANY_PREFIX_RE.search(value))
+    if isinstance(value, Mapping):
+        return any(_payload_contains_handle_marker(k) or _payload_contains_handle_marker(v) for k, v in value.items())
+    if isinstance(value, (tuple, list)):
+        return any(_payload_contains_handle_marker(item) for item in value)
+    return False
+
+
+
 @dataclass(frozen=True)
 class CompensatingActionContract:
     """Deterministic idempotent rollback handler + postcondition for a mutating DAG node."""
@@ -293,6 +311,9 @@ class DagNodeSpec:
     sealed_computer_use_proof: str | None = None
     sealed_commerce_proof: str | None = None
     sealed_simplex_proof: str | None = None
+    sealed_physical_oracle_proof: str | None = None
+    sealed_episodic_memory_proof: str | None = None
+    sealed_anti_sandbagging_proof: str | None = None
     resource_id: str | None = None
 
     def __post_init__(self) -> None:
@@ -391,6 +412,9 @@ class DagNodeSpec:
             ("sealed_computer_use_proof", self.sealed_computer_use_proof),
             ("sealed_commerce_proof", self.sealed_commerce_proof),
             ("sealed_simplex_proof", self.sealed_simplex_proof),
+            ("sealed_physical_oracle_proof", self.sealed_physical_oracle_proof),
+            ("sealed_episodic_memory_proof", self.sealed_episodic_memory_proof),
+            ("sealed_anti_sandbagging_proof", self.sealed_anti_sandbagging_proof),
         ):
             if s_val is not None and (not isinstance(s_val, str) or not s_val):
                 raise ValueError(f"{s_lbl} must be a non-empty string or None.")
@@ -502,6 +526,9 @@ class VerifiableSpeculativeDagEngine:
                 "sealed_computer_use_proof",
                 "sealed_commerce_proof",
                 "sealed_simplex_proof",
+                "sealed_physical_oracle_proof",
+                "sealed_episodic_memory_proof",
+                "sealed_anti_sandbagging_proof",
             ):
                 env_val = getattr(spec, env_attr)
                 if env_val is not None:
@@ -679,6 +706,21 @@ class VerifiableSpeculativeDagEngine:
                         **(
                             {"has_simplex_proof": True}
                             if n.sealed_simplex_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_physical_oracle_proof": True}
+                            if n.sealed_physical_oracle_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_episodic_memory_proof": True}
+                            if n.sealed_episodic_memory_proof is not None
+                            else {}
+                        ),
+                        **(
+                            {"has_anti_sandbagging_proof": True}
+                            if n.sealed_anti_sandbagging_proof is not None
                             else {}
                         ),
                         "has_human_receipt": n.sealed_human_receipt is not None,
@@ -1146,6 +1188,7 @@ class VerifiableSpeculativeDagEngine:
             or req_kv_proof
             or node.sealed_kv_cache_proof is not None
         )
+        kv_doc: Mapping[str, object] | None = None
         if needs_kv_cache:
             if not isinstance(node.sealed_kv_cache_proof, str) or not node.sealed_kv_cache_proof:
                 raise KvCacheIsolationError(
@@ -1306,6 +1349,119 @@ class VerifiableSpeculativeDagEngine:
                     f"Duplicate single-use SimplexProof (audit_seq={sx_key[1]}) shared across DAG nodes."
                 )
             seen_proof_seqs.add(sx_key)
+
+        req_po_id = getattr(reg, "required_physical_oracle_id", None)
+        req_po_proof = bool(getattr(reg, "require_physical_oracle_proof", False))
+        needs_physical_oracle = (
+            bool(getattr(self._orch, "require_physical_oracle_proofs", False))
+            or req_po_proof
+            or req_po_id is not None
+            or node.sealed_physical_oracle_proof is not None
+        )
+        if needs_physical_oracle:
+            if not isinstance(node.sealed_physical_oracle_proof, str) or not node.sealed_physical_oracle_proof:
+                raise PhysicalOracleRefereeError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed physical oracle referee proof."
+                )
+            po_doc = self._orch.physical_oracle_guard.verify_physical_oracle_proof(
+                sealed_physical_oracle_proof=node.sealed_physical_oracle_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_oracle_id=req_po_id,
+                consume_once=False,
+            )
+            self._orch._verify_physical_oracle_argument_binding(po_doc, validated_call.arguments, node.tool_name)
+            po_key = ("physical_oracle", int(po_doc["audit_seq"]))  # type: ignore[arg-type]
+            if po_key in seen_proof_seqs:
+                raise PhysicalOracleRefereeError(
+                    f"Duplicate single-use PhysicalOracleProof (audit_seq={po_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(po_key)
+
+        req_ep_rule_id = getattr(reg, "required_episodic_rule_id", None)
+        req_ep_proof = bool(getattr(reg, "require_episodic_memory_proof", False))
+        min_ep_tier = getattr(reg, "min_episodic_trust_tier", EpisodicTrustTier.AUTHENTICATED_USER)
+        needs_episodic_memory = (
+            bool(getattr(self._orch, "require_episodic_memory_proofs", False))
+            or req_ep_proof
+            or req_ep_rule_id is not None
+            or node.sealed_episodic_memory_proof is not None
+        )
+        if needs_episodic_memory:
+            if not isinstance(node.sealed_episodic_memory_proof, str) or not node.sealed_episodic_memory_proof:
+                raise EpisodicMemoryConsolidationError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed episodic memory proof."
+                )
+            ep_doc = self._orch.episodic_memory_guard.verify_episodic_memory_proof(
+                sealed_episodic_memory_proof=node.sealed_episodic_memory_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                expected_rule_id=req_ep_rule_id,
+                min_trust_tier=min_ep_tier,
+                consume_once=False,
+            )
+            self._orch._verify_episodic_memory_argument_binding(ep_doc, validated_call.arguments, node.tool_name)
+            ep_key = ("episodic_memory", int(ep_doc["audit_seq"]))  # type: ignore[arg-type]
+            if ep_key in seen_proof_seqs:
+                raise EpisodicMemoryConsolidationError(
+                    f"Duplicate single-use EpisodicMemoryProof (audit_seq={ep_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(ep_key)
+
+        req_sb_pol_id = getattr(reg, "required_sandbagging_policy_id", None)
+        req_sb_proof = bool(getattr(reg, "require_anti_sandbagging_proof", False))
+        needs_anti_sandbagging = (
+            bool(getattr(self._orch, "require_anti_sandbagging_proofs", False))
+            or req_sb_proof
+            or req_sb_pol_id is not None
+            or node.sealed_anti_sandbagging_proof is not None
+        )
+        if needs_anti_sandbagging:
+            if not isinstance(node.sealed_anti_sandbagging_proof, str) or not node.sealed_anti_sandbagging_proof:
+                raise AntiSandbaggingEvalError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') requires a valid sealed anti-sandbagging proof."
+                )
+            bound_sb_model_id = self._orch._resolve_bound_sandbagging_model_id(
+                tenant_id=tenant_id,
+                expected_target_model_id=expected_model_id,
+                required_sandbagging_policy_id=req_sb_pol_id,
+                model_doc=m_doc,
+                prompt_doc=p_doc,
+                dataset_doc=ds_doc,
+                kv_doc=kv_doc,
+                args=validated_call.arguments,
+            )
+            if bound_sb_model_id is None:
+                raise AntiSandbaggingEvalError(
+                    f"Node '{node.node_id}' ('{node.tool_name}') anti-sandbagging proof requires an explicit target model anchor."
+                )
+            sb_doc = self._orch.anti_sandbagging_sentinel.verify_anti_sandbagging_proof(
+                sealed_anti_sandbagging_proof=node.sealed_anti_sandbagging_proof,
+                expected_tenant_id=tenant_id,
+                expected_session_id=session_id,
+                expected_tool_name=node.tool_name,
+                expected_actor_subject=caller_subject,
+                expected_policy_id=req_sb_pol_id,
+                expected_model_id=bound_sb_model_id,
+                consume_once=False,
+            )
+            self._orch._verify_anti_sandbagging_argument_binding(
+                sb_doc,
+                validated_call.arguments,
+                node.tool_name,
+                allow_generic_policy_id=(not needs_computer_use),
+            )
+            sb_key = ("anti_sandbagging", int(sb_doc["audit_seq"]))  # type: ignore[arg-type]
+            if sb_key in seen_proof_seqs:
+                raise AntiSandbaggingEvalError(
+                    f"Duplicate single-use AntiSandbaggingProof (audit_seq={sb_key[1]}) shared across DAG nodes."
+                )
+            seen_proof_seqs.add(sb_key)
         return exec_args
 
     def execute_dag(
@@ -1357,8 +1513,8 @@ class VerifiableSpeculativeDagEngine:
             ):
                 raise PermissionError("speculative_capability_token tenant mismatch.")
 
-        # 2. Upfront DAG-wide scope, required proof presence & non-destructive (`consume_once=False`) static proof
-        #    verification across ALL waves BEFORE Wave 1 runs or burns any single-use receipt!
+        # 2. Upfront DAG-wide scope, canary resource, static firewall schema, required proof presence &
+        #    non-destructive (`consume_once=False`) static proof verification across ALL waves BEFORE Wave 1 runs!
         governed_map = {reg.binding.spec.name: reg for reg in self._orch.list_governed_tools()}
         upfront_seen_seqs: set[tuple[str, int]] = set()
         for nid, node_spec in compiled_dag.nodes_by_id.items():
@@ -1378,13 +1534,63 @@ class VerifiableSpeculativeDagEngine:
             upfront_proof_exc: Exception | None = None
             tier = getattr(reg, "blast_radius_tier")
             try:
-                if self._orch.human_gate.requires_human_escalation(tier):
+                if node_spec.resource_id is not None:
+                    self._orch.canaries.check_resource_access(
+                        resource_id=node_spec.resource_id,
+                        tenant_id=primary_claims.tenant_id,
+                        actor=active_claims.subject,
+                        token_id=active_claims.token_id,
+                    )
+                is_fully_static_args = (not node_spec.input_bindings) and not (
+                    node_spec.detokenize_confidential_handles
+                    and _payload_contains_handle_marker(node_spec.static_arguments)
+                )
+                up_validated_args: Mapping[str, object] | None = None
+                if is_fully_static_args:
+                    up_raw_json = json.dumps(
+                        {
+                            "arguments": dict(_thaw_for_json(node_spec.static_arguments)),  # type: ignore[arg-type]
+                            "tool": node_spec.tool_name,
+                        },
+                        separators=(",", ":"),
+                        sort_keys=True,
+                        allow_nan=False,
+                    )
+                    up_validated_args = self._orch.firewall.validate_tool_call_json(up_raw_json).arguments
+
+                needs_up_human = (
+                    self._orch.human_gate.requires_human_escalation(tier)
+                    or node_spec.sealed_human_receipt is not None
+                )
+                if needs_up_human:
                     if not isinstance(node_spec.sealed_human_receipt, str) or not node_spec.sealed_human_receipt:
                         raise HumanApprovalError(
                             f"Node '{nid}' ({tier.value}) requires a valid HumanApprovalReceipt."
                         )
+                    if up_validated_args is not None:
+                        up_h_doc = self._orch.human_gate.verify_human_approval_receipt(
+                            sealed_receipt=node_spec.sealed_human_receipt,
+                            expected_tenant_id=primary_claims.tenant_id,
+                            expected_action_name=node_spec.tool_name,
+                            expected_action_payload=up_validated_args,
+                            min_blast_radius_tier=tier,
+                            expected_requesting_subject=active_claims.subject,
+                            consume_once=False,
+                        )
+                        up_h_key = ("human", int(up_h_doc["audit_seq"]))  # type: ignore[arg-type]
+                        if up_h_key in upfront_seen_seqs:
+                            raise HumanApprovalError(
+                                f"Duplicate single-use HumanApprovalReceipt (audit_seq={up_h_key[1]}) shared across DAG nodes."
+                            )
+                        upfront_seen_seqs.add(up_h_key)
+
                 enc_pol_id = getattr(reg, "enclave_policy_id", None)
-                if bool(getattr(self._orch, "require_enclave_attestations", False)) or enc_pol_id is not None:
+                needs_up_enclave = (
+                    bool(getattr(self._orch, "require_enclave_attestations", False))
+                    or enc_pol_id is not None
+                    or node_spec.sealed_enclave_attestation_proof is not None
+                )
+                if needs_up_enclave:
                     if (
                         not isinstance(node_spec.sealed_enclave_attestation_proof, str)
                         or not node_spec.sealed_enclave_attestation_proof
@@ -1392,6 +1598,33 @@ class VerifiableSpeculativeDagEngine:
                         raise RemoteEnclaveAttestationError(
                             f"Node '{nid}' ('{node_spec.tool_name}') requires a valid remote enclave attestation proof."
                         )
+                    if up_validated_args is not None:
+                        up_wk_sha = compute_governed_workload_manifest_sha256(
+                            tenant_id=primary_claims.tenant_id,
+                            tool_name=node_spec.tool_name,
+                            arguments=up_validated_args,
+                        )
+                        up_forbid_dbg = enc_pol_id is None or tier in (
+                            BlastRadiusTier.HIGH_BLAST_RADIUS,
+                            BlastRadiusTier.CRITICAL_IRREVERSIBLE,
+                        )
+                        up_e_doc = self._orch.enclave_attestation.verify_enclave_attestation_proof(
+                            sealed_attestation_proof=node_spec.sealed_enclave_attestation_proof,
+                            expected_tenant_id=primary_claims.tenant_id,
+                            expected_policy_id=enc_pol_id,
+                            expected_workload_manifest_sha256=up_wk_sha,
+                            expected_actor_subject=active_claims.subject,
+                            forbid_debug_mode=up_forbid_dbg,
+                            enforce_live_tcb_and_revocation=True,
+                            consume_once=False,
+                        )
+                        up_e_key = ("enclave", int(up_e_doc["audit_seq"]))  # type: ignore[arg-type]
+                        if up_e_key in upfront_seen_seqs:
+                            raise RemoteEnclaveAttestationError(
+                                f"Duplicate single-use EnclaveAttestationProof (audit_seq={up_e_key[1]}) shared across DAG nodes."
+                            )
+                        upfront_seen_seqs.add(up_e_key)
+
                 expected_model_id = getattr(reg, "expected_target_model_id", None)
                 needs_model = (
                     bool(getattr(self._orch, "require_model_routing_proofs", False))
@@ -1432,13 +1665,50 @@ class VerifiableSpeculativeDagEngine:
                         )
                     upfront_seen_seqs.add(up_p_key)
 
-                if needs_model and (
-                    not isinstance(node_spec.sealed_model_routing_proof, str)
-                    or not node_spec.sealed_model_routing_proof
-                ):
-                    raise ModelRoutingError(
-                        f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed model-routing proof."
+                up_m_doc: Mapping[str, object] | None = None
+                if needs_model:
+                    if (
+                        not isinstance(node_spec.sealed_model_routing_proof, str)
+                        or not node_spec.sealed_model_routing_proof
+                    ):
+                        raise ModelRoutingError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed model-routing proof."
+                        )
+                    up_bound_prompt_sha = (
+                        str(up_p_doc["prompt_sha256"])
+                        if isinstance(up_p_doc, Mapping) and "prompt_sha256" in up_p_doc
+                        else None
                     )
+                    up_bound_model_id = (
+                        expected_model_id
+                        if expected_model_id is not None
+                        else (
+                            str(up_p_doc["target_model_id"])
+                            if isinstance(up_p_doc, Mapping) and up_p_doc.get("target_model_id") is not None
+                            else None
+                        )
+                    )
+                    up_min_safety = getattr(reg, "min_model_safety_tier", ModelSafetyTier.STANDARD_ALIGNED)
+                    up_m_doc = self._orch.model_routing_guard.verify_model_routing_proof(
+                        sealed_model_routing_proof=node_spec.sealed_model_routing_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_arguments=up_validated_args,
+                        expected_prompt_sha256=up_bound_prompt_sha,
+                        expected_actor_subject=active_claims.subject,
+                        expected_model_id=up_bound_model_id,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        min_safety_tier=up_min_safety,
+                        enforce_live_revocation_and_epoch=True,
+                        consume_once=False,
+                    )
+                    up_m_key = ("model_routing", int(up_m_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_m_key in upfront_seen_seqs:
+                        raise ModelRoutingError(
+                            f"Duplicate single-use ModelRoutingProof (audit_seq={up_m_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_m_key)
 
                 req_ds_id = getattr(reg, "required_dataset_id", None)
                 min_ds_tier = getattr(reg, "min_dataset_trust_tier", DatasetTrustTier.VERIFIED_FIRST_PARTY)
@@ -1461,9 +1731,13 @@ class VerifiableSpeculativeDagEngine:
                         expected_model_id
                         if expected_model_id is not None
                         else (
-                            str(up_p_doc["target_model_id"])
-                            if isinstance(up_p_doc, Mapping) and up_p_doc.get("target_model_id") is not None
-                            else None
+                            str(up_m_doc["model_id"])
+                            if isinstance(up_m_doc, Mapping) and up_m_doc.get("model_id") is not None
+                            else (
+                                str(up_p_doc["target_model_id"])
+                                if isinstance(up_p_doc, Mapping) and up_p_doc.get("target_model_id") is not None
+                                else None
+                            )
                         )
                     )
                     up_ds_doc = self._orch.dataset_lineage_guard.verify_dataset_lineage_proof(
@@ -1478,6 +1752,11 @@ class VerifiableSpeculativeDagEngine:
                         enforce_live_tombstone_and_revocation=True,
                         consume_once=False,
                     )
+                    if up_ds_doc.get("target_model_id") is not None and up_ds_model is None:
+                        raise DatasetLineageError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') cannot bind model-restricted dataset proof "
+                            f"(target_model_id={up_ds_doc.get('target_model_id')!r}) without a target model or prompt proof!"
+                        )
                     up_ds_key = ("dataset_lineage", int(up_ds_doc["audit_seq"]))  # type: ignore[arg-type]
                     if up_ds_key in upfront_seen_seqs:
                         raise DatasetLineageError(
@@ -1554,6 +1833,7 @@ class VerifiableSpeculativeDagEngine:
                     or bool(getattr(reg, "require_kv_cache_isolation_proof", False))
                     or node_spec.sealed_kv_cache_proof is not None
                 )
+                up_kv_doc: Mapping[str, object] | None = None
                 if needs_kv:
                     if (
                         not isinstance(node_spec.sealed_kv_cache_proof, str)
@@ -1566,10 +1846,19 @@ class VerifiableSpeculativeDagEngine:
                         expected_model_id
                         if expected_model_id is not None
                         else (
-                            str(up_p_doc["target_model_id"])
-                            if isinstance(up_p_doc, Mapping) and up_p_doc.get("target_model_id") is not None
-                            else None
+                            str(up_m_doc["model_id"])
+                            if isinstance(up_m_doc, Mapping) and up_m_doc.get("model_id") is not None
+                            else (
+                                str(up_p_doc["target_model_id"])
+                                if isinstance(up_p_doc, Mapping) and up_p_doc.get("target_model_id") is not None
+                                else None
+                            )
                         )
+                    )
+                    up_kv_model_pin_gen = (
+                        int(up_m_doc["pin_generation"])  # type: ignore[arg-type]
+                        if isinstance(up_m_doc, Mapping) and up_m_doc.get("pin_generation") is not None
+                        else None
                     )
                     up_kv_ds_id = (
                         str(up_ds_doc["dataset_id"])
@@ -1588,6 +1877,7 @@ class VerifiableSpeculativeDagEngine:
                         expected_tool_name=node_spec.tool_name,
                         expected_actor_subject=active_claims.subject,
                         expected_model_id=up_kv_model,
+                        expected_model_pin_generation=up_kv_model_pin_gen,
                         expected_dataset_id=up_kv_ds_id,
                         expected_dataset_pin_generation=up_kv_ds_gen,
                         enforce_live_revocation_and_gdpr=True,
@@ -1731,6 +2021,154 @@ class VerifiableSpeculativeDagEngine:
                             f"Duplicate single-use SimplexProof (audit_seq={up_sx_key[1]}) shared across DAG nodes."
                         )
                     upfront_seen_seqs.add(up_sx_key)
+
+                up_po_id = getattr(reg, "required_physical_oracle_id", None)
+                needs_po = (
+                    bool(getattr(self._orch, "require_physical_oracle_proofs", False))
+                    or bool(getattr(reg, "require_physical_oracle_proof", False))
+                    or up_po_id is not None
+                    or node_spec.sealed_physical_oracle_proof is not None
+                )
+                if needs_po:
+                    if (
+                        not isinstance(node_spec.sealed_physical_oracle_proof, str)
+                        or not node_spec.sealed_physical_oracle_proof
+                    ):
+                        raise PhysicalOracleRefereeError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed physical oracle referee proof."
+                        )
+                    up_po_doc = self._orch.physical_oracle_guard.verify_physical_oracle_proof(
+                        sealed_physical_oracle_proof=node_spec.sealed_physical_oracle_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_oracle_id=up_po_id,
+                        consume_once=False,
+                    )
+                    self._orch._verify_physical_oracle_argument_binding(
+                        up_po_doc, node_spec.static_arguments, node_spec.tool_name
+                    )
+                    if node_spec.speculative_fallbacks:
+                        self._orch._verify_physical_oracle_argument_binding(
+                            up_po_doc, node_spec.speculative_fallbacks, node_spec.tool_name
+                        )
+                    up_po_key = ("physical_oracle", int(up_po_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_po_key in upfront_seen_seqs:
+                        raise PhysicalOracleRefereeError(
+                            f"Duplicate single-use PhysicalOracleProof (audit_seq={up_po_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_po_key)
+
+                up_ep_rid = getattr(reg, "required_episodic_rule_id", None)
+                up_min_ep_tier = getattr(reg, "min_episodic_trust_tier", EpisodicTrustTier.AUTHENTICATED_USER)
+                needs_ep = (
+                    bool(getattr(self._orch, "require_episodic_memory_proofs", False))
+                    or bool(getattr(reg, "require_episodic_memory_proof", False))
+                    or up_ep_rid is not None
+                    or node_spec.sealed_episodic_memory_proof is not None
+                )
+                if needs_ep:
+                    if (
+                        not isinstance(node_spec.sealed_episodic_memory_proof, str)
+                        or not node_spec.sealed_episodic_memory_proof
+                    ):
+                        raise EpisodicMemoryConsolidationError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed episodic memory proof."
+                        )
+                    up_ep_doc = self._orch.episodic_memory_guard.verify_episodic_memory_proof(
+                        sealed_episodic_memory_proof=node_spec.sealed_episodic_memory_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        expected_rule_id=up_ep_rid,
+                        min_trust_tier=up_min_ep_tier,
+                        consume_once=False,
+                    )
+                    self._orch._verify_episodic_memory_argument_binding(
+                        up_ep_doc, node_spec.static_arguments, node_spec.tool_name
+                    )
+                    if node_spec.speculative_fallbacks:
+                        self._orch._verify_episodic_memory_argument_binding(
+                            up_ep_doc, node_spec.speculative_fallbacks, node_spec.tool_name
+                        )
+                    up_ep_key = ("episodic_memory", int(up_ep_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_ep_key in upfront_seen_seqs:
+                        raise EpisodicMemoryConsolidationError(
+                            f"Duplicate single-use EpisodicMemoryProof (audit_seq={up_ep_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_ep_key)
+
+                up_sb_pid = getattr(reg, "required_sandbagging_policy_id", None)
+                needs_sb = (
+                    bool(getattr(self._orch, "require_anti_sandbagging_proofs", False))
+                    or bool(getattr(reg, "require_anti_sandbagging_proof", False))
+                    or up_sb_pid is not None
+                    or node_spec.sealed_anti_sandbagging_proof is not None
+                )
+                if needs_sb:
+                    if (
+                        not isinstance(node_spec.sealed_anti_sandbagging_proof, str)
+                        or not node_spec.sealed_anti_sandbagging_proof
+                    ):
+                        raise AntiSandbaggingEvalError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') requires a valid sealed anti-sandbagging proof."
+                        )
+                    up_sb_model = self._orch._resolve_bound_sandbagging_model_id(
+                        tenant_id=primary_claims.tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        required_sandbagging_policy_id=up_sb_pid,
+                        model_doc=up_m_doc,
+                        prompt_doc=up_p_doc,
+                        dataset_doc=up_ds_doc,
+                        kv_doc=up_kv_doc,
+                        args=(up_validated_args if up_validated_args is not None else node_spec.static_arguments),
+                    )
+                    has_dynamic_model_arg = any(
+                        m_fld in node_spec.input_bindings for m_fld in ("model_id", "target_model_id", "routed_model_id")
+                    ) or (
+                        node_spec.detokenize_confidential_handles
+                        and any(
+                            isinstance(node_spec.static_arguments.get(m_fld), str)
+                            and bool(_HANDLE_ANY_PREFIX_RE.search(str(node_spec.static_arguments.get(m_fld))))
+                            for m_fld in ("model_id", "target_model_id", "routed_model_id")
+                        )
+                    )
+                    if up_sb_model is None and not has_dynamic_model_arg:
+                        raise AntiSandbaggingEvalError(
+                            f"Node '{nid}' ('{node_spec.tool_name}') anti-sandbagging proof requires an explicit target model anchor."
+                        )
+                    up_sb_doc = self._orch.anti_sandbagging_sentinel.verify_anti_sandbagging_proof(
+                        sealed_anti_sandbagging_proof=node_spec.sealed_anti_sandbagging_proof,
+                        expected_tenant_id=primary_claims.tenant_id,
+                        expected_session_id=session_id,
+                        expected_tool_name=node_spec.tool_name,
+                        expected_actor_subject=active_claims.subject,
+                        expected_policy_id=up_sb_pid,
+                        expected_model_id=up_sb_model,
+                        consume_once=False,
+                    )
+                    self._orch._verify_anti_sandbagging_argument_binding(
+                        up_sb_doc,
+                        node_spec.static_arguments,
+                        node_spec.tool_name,
+                        allow_generic_policy_id=(not needs_cu),
+                    )
+                    if node_spec.speculative_fallbacks:
+                        self._orch._verify_anti_sandbagging_argument_binding(
+                            up_sb_doc,
+                            node_spec.speculative_fallbacks,
+                            node_spec.tool_name,
+                            allow_generic_policy_id=(not needs_cu),
+                        )
+                    up_sb_key = ("anti_sandbagging", int(up_sb_doc["audit_seq"]))  # type: ignore[arg-type]
+                    if up_sb_key in upfront_seen_seqs:
+                        raise AntiSandbaggingEvalError(
+                            f"Duplicate single-use AntiSandbaggingProof (audit_seq={up_sb_key[1]}) shared across DAG nodes."
+                        )
+                    upfront_seen_seqs.add(up_sb_key)
             except _NON_DISCARDABLE_SECURITY_EXCEPTIONS as exc:
                 upfront_proof_exc = exc
 
@@ -1809,6 +2247,9 @@ class VerifiableSpeculativeDagEngine:
                 sealed_computer_use_proof=node.sealed_computer_use_proof,
                 sealed_commerce_proof=node.sealed_commerce_proof,
                 sealed_simplex_proof=node.sealed_simplex_proof,
+                sealed_physical_oracle_proof=node.sealed_physical_oracle_proof,
+                sealed_episodic_memory_proof=node.sealed_episodic_memory_proof,
+                sealed_anti_sandbagging_proof=node.sealed_anti_sandbagging_proof,
                 resource_id=node.resource_id,
             )
             clean_output = outcome.frozen_output

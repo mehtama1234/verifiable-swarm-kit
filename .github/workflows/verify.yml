@@ -91,6 +91,9 @@ jobs:
       - name: Run North Star 15.0 computer-use DOM guard, A2A commerce escrow & cyber-physical Simplex CBF gate
         run: python3 scripts/run_north_star_v15_demo.py --self-test
 
+      - name: Run North Star 16.0 physical oracle referee, episodic memory sleep consolidation & anti-sandbagging canary gate
+        run: python3 scripts/run_north_star_v16_demo.py --self-test
+
       - name: Run unified VSK CLI verification & governance gate
         run: python3 scripts/vsk_cli.py verify
 

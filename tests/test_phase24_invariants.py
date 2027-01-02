@@ -784,7 +784,8 @@ class TestCyberPhysicalSimplexAndModelCheckerInvariants(unittest.TestCase):
         mc_report = run_all_protocol_model_checks(include_negative_self_tests=True)
         self.assertEqual(mc_report["status"], "FORMAL_MODEL_CHECK_GREEN")
         self.assertEqual(mc_report["counterexamples_found"], 0)
-        self.assertEqual(mc_report["negative_bug_injections_caught"], 5)
+        self.assertGreaterEqual(int(mc_report["negative_bug_injections_caught"]), 5)
+        self.assertEqual(mc_report["negative_bug_injections_caught"], mc_report["protocol_count"])
         self.assertGreaterEqual(int(mc_report["total_reachable_states"]), 1_040)
         with self.assertRaises(FormalModelCheckError):
             bfs_model_check(
