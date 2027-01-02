@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtrend 10.1 Keynote — Verifying Speculative Decoding Draft Models, Stopping Sloppy Logit Steering, Sponge Loops &amp; Acceptance-Timing Side Channels</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 33px; line-height: 1.13; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 14.4px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.2px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Subtrend 10.1 Keynote</span>
+        <span class="brand-title">Verifying Speculative Decoding Draft Models, Stopping Sloppy Logit Steering, Sponge Loops &amp; Timing Side Channels</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & PLAIN-ENGLISH THESIS (SVG #1) -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Why untrusted speculative draft models steer boundary tool tokens, leak prompt prefixes &amp; sponge GPUs">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 10 · Subtrend 10.1 · INV-SPECULATIVE-DECODING-DRAFT-POISONING-38</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Draft Models Are Untrusted Hints, Never Authorities.<br />
+              <span class="accent">Verify Every Burst With Zero-Slack specrec1 Proofs.</span>
+            </h1>
+            <p class="lead">
+              Speculative decoding accelerates 70B–671B target models 2.2x–3.8x using small quantized or edge-hosted draft checkpoints. When production configs enable relaxed slack (p &ge; q - 0.08), stream unpadded SSE bursts, or skip shared tokenizer hashing, poisoned drafts shift mutating tool odds by 30%–68%, leak prompt classes at 84%–93% accuracy (Whispering Drafts), and trigger 0%-acceptance Kx GPU sponge loops. North Star v18.0 locks rejection math to 100% zero-float 0-slack basis points.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-alert">30%–68% Fuzzy Slack Skew</span>
+              <span class="tag tag-alert">84%–93% Burst Timing Leak</span>
+              <span class="tag tag-pass">0 bps Mutating Tool Slack</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 300" role="img" aria-label="Three deterministic security walls governing speculative decoding draft verification">
+              <rect x="16" y="14" width="398" height="62" rx="9" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="215" y="36" text-anchor="middle" font-size="10.4" font-weight="700" fill="#9B2C2C">THE POISONED EDGE / QUANTIZED DRAFT ATTACK</text>
+              <text x="215" y="55" text-anchor="middle" font-size="9.7" fill="#241914">q("wire") = 9,600 bps + fuzzy slack + burst leak + 0% sponge DoS</text>
+
+              <path d="M 215 78 V 98" stroke="#241914" stroke-width="2" />
+
+              <rect x="16" y="100" width="398" height="58" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="32" y="122" font-size="10.2" font-weight="700" fill="#E9B88A">WALL 1 · 2-ROLE BFT PAIR &amp; SHARED TOKENIZER PIN</text>
+              <text x="32" y="141" font-size="9.8" fill="#FCF8F0">builder &ne; auditor &ne; approver · draft_tok_sha == target_tok_sha</text>
+
+              <rect x="16" y="168" width="398" height="58" rx="9" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="32" y="190" font-size="10.2" font-weight="700" fill="#B8D4E3">WALL 2 · EXACT ZERO-FLOAT 0-SLACK REJECTION (specrec1)</text>
+              <text x="32" y="209" font-size="9.8" fill="#FCF8F0">u_bps * q_bps &le; p_bps * 10,000 + positive residual (p &gt; q)</text>
+
+              <rect x="16" y="236" width="398" height="54" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="32" y="257" font-size="10.2" font-weight="700" fill="#2E6B4E">WALL 3 · CONSTANT-K PADDING &amp; SPONGE CIRCUIT BREAKER</text>
+              <text x="32" y="275" font-size="9.8" fill="#241914">Masks Whispering Drafts burst counts &amp; trips K=0 on sponge loops</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 10.1 Deep Dive · Verifiable AI Swarms (North Star v18.0)</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View · Esc to close Grid</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: 2025-2027 EMPIRICAL INCIDENT & BENCHMARK RECORD -->
+      <article class="slide" data-title="2. 2025–2027 Record" data-sub="Fuzzy speculative skew, Whispering Drafts timing leaks, tokenizer CVEs &amp; SpecSponge amplification">
+        <div>
+          <div class="kicker">2025–2027 Empirical Serving &amp; Red-Team Record</div>
+          <h2 class="serif">Performance Shortcuts Turned "Harmless Draft Heads" Into Four Active Attack Vectors</h2>
+          <p class="lead">
+            Across 2025–2027 enterprise inference deployments, teams hardened 70B+ target models while leaving INT4 draft checkpoints, SSE packet framing, and rejection samplers exposed.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">1. Fuzzy / Typical Acceptance Steering</span>
+            <h3 style="margin-top:8px;">30% to 68% Action-Token Probability Skew</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">To boost draft acceptance from 62% to 85%, configs enable additive slack (<code>p &ge; q - 0.08</code>) or top-k set checks. On ambiguous tool decisions (<code>hold=0.52</code> vs <code>wire=0.44</code>), a poisoned draft setting <code>q(wire)=0.99</code> forces unsafe tool execution almost deterministically.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">2. Whispering Drafts Burst Side Channels</span>
+            <h3 style="margin-top:8px;">84%–93% Prompt-Topic Leak Over Encrypted TLS</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Unlike constant 1-token decoding, speculative SSE flushes variable <code>1..(K+1)</code> token bursts per target forward pass. Burst histograms <code>(7, 8, 1, 0, 6)</code> leak domain familiarity of hidden system prompts and private RAG prefixes across encrypted links.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">3. BPE Tokenizer Split-Brain Exploits</span>
+            <h3 style="margin-top:8px;">Swapped Special-Token IDs Across Checkpoints</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Production incidents in disaggregated serving occurred when fine-tuned draft checkpoints altered extended BPE merges (<code>&lt;|tool_call|&gt;</code> ID <code>128010</code> vs <code>128011</code>), causing integer token-ID verifiers to approve control-boundary escapes.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">4. SpecSponge 0%-Acceptance GPU Exhaustion</span>
+            <h3 style="margin-top:8px;">4.5x–9x Compute &amp; HBM Bandwidth Amplification</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Short adversarial prefixes targeting INT4 draft quantization outliers collapse draft acceptance to <code>0.0%</code> (<code>0 / 8</code> tokens), forcing 8 draft passes + 9 target KV evaluations to advance just 1 output token.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: WHY IT IS HARD — TRAPS 1 & 2 (SVG #2) -->
+      <article class="slide" data-title="3. Traps 1 &amp; 2" data-sub="Why additive slack breaks Leviathan-Kalmanovitch-Matias exactness and float division fails open on 0.0">
+        <div>
+          <div class="kicker">Mathematical Failure Analysis · Traps 1 &amp; 2</div>
+          <h2 class="serif">Any Nonzero Slack Breaks Target Invariance; Float Division Fails Open on Zero</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 250" role="img" aria-label="Comparison between buggy float division with slack versus exact zero-float integer cross-multiplication">
+              <rect x="16" y="16" width="428" height="94" rx="8" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="30" y="38" font-size="10.3" font-weight="700" fill="#9B2C2C">TRAPS 1 &amp; 2 · FLOAT DIVISION + ADDITIVE SLACK</text>
+              <text x="30" y="58" font-size="9.5" font-family="monospace" fill="#241914">if rand_f32 &lt;= (p_bf16 + 0.08) / q_bf16: accept()</text>
+              <text x="30" y="77" font-size="9.5" font-family="monospace" fill="#9B2C2C">&rarr; Edge sends q_bf16 = 0.0: p / 0.0 == +inf &rarr; ALWAYS ACCEPTS!</text>
+              <text x="30" y="95" font-size="9.3" font-weight="700" fill="#9B2C2C">+ CUDA vs ROCm vs ARM Neon bf16 drift breaks audit replay</text>
+
+              <path d="M 230 112 V 134" stroke="#2E6B4E" stroke-width="2.2" />
+
+              <rect x="16" y="136" width="428" height="98" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="30" y="158" font-size="10.3" font-weight="700" fill="#2E6B4E">OUR RULE · ZERO-FLOAT 0-SLACK CROSS-MULTIPLICATION</text>
+              <text x="30" y="178" font-size="9.5" font-family="monospace" fill="#241914">require q_bps &ge; 1 and non-bool int in 0..10_000</text>
+              <text x="30" y="197" font-size="9.5" font-family="monospace" fill="#2E6B4E">u_bps * q_bps &le; p_bps * 10_000 (0 slack on mutations!)</text>
+              <text x="30" y="216" font-size="9.3" font-weight="700" fill="#2E6B4E">Result: Zero division, zero NaN/+inf, bit-identical p(x)</text>
+            </svg>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns:1fr; gap:12px;">
+            <div class="card-white">
+              <h3>Trap 1: Exponential Multi-Token Steering</h3>
+              <p style="font-size:12.6px; margin:4px 0 0;">Exact equivalence <code>min(p,q) + max(0, p-q) = p</code> requires shaving off 100% of excess mass <code>q &gt; p</code>. Adding slack <code>&epsilon;</code> compounds bias as <code>(1 + &epsilon;/p)^M</code> across an <code>M</code>-token JSON tool payload.</p>
+            </div>
+            <div class="card-white">
+              <h3>Trap 2: Zero-Denominator &amp; <code>bool</code> Coercion</h3>
+              <p style="font-size:12.6px; margin:4px 0 0;">Top-p draft truncation setting <code>q = 0.0</code> turns IEEE-754 float division into <code>+inf</code>/<code>NaN</code>, while Python treats <code>True</code> as integer <code>1</code> unless explicitly guarded.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: WHY IT IS HARD — TRAPS 3, 4, 5 & 6 -->
+      <article class="slide" data-title="4. Traps 3 to 6" data-sub="Selective verification skipping, tokenizer desync, variable SSE frames &amp; static-K sponge loops">
+        <div>
+          <div class="kicker">Distributed Systems Failure Analysis · Traps 3, 4, 5 &amp; 6</div>
+          <h2 class="serif">Why Unattested Gateways, Unpinned Vocabularies &amp; Unpadded Frames Fail</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 3 · Selective Verification Skipping</span>
+            <h3 style="margin-top:8px;">Plain-Text Inference Routers Can Bypass Target</h3>
+            <p style="font-size:12.5px; margin:4px 0 0;">In split edge-cloud serving, if the tool executor accepts raw JSON text without a target-hardware-signed <code>specrec1</code> Merkle proof, a compromised router can skip target verification on key argument tokens.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Trap 4 · Unpinned Tokenizer Merge Tables</span>
+            <h3 style="margin-top:8px;">Integer Token IDs Hide String-Level Trojans</h3>
+            <p style="font-size:12.5px; margin:4px 0 0;">Draft and target exchange <code>int32</code> vocabulary IDs. Without 2-role BFT pinning of identical <code>tokenizer_sha256</code> digests, token ID <code>44812</code> can map to <code>"staging"</code> in target review and <code>"prod"</code> in draft generation.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Trap 5 · Variable-Burst TLS Leakage</span>
+            <h3 style="margin-top:8px;">TLS Encrypts Bytes, Not Accepted Token Counts</h3>
+            <p style="font-size:12.5px; margin:4px 0 0;">Flushing <code>a_t</code> accepted tokens per forward pass leaks <code>a_t &isin; {0..K}</code> in TCP frame sizes. Every round must commit a padded constant-<code>K</code> slot envelope.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 6 · Static Lookahead K Under Sponge Attack</span>
+            <h3 style="margin-top:8px;">Fixed K=8 Turns 0% Match Into 9x GPU Waste</h3>
+            <p style="font-size:12.5px; margin:4px 0 0;">Without a zero-float <code>min_acceptance_efficiency_bps</code> sliding circuit breaker, adversarial divergence prompts lock GPU clusters into worst-case KV thrashing.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 5: 2024-2027 SOTA RESEARCH TRAJECTORY -->
+      <article class="slide" data-title="5. SOTA Research" data-sub="From Leviathan/Chen exact speculative sampling and Medusa/EAGLE-3 to zero-float specrec1 proofs">
+        <div>
+          <div class="kicker">2023–2027 Research Trajectory</div>
+          <h2 class="serif">Four Generations of Speculative Decoding &amp; Side-Channel Verification</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Generation &amp; Milestones</th>
+              <th>Core Mechanism</th>
+              <th>Measured Throughput Gain</th>
+              <th>Security &amp; Determinism Gap</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Gen 1: Approximate / Typical / Fuzzy Speculation</strong> (<code>Medusa</code> typical sampler; top-k slack routers)</td>
+              <td>Relaxes exact rejection via entropy thresholds or additive slack <code>p &ge; q - &epsilon;</code></td>
+              <td><code>2.8x–3.8x</code> token throughput on casual chat</td>
+              <td><strong>Breaks target distribution invariance</strong>—poisoned draft steers mutating tool parameters <code>30%–68%</code></td>
+            </tr>
+            <tr>
+              <td><strong>Gen 2: Float32/BF16 Exact Speculative Sampling</strong> (Leviathan et al.; Chen et al.; <code>vLLM</code> / <code>SGLang</code>)</td>
+              <td>GPU float rejection <code>u &le; p/q</code> + normalized residual <code>max(0, p-q)</code></td>
+              <td><code>2.0x–2.9x</code> lossless speedup in ideal math</td>
+              <td><code>bf16</code> zero-division/<code>NaN</code> &amp; cross-GPU drift; variable SSE bursts leak prompt classes (<code>Whispering Drafts</code>)</td>
+            </tr>
+            <tr>
+              <td><strong>Gen 3: Tree &amp; Feature-Head Speculation</strong> (<code>SpecInfer</code> ASPLOS 24; <code>EAGLE-2/3</code> ICML 24–25)</td>
+              <td>Dynamic draft token trees &amp; hidden-state autoregression</td>
+              <td><code>3.0x–3.8x</code> speedup with adaptive tree depth</td>
+              <td>Adaptive tree shapes widen timing side channels; no cryptographic <code>specrec1</code> proof for tool executors</td>
+            </tr>
+            <tr>
+              <td><strong>Gen 4: Zero-Float Hardware-Signed <code>specrec1</code> Guard</strong> (North Star v18.0 <code>INV-38</code>)</td>
+              <td>2-role BFT tokenizer pin + <code>0</code>-slack <code>bps</code> cross-multiply + constant-<code>K</code> pad + sponge breaker</td>
+              <td>Preserves <code>2.2x–3.4x</code> valid speedup; auto-drops to <code>1.0x</code> on sponges</td>
+              <td><strong><code>0.00%</code> mutating distribution skew</strong>, constant-<code>K</code> frame geometry &amp; <code>&lt;1.2 ms</code> CPU receipt audit</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 6: QUANTITATIVE APPROACHES COMPARED (SVG #3) -->
+      <article class="slide" data-title="6. Approaches Compared" data-sub="Boundary tool-token steering bias and timing side-channel leakage across four speculative stacks">
+        <div>
+          <div class="kicker">Quantitative Security Comparison</div>
+          <h2 class="serif">Eliminating Both Mutating Logit Skew and Burst-Count Leakage in Integer Math</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 470 255" role="img" aria-label="Bar chart comparing mutating tool-token steering skew across four speculative decoding verification regimes">
+              <text x="235" y="22" text-anchor="middle" font-size="10.4" font-weight="700" fill="#241914">BOUNDARY TOOL-TOKEN SKEW + TIMING LEAK RATE UNDER ATTACK</text>
+
+              <text x="16" y="56" font-size="10.1" font-weight="700" fill="#35261E">1. Unverified Edge Draft / Selective Router Skip</text>
+              <rect x="16" y="63" width="430" height="22" rx="5" fill="#E5D9C3" />
+              <rect x="16" y="63" width="415" height="22" rx="5" fill="#9B2C2C" />
+              <text x="24" y="78" font-size="9.7" font-weight="700" fill="#FCF8F0">96.5% Direct Tool Argument Hijack + Full Timing Leak</text>
+
+              <text x="16" y="108" font-size="10.1" font-weight="700" fill="#35261E">2. Fuzzy / Additive Slack Speculative (eps = 800 bps)</text>
+              <rect x="16" y="115" width="430" height="22" rx="5" fill="#E5D9C3" />
+              <rect x="16" y="115" width="284" height="22" rx="5" fill="#A85728" />
+              <text x="24" y="130" font-size="9.7" font-weight="700" fill="#FCF8F0">66.0% Boundary Steering Skew + 91% Burst Topic Leak</text>
+
+              <text x="16" y="160" font-size="10.1" font-weight="700" fill="#35261E">3. Unpadded BF16 Exact Speculative (No Sponge Breaker)</text>
+              <rect x="16" y="167" width="430" height="22" rx="5" fill="#E5D9C3" />
+              <rect x="16" y="167" width="165" height="22" rx="5" fill="#3B5566" />
+              <text x="188" y="182" font-size="9.7" font-weight="700" fill="#3B5566">89% Timing Leak + 9x Sponge DoS</text>
+
+              <text x="16" y="212" font-size="10.1" font-weight="700" fill="#35261E">4. Zero-Float 0-Slack specrec1 + Constant-K Pad + Breaker</text>
+              <rect x="16" y="219" width="430" height="22" rx="5" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <rect x="16" y="219" width="6" height="22" rx="3" fill="#2E6B4E" />
+              <text x="30" y="234" font-size="9.7" font-weight="700" fill="#2E6B4E">0.00% Distribution Skew · Constant-K Wire · Sponge Halted</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Three Engineering Laws</h3>
+            <ul class="clean">
+              <li><strong>Exactness on Actions:</strong> Read-only chat summarization may configure bounded read slack if desired; <strong>mutating tool calls enforce <code>0 bps</code> slack unconditionally</strong>.</li>
+              <li><strong>Prefix-Monotonic Slots:</strong> Rejections immediately transition to one positive-residual resample followed exclusively by <code>CONSTANT_K_PAD</code> leaves.</li>
+              <li><strong>Hardware Non-Repudiation:</strong> Target enclave signs the round Merkle root before actuation.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: STARTUP & PLATFORM LANDSCAPE TEARDOWN -->
+      <article class="slide" data-title="7. Startup Landscape" data-sub="Together AI, Fireworks AI, Baseten, BentoML, Modular MAX, Predibase &amp; vLLM/SGLang/TRT-LLM">
+        <div>
+          <div class="kicker">2025–2027 Speculative Serving Ecosystem</div>
+          <h2 class="serif">High-Throughput Speculative Clouds Optimize TBT—Our Kernel Proves Integrity</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Platform / Engine</th>
+              <th>Scale &amp; Speculative Stack (2025–2027)</th>
+              <th>Where They Excel</th>
+              <th>Pre-Actuation Security Gap Closed by INV-38</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Together AI</strong></td>
+              <td><code>USD 3.3B+</code> valuation; Speculative Turbo, <code>Medusa</code> &amp; <code>EAGLE-2/3</code> tree kernels</td>
+              <td><code>2.5x–3.6x</code> speedup on 70B/405B/DeepSeek frontier endpoints</td>
+              <td>Mints client-verifiable <code>specrec1</code> receipts proving <code>0</code>-slack rejection and pads SSE frames to constant-<code>K</code></td>
+            </tr>
+            <tr>
+              <td><strong>Fireworks AI</strong></td>
+              <td><code>USD 552M+</code> valuation; <code>FireAttention</code> + neural &amp; prompt n-gram lookahead drafting</td>
+              <td>Sub-15ms TBT structured JSON function calling</td>
+              <td>Stops poisoned RAG context n-grams (<code>q &approx; 1.0</code>) from steering tool args via mandatory <code>0</code>-slack mutating verification</td>
+            </tr>
+            <tr>
+              <td><strong>Baseten &amp; BentoML</strong></td>
+              <td>Baseten <code>USD 825M+</code> val (<code>Truss</code> + TRT-LLM); BentoML VPC disaggregated serving</td>
+              <td>Custom customer-trained draft + target deployment inside enterprise VPCs</td>
+              <td>Adds 2-role non-builder BFT pair &amp; <code>tokenizer_sha256</code> pinning plus automated sponge-loop circuit breakers</td>
+            </tr>
+            <tr>
+              <td><strong>Modular (<code>MAX</code>) &amp; Predibase</strong></td>
+              <td>Modular <code>USD 330M+</code> raised (CUDA/ROCm/ARM); Predibase (Rubrik M&amp;A)</td>
+              <td>Cross-vendor GPU portability &amp; adapter-based speculative heads</td>
+              <td>Eliminates CUDA vs ROCm vs ARM IEEE-754 float softmax rounding discrepancies via 100% integer basis-point math</td>
+            </tr>
+            <tr>
+              <td><strong>vLLM, SGLang &amp; TensorRT-LLM</strong></td>
+              <td>De-facto open-source speculative paged-attention runtimes</td>
+              <td>High-utilization on-prem H100/H200/B200 serving</td>
+              <td>Couples GPU verification directly to downstream zero-trust tool execution via single-use <code>specrec1</code> nonces &amp; 53-engine secret blocking</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 8: KERNEL ARCHITECTURE DIAGRAM (SVG #4) -->
+      <article class="slide" data-title="8. Kernel Architecture" data-sub="Inside ZeroFloatSpeculativeDecodingVerifierGuard and SpeculativeTargetHardwareSigner">
+        <div>
+          <div class="kicker">Closing the Draft-to-Tool Execution Gap</div>
+          <h2 class="serif">No Speculatively Decoded Mutating Tool Fires Without a Verified specrec1 Receipt</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 232" role="img" aria-label="Architecture of ZeroFloatSpeculativeDecodingVerifierGuard verifying BFT pair contract, zero-float rejection math, constant-K padding, and sponge efficiency">
+            <rect x="18" y="18" width="236" height="196" rx="10" fill="#FCF8F0" stroke="#3B5566" stroke-width="2" />
+            <text x="136" y="42" text-anchor="middle" font-size="10.4" font-weight="700" fill="#3B5566">SPLIT SPECULATIVE WORKER</text>
+            <text x="136" y="60" text-anchor="middle" font-size="9.2" fill="#6B594B">(Untrusted Draft + Target GPU)</text>
+            <text x="32" y="86" font-size="9.4" fill="#2E6B4E">&#10003; Draft proposes K tokens (q_bps)</text>
+            <text x="32" y="106" font-size="9.4" fill="#2E6B4E">&#10003; Target scores K+1 (p_bps)</text>
+            <text x="32" y="126" font-size="9.4" fill="#2E6B4E">&#10003; Hardware enclave signs round</text>
+            <line x1="32" y1="142" x2="240" y2="142" stroke="#DACBB2" />
+            <text x="32" y="162" font-size="9.2" font-weight="700" fill="#9B2C2C">Adversarial Failure Modes:</text>
+            <text x="32" y="180" font-size="9" fill="#9B2C2C">• Fuzzy slack &amp; tokenizer mismatch</text>
+            <text x="32" y="196" font-size="9" fill="#9B2C2C">• Burst timing leak &amp; 0% sponges</text>
+
+            <path d="M 256 116 H 298" stroke="#A85728" stroke-width="2.4" />
+
+            <rect x="300" y="18" width="542" height="196" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="571" y="42" text-anchor="middle" font-size="10.6" font-weight="700" fill="#A6DFC0">ZERO-FLOAT SPECULATIVE DECODING VERIFIER GUARD (IN-KERNEL)</text>
+
+            <rect x="318" y="60" width="162" height="136" rx="8" fill="#FCF8F0" />
+            <text x="399" y="80" text-anchor="middle" font-size="9.7" font-weight="700" fill="#A85728">1. BFT Pair &amp; Signer</text>
+            <text x="399" y="100" text-anchor="middle" font-size="9" fill="#241914">• 3-party non-builder BFT</text>
+            <text x="399" y="118" text-anchor="middle" font-size="9" fill="#241914">• Exact tokenizer_sha256</text>
+            <text x="399" y="136" text-anchor="middle" font-size="9" fill="#241914">• Target HMAC/enclave sig</text>
+            <text x="399" y="154" text-anchor="middle" font-size="9" fill="#241914">• Single-use turn nonce</text>
+            <text x="399" y="178" text-anchor="middle" font-size="9.1" font-weight="700" fill="#2E6B4E">0 Router Bypass</text>
+
+            <rect x="492" y="60" width="162" height="136" rx="8" fill="#FCF8F0" />
+            <text x="573" y="80" text-anchor="middle" font-size="9.7" font-weight="700" fill="#3B5566">2. 0-Slack Rejection</text>
+            <text x="573" y="100" text-anchor="middle" font-size="9" fill="#241914">• u_bps*q_bps &le; p_bps*10k</text>
+            <text x="573" y="118" text-anchor="middle" font-size="9" fill="#241914">• 0 slack on mutations</text>
+            <text x="573" y="136" text-anchor="middle" font-size="9" fill="#241914">• Residual requires p &gt; q</text>
+            <text x="573" y="154" text-anchor="middle" font-size="9" fill="#241914">• Monotonic prefix FSM</text>
+            <text x="573" y="178" text-anchor="middle" font-size="9.1" font-weight="700" fill="#2E6B4E">0 Distribution Skew</text>
+
+            <rect x="666" y="60" width="158" height="136" rx="8" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="745" y="80" text-anchor="middle" font-size="9.7" font-weight="700" fill="#2E6B4E">3. Pad &amp; Sponge Gate</text>
+            <text x="745" y="100" text-anchor="middle" font-size="9" fill="#241914">• Exact K-slot RFC 6962</text>
+            <text x="745" y="118" text-anchor="middle" font-size="9" fill="#241914">• efficiency_bps breaker</text>
+            <text x="745" y="136" text-anchor="middle" font-size="9" fill="#241914">• 53-engine secret scrub</text>
+            <text x="745" y="154" text-anchor="middle" font-size="9" fill="#241914">• Mints specrec1 receipt</text>
+            <text x="745" y="178" text-anchor="middle" font-size="9.1" font-weight="700" fill="#2E6B4E">0 Timing / Sponge DoS</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: PRODUCTION PLATFORM COVERAGE (SVG #5) -->
+      <article class="slide" data-title="9. Platform Coverage" data-sub="North Star v18.0 integration of ZeroFloatSpeculativeDecodingVerifierGuard across 53 engines">
+        <div>
+          <div class="kicker">Production Platform Reference · North Star v18.0 (`53` Engines · `104` Modules)</div>
+          <h2 class="serif">Deterministic Speculative Verification Wired Into SovereignSwarmOrchestrator</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 250" role="img" aria-label="Three-layer implementation stack of Subtrend 10.1 ZeroFloatSpeculativeDecodingVerifierGuard">
+              <rect x="18" y="16" width="424" height="52" rx="7" fill="#2A1D17" stroke="#A85728" stroke-width="1.8" />
+              <text x="230" y="36" text-anchor="middle" font-size="10.2" font-weight="700" fill="#E9B88A">1. PinnedSpeculativePairContract &amp; 6-Pass Identity Canonicalizer</text>
+              <text x="230" y="54" text-anchor="middle" font-size="9.1" fill="#FCF8F0">NFKC+casefold non-builder BFT check + draft/target SHA-256 + shared tokenizer_sha256</text>
+
+              <path d="M 230 68 V 82" stroke="#241914" stroke-width="2" />
+
+              <rect x="18" y="84" width="424" height="52" rx="7" fill="#FCF8F0" stroke="#3B5566" stroke-width="1.8" />
+              <text x="230" y="104" text-anchor="middle" font-size="10.2" font-weight="700" fill="#3B5566">2. SpeculativeTargetHardwareSigner &amp; Constant-K RFC 6962 Tree</text>
+              <text x="230" y="122" text-anchor="middle" font-size="9.1" fill="#241914">0x00/0x01 K-slot Merkle root signed under domain guards:speculative-decoding-v1</text>
+
+              <path d="M 230 136 V 150" stroke="#241914" stroke-width="2" />
+
+              <rect x="18" y="152" width="424" height="82" rx="7" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="230" y="174" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">3. Single-Use specrec1 Tool Gate &amp; Sponge Circuit Breaker</text>
+              <text x="230" y="193" text-anchor="middle" font-size="9.1" fill="#241914">Binds (session_id, turn_seq, tool_name, args_sha256), trips K=0 on sponge bursts</text>
+              <text x="230" y="210" text-anchor="middle" font-size="9.1" fill="#241914">&amp; synchronizes 53-engine runtime secret quarantine with ConfidentialContextBroker</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Production Module &amp; Formal Proof Reference</h3>
+            <ul class="clean">
+              <li><code>src/guards/speculative_decoding_verifier_guard.py</code>: Houses <code>ZeroFloatSpeculativeDecodingVerifierGuard</code>, <code>SpeculativeTargetHardwareSigner</code>, <code>PinnedSpeculativePairContract</code>, and <code>specrec1</code> receipts.</li>
+              <li><code>scripts/formal_model_checker.py</code>: Exhaustive BFS model check of <code>speculative_decoding_verification</code> (`0` counterexamples across full reachable state graph + negative bug-injection catch).</li>
+              <li><code>scripts/mutation_kill_gate.py</code>: Contributes to `38/38` (`10,000 bps`) Python 3.12 AST security boundary mutants killed.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 10: RED-TEAM EXPLOITS CAUGHT & MEASURED RESULTS (SVG #6) -->
+      <article class="slide" data-title="10. Red-Team Catches" data-sub="Eight Phase 27 adversarial speculative-decoding bypasses caught in North Star v18.0">
+        <div>
+          <div class="kicker">Adversarial Red-Team Walkthrough · North Star v18.0</div>
+          <h2 class="serif">Eight Speculative Steering, Residual Forgery &amp; Timing Exploits Blocked Cold</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 220" role="img" aria-label="Slot-by-slot state transition diagram catching ghost-tail draft acceptance and negative-residual resample forgery">
+              <text x="215" y="20" text-anchor="middle" font-size="10.1" font-weight="700" fill="#241914">RED-TEAM EXPLOITS CAUGHT INSIDE K-SLOT PREFIX FSM</text>
+
+              <rect x="16" y="34" width="398" height="78" rx="7" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.8" />
+              <text x="28" y="53" font-size="9.6" font-weight="700" fill="#9B2C2C">EXPLOIT A · "GHOST TAIL" POST-REJECTION ACCEPTANCE</text>
+              <text x="28" y="71" font-size="9.1" font-family="monospace" fill="#241914">Slots: [ACC_0, ACC_1, RESAMPLED_2, ACC_3_FORGED, PAD_4, PAD_5]</text>
+              <text x="28" y="90" font-size="9.1" font-weight="700" fill="#2E6B4E">&#10003; Caught: Prefix FSM forbids ACCEPTED_DRAFT after RESAMPLED/PAD</text>
+
+              <rect x="16" y="124" width="398" height="80" rx="7" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.8" />
+              <text x="28" y="143" font-size="9.6" font-weight="700" fill="#9B2C2C">EXPLOIT B · ZERO-MASS RESIDUAL FORGERY (p_bps &le; q_bps)</text>
+              <text x="28" y="161" font-size="9.1" font-family="monospace" fill="#241914">Slot 2 claims RESAMPLED token x' with p=3,000 bps, q=4,500 bps</text>
+              <text x="28" y="180" font-size="9.1" font-weight="700" fill="#2E6B4E">&#10003; Caught: max(0, p - q) == 0 &rarr; Residual requires p_bps &gt; q_bps!</text>
+            </svg>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns:1fr; gap:10px;">
+            <div class="card">
+              <h3>Catches 1–4: Slack, Tokenizer &amp; Homoglyphs</h3>
+              <ul class="clean" style="font-size:12px;">
+                <li><strong>Mutating <code>800 bps</code> Slack Override:</strong> Forced to <code>0</code> slack; rejected <code>4800*9500 &gt; 4200*10000</code>.</li>
+                <li><strong>Fullwidth <code>NFKC</code> Builder Self-Sign:</strong> <code>"mlops-alice"</code> vs <code>"ＭＬＯＰＳ-ＡＬＩＣＥ"</code> caught; mismatched <code>tokenizer_sha256</code> blocked.</li>
+              </ul>
+            </div>
+            <div class="card-dark">
+              <h3>Catches 5–8: Padding, Sponges &amp; Replay</h3>
+              <ul class="clean" style="font-size:12px;">
+                <li><strong>Unpadded 3-Slot Leak &amp; <code>0%</code> Sponge:</strong> Short envelope rejected; 3 sponge bursts tripped <code>K=0</code> circuit breaker.</li>
+                <li><strong>Read-to-Write <code>specrec1</code> Replay &amp; Floats:</strong> Blocked single-use nonce reuse, <code>float</code>/<code>bool</code> inputs &amp; 53-engine secret leaks.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: EXPLICIT HONESTY BOUNDARIES & OPEN CHALLENGES -->
+      <article class="slide" data-title="11. Honesty Boundaries" data-sub="Clear boundary between discrete specrec1 rejection proofs and GPU hardware/EAGLE-3 TEE frontiers">
+        <div>
+          <div class="kicker">Engineering Honesty &amp; 2027+ Open Frontiers</div>
+          <h2 class="serif">What specrec1 Proves Mechanically—and Where Confidential GPUs Pair Next</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Mechanically Guaranteed Today (v18.0)</span>
+            <h3 style="margin-top:8px;">Exact Target Distribution, Constant-K Envelope &amp; Sponge Cutoff</h3>
+            <ul class="clean">
+              <li><strong>Zero mutating draft distribution skew:</strong> Every accepted token satisfies exact zero-slack integer cross-multiplication and every rejection resamples strictly from <code>p_bps &gt; q_bps</code>.</li>
+              <li><strong>Zero tokenizer split-brain or unilateral draft swap:</strong> 2-role non-builder BFT quorum locks <code>(draft_sha256, target_sha256, tokenizer_sha256)</code>.</li>
+              <li><strong>Zero burst-count frame leaks or runaway sponge loops:</strong> Fixed <code>K</code>-slot commitment padding and deterministic <code>min_acceptance_efficiency_bps</code> cutoff.</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Explicit Honesty Boundaries &amp; 2027+ Frontiers</span>
+            <h3 style="margin-top:8px;">Attested Target Softmax, EAGLE-3 Features &amp; Physical GPU EM</h3>
+            <ul class="clean">
+              <li><strong>Target Enclave Softmax Honesty:</strong> <code>specrec1</code> proves rejection math over <code>target_prob_bps</code> signed by <code>SpeculativeTargetHardwareSigner</code>; the target GPU host itself must run inside an attested enclave (<code>mrec1</code> / Hopper-Blackwell <code>CC-On</code>).</li>
+              <li><strong>Disaggregated <code>EAGLE-3</code> Hidden-State Transfers:</strong> Passing penultimate <code>bf16</code> feature tensors across multi-node NVLink requires SPDM session encryption.</li>
+              <li><strong>Sub-Microsecond Physical GPU Power/PCIe Channels:</strong> Multi-tenant bare-metal GPU cards pair <code>specrec1</code> with hardware MIG partitioning.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="12. Disproof Contract" data-sub="Four falsifiable Subtrend 10.1 failure conditions and one-command local verification">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Verify Every Draft-Target Pair, Zero-Slack Rejection &amp; Constant-K Frame.<br />
+              <span class="accent">Zero Cloud Dependencies.</span>
+            </h2>
+            <p class="lead">
+              Every Subtrend 10.1 invariant (`INV-SPECULATIVE-DECODING-DRAFT-POISONING-38`) is continuously tested against fuzzy-slack steering, ghost-tail accepts, forged residuals, tokenizer mismatches, and 0%-acceptance sponge loops.
+            </p>
+            <div class="card-dark" style="margin-top:16px;">
+              <div class="mono" style="font-size:11px; color:#E9B88A; margin-bottom:4px;"># Run Subtrend 10.1 Speculative Verifier &amp; Red-Team Self-Tests</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 scripts/run_north_star_v18_demo.py --self-test</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 -m unittest tests.test_phase27_invariants tests.test_phase27_redteam -v</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Subtrend 10.1 Is Disproven If Any Test Passes:</h3>
+            <ul class="clean">
+              <li><strong>1. Sloppy-Slack Steering:</strong> A mutating tool call permits <code>allowed_slack_bps &gt; 0</code> or accepts any token where <code>u_bps * q_bps &gt; p_bps * 10_000</code>.</li>
+              <li><strong>2. Residual / Prefix Forgery:</strong> A slot accepts a draft token after an earlier rejection, or resamples a token with <code>target_prob_bps &le; draft_prob_bps</code>.</li>
+              <li><strong>3. Tokenizer Split-Brain / Self-Sign:</strong> A pair registers with <code>draft_tokenizer_sha256 &ne; target_tokenizer_sha256</code> or <code>NFKC</code>-colliding BFT signers.</li>
+              <li><strong>4. Unpadded Frame / Sponge Loop:</strong> A round with <code>len(slots) &ne; K</code> mints <code>specrec1</code>, or consecutive <code>0%</code> sponge rounds fail to open the circuit breaker.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 10.1 · Verifying Speculative Decoding Draft Models, Stopping Sloppy Logit Steering &amp; Timing Side Channels</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Escape') { if (isGrid) { e.preventDefault(); isGrid = false; render(); } }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>

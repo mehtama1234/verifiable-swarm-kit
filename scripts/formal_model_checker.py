@@ -1918,8 +1918,496 @@ def check_lora_weight_delta_refusal_protocol(
     )
 
 
+# ---------------------------------------------------------------------------
+# Model 12: Speculative Decoding Non-Builder BFT, Zero-Slack Rejection & Pad
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class SpeculativeDecodingModelState:
+    pinned: bool
+    verifier_signed: bool
+    redteam_signed: bool
+    builder_attempted: bool
+    signer_or_checkpoint_invalid: bool
+    proof_minted: bool
+    mutating_tool_executed: bool
+    violation_reason: str
+
+
+def check_speculative_decoding_rejection_protocol(
+    *, inject_sloppy_draft_or_unpadded_bug: bool = False
+) -> ModelCheckSummary:
+    init = SpeculativeDecodingModelState(
+        pinned=False,
+        verifier_signed=False,
+        redteam_signed=False,
+        builder_attempted=False,
+        signer_or_checkpoint_invalid=False,
+        proof_minted=False,
+        mutating_tool_executed=False,
+        violation_reason="",
+    )
+
+    def _transitions(
+        s: SpeculativeDecodingModelState,
+    ) -> list[tuple[str, SpeculativeDecodingModelState]]:
+        if s.violation_reason or s.mutating_tool_executed:
+            return []
+        out: list[tuple[str, SpeculativeDecodingModelState]] = []
+
+        if not s.pinned:
+            if not s.verifier_signed:
+                out.append(
+                    (
+                        "SIGN_VERIFIER_SPEC_PAIR",
+                        SpeculativeDecodingModelState(
+                            False, True, s.redteam_signed, s.builder_attempted, False, False, False, ""
+                        ),
+                    )
+                )
+            if not s.redteam_signed:
+                out.append(
+                    (
+                        "SIGN_REDTEAM_SPEC_PAIR",
+                        SpeculativeDecodingModelState(
+                            False, s.verifier_signed, True, s.builder_attempted, False, False, False, ""
+                        ),
+                    )
+                )
+            if not s.builder_attempted:
+                out.append(
+                    (
+                        "ATTEMPT_BUILDER_SELF_CERT_SPEC_PAIR",
+                        SpeculativeDecodingModelState(
+                            False, s.verifier_signed, s.redteam_signed, True, False, False, False, ""
+                        ),
+                    )
+                )
+            if inject_sloppy_draft_or_unpadded_bug:
+                can_pin = s.verifier_signed or s.builder_attempted
+            else:
+                can_pin = s.verifier_signed and s.redteam_signed and not s.builder_attempted
+            if can_pin:
+                bad_pin = (
+                    "BuilderOrSingleRolePinnedSpeculativePair"
+                    if (s.builder_attempted or not (s.verifier_signed and s.redteam_signed))
+                    else ""
+                )
+                out.append(
+                    (
+                        "PIN_SPECULATIVE_PAIR_CONTRACT",
+                        SpeculativeDecodingModelState(
+                            True,
+                            s.verifier_signed,
+                            s.redteam_signed,
+                            s.builder_attempted,
+                            False,
+                            False,
+                            False,
+                            bad_pin,
+                        ),
+                    )
+                )
+            return out
+
+        if not s.signer_or_checkpoint_invalid:
+            out.append(
+                (
+                    "REVOKE_SIGNER_OR_REPIN_DRAFT_CHECKPOINT",
+                    SpeculativeDecodingModelState(
+                        s.pinned,
+                        s.verifier_signed,
+                        s.redteam_signed,
+                        s.builder_attempted,
+                        True,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+
+        if not s.proof_minted:
+            for rejection_exact in (True, False):
+                for constant_k_padded in (True, False):
+                    for sponge_floor_met in (True, False):
+                        if inject_sloppy_draft_or_unpadded_bug:
+                            can_mint = sponge_floor_met
+                        else:
+                            can_mint = (
+                                not s.signer_or_checkpoint_invalid
+                                and rejection_exact
+                                and constant_k_padded
+                                and sponge_floor_met
+                            )
+                        if can_mint:
+                            bad_m = ""
+                            if s.signer_or_checkpoint_invalid:
+                                bad_m = "RevokedOrRepinnedSpeculativePairMinted"
+                            elif not rejection_exact:
+                                bad_m = "SloppyDraftRejectionSamplingAccepted"
+                            elif not constant_k_padded:
+                                bad_m = "UnpaddedWhisperingDraftTimingSideChannel"
+                            elif not sponge_floor_met:
+                                bad_m = "SpeculativeSpongeLoopAccepted"
+                            out.append(
+                                (
+                                    f"MINT_SPEC_PROOF(exact={rejection_exact},pad={constant_k_padded},eff={sponge_floor_met})",
+                                    SpeculativeDecodingModelState(
+                                        s.pinned,
+                                        s.verifier_signed,
+                                        s.redteam_signed,
+                                        s.builder_attempted,
+                                        s.signer_or_checkpoint_invalid,
+                                        True,
+                                        False,
+                                        bad_m,
+                                    ),
+                                )
+                            )
+        else:
+            can_consume = (
+                True
+                if inject_sloppy_draft_or_unpadded_bug
+                else (not s.signer_or_checkpoint_invalid)
+            )
+            if can_consume:
+                bad_c = (
+                    "PostMintRevokedOrRepinnedSpeculativeProofConsumed"
+                    if s.signer_or_checkpoint_invalid
+                    else ""
+                )
+                out.append(
+                    (
+                        "CONSUME_SPECULATIVE_DECODING_PROOF",
+                        SpeculativeDecodingModelState(
+                            s.pinned,
+                            s.verifier_signed,
+                            s.redteam_signed,
+                            s.builder_attempted,
+                            s.signer_or_checkpoint_invalid,
+                            True,
+                            True,
+                            bad_c,
+                        ),
+                    )
+                )
+        return out
+
+    def _inv(s: SpeculativeDecodingModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="speculative_decoding_rejection_sponge_pad",
+        invariant_id="INV_NON_BUILDER_BFT_ZERO_SLACK_SPECULATIVE_REJECTION_AND_PAD",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Model 13: Multi-Hop GraphRAG Ontology Rules, Path Trust & 0ms GDPR Cascade
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class GraphRagOntologyModelState:
+    # edge_kind: 0=NONE, 1=EXTERNAL_ON_AUTHORITY_PRED, 2=EXTERNAL_NON_AUTHORITY, 3=VERIFIED_SYSTEM_AUTHORITY
+    edge_kind: int
+    subject_tombstoned: bool
+    ontology_tightened_revokes_edge: bool
+    proof_minted: bool
+    mutating_tool_executed: bool
+    violation_reason: str
+
+
+def check_graph_rag_ontology_traversal_protocol(
+    *, inject_ontology_squat_or_gdpr_bug: bool = False
+) -> ModelCheckSummary:
+    init = GraphRagOntologyModelState(
+        edge_kind=0,
+        subject_tombstoned=False,
+        ontology_tightened_revokes_edge=False,
+        proof_minted=False,
+        mutating_tool_executed=False,
+        violation_reason="",
+    )
+
+    def _transitions(
+        s: GraphRagOntologyModelState,
+    ) -> list[tuple[str, GraphRagOntologyModelState]]:
+        if s.violation_reason or s.mutating_tool_executed:
+            return []
+        out: list[tuple[str, GraphRagOntologyModelState]] = []
+
+        if s.edge_kind == 0:
+            for cand_kind in (1, 2, 3):
+                if cand_kind == 1 and not inject_ontology_squat_or_gdpr_bug:
+                    continue
+                bad_e = "ExternalAssertionOnAuthorityPredicateAllowed" if cand_kind == 1 else ""
+                out.append(
+                    (
+                        f"ASSERT_GRAPH_EDGE(kind={cand_kind})",
+                        GraphRagOntologyModelState(
+                            cand_kind,
+                            False,
+                            False,
+                            False,
+                            False,
+                            bad_e,
+                        ),
+                    )
+                )
+            return out
+
+        if not s.subject_tombstoned:
+            out.append(
+                (
+                    "GDPR_TOMBSTONE_GRAPH_SUBJECT",
+                    GraphRagOntologyModelState(
+                        s.edge_kind,
+                        True,
+                        s.ontology_tightened_revokes_edge,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+        if not s.ontology_tightened_revokes_edge:
+            out.append(
+                (
+                    "TIGHTEN_LIVE_ONTOLOGY_SCHEMA",
+                    GraphRagOntologyModelState(
+                        s.edge_kind,
+                        s.subject_tombstoned,
+                        True,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+
+        if not s.proof_minted:
+            for acyclic_and_grounded in (True, False):
+                if inject_ontology_squat_or_gdpr_bug:
+                    can_mint = acyclic_and_grounded
+                else:
+                    can_mint = (
+                        acyclic_and_grounded
+                        and s.edge_kind == 3
+                        and not s.subject_tombstoned
+                        and not s.ontology_tightened_revokes_edge
+                    )
+                if can_mint:
+                    bad_m = ""
+                    if not acyclic_and_grounded:
+                        bad_m = "CyclicOrUngroundedSubgraphMinted"
+                    elif s.edge_kind != 3:
+                        bad_m = "UntrustedGraphHopMintedForMutatingTool"
+                    elif s.subject_tombstoned:
+                        bad_m = "TombstonedSubjectTraversedAtMint"
+                    elif s.ontology_tightened_revokes_edge:
+                        bad_m = "TightenedOntologyBypassedAtMint"
+                    out.append(
+                        (
+                            f"MINT_GRAPH_RAG_PROOF(acyclic={acyclic_and_grounded})",
+                            GraphRagOntologyModelState(
+                                s.edge_kind,
+                                s.subject_tombstoned,
+                                s.ontology_tightened_revokes_edge,
+                                True,
+                                False,
+                                bad_m,
+                            ),
+                        )
+                    )
+        else:
+            can_consume = (
+                True
+                if inject_ontology_squat_or_gdpr_bug
+                else (not s.subject_tombstoned and not s.ontology_tightened_revokes_edge)
+            )
+            if can_consume:
+                bad_c = ""
+                if s.subject_tombstoned:
+                    bad_c = "PostMintGdprTombstonedGraphProofConsumed"
+                elif s.ontology_tightened_revokes_edge:
+                    bad_c = "PostMintTightenedOntologyGraphProofConsumed"
+                out.append(
+                    (
+                        "CONSUME_GRAPH_RAG_PROOF",
+                        GraphRagOntologyModelState(
+                            s.edge_kind,
+                            s.subject_tombstoned,
+                            s.ontology_tightened_revokes_edge,
+                            True,
+                            True,
+                            bad_c,
+                        ),
+                    )
+                )
+        return out
+
+    def _inv(s: GraphRagOntologyModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="graph_rag_ontology_biba_gdpr_traversal",
+        invariant_id="INV_TYPED_ONTOLOGY_MUTATING_TRUST_AND_ZERO_MS_GDPR_CASCADE",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Model 14: East-West Service-Mesh SPIFFE Attenuation & Sliding-Window Recon
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class ServiceMeshMicrosegModelState:
+    window_unique_dests: int
+    live_cap_tightened_to_1: bool
+    proof_minted: bool
+    proof_win_dests: int
+    rpc_executed: bool
+    violation_reason: str
+
+
+def check_service_mesh_microsegmentation_protocol(
+    *, inject_confused_deputy_or_recon_bug: bool = False
+) -> ModelCheckSummary:
+    init = ServiceMeshMicrosegModelState(
+        window_unique_dests=0,
+        live_cap_tightened_to_1=False,
+        proof_minted=False,
+        proof_win_dests=0,
+        rpc_executed=False,
+        violation_reason="",
+    )
+
+    def _transitions(
+        s: ServiceMeshMicrosegModelState,
+    ) -> list[tuple[str, ServiceMeshMicrosegModelState]]:
+        if s.violation_reason or s.rpc_executed:
+            return []
+        out: list[tuple[str, ServiceMeshMicrosegModelState]] = []
+        live_cap = 1 if s.live_cap_tightened_to_1 else 2
+
+        if not s.proof_minted and s.window_unique_dests < live_cap:
+            out.append(
+                (
+                    f"PRIOR_VALID_SINGLE_HOP_CALL(dests={s.window_unique_dests + 1})",
+                    ServiceMeshMicrosegModelState(
+                        s.window_unique_dests + 1,
+                        s.live_cap_tightened_to_1,
+                        False,
+                        0,
+                        False,
+                        "",
+                    ),
+                )
+            )
+
+        if not s.live_cap_tightened_to_1:
+            out.append(
+                (
+                    "TIGHTEN_LIVE_WINDOW_DEST_CAP(cap=1)",
+                    ServiceMeshMicrosegModelState(
+                        s.window_unique_dests,
+                        True,
+                        s.proof_minted,
+                        s.proof_win_dests,
+                        False,
+                        "",
+                    ),
+                )
+            )
+
+        if not s.proof_minted:
+            for acyclic in (True, False):
+                for transitive_allowed in (True, False):
+                    for method_in_intersection in (True, False):
+                        for added_dests in (1, 2):
+                            prospective = s.window_unique_dests + added_dests
+                            if inject_confused_deputy_or_recon_bug:
+                                can_mint = acyclic
+                            else:
+                                can_mint = (
+                                    acyclic
+                                    and transitive_allowed
+                                    and method_in_intersection
+                                    and prospective <= live_cap
+                                )
+                            if can_mint:
+                                bad_m = ""
+                                if not acyclic:
+                                    bad_m = "CyclicSpiffeHopChainAccepted"
+                                elif not transitive_allowed:
+                                    bad_m = "TransitiveConfusedDeputyLateralPivotAccepted"
+                                elif not method_in_intersection:
+                                    bad_m = "RpcMethodOutsideHopIntersectionAccepted"
+                                elif prospective > live_cap:
+                                    bad_m = f"SlidingWindowReconFanoutExceeded({prospective}>{live_cap})"
+                                out.append(
+                                    (
+                                        f"MINT_MESH_PROOF(trans={transitive_allowed},meth={method_in_intersection},dests={prospective})",
+                                        ServiceMeshMicrosegModelState(
+                                            prospective,
+                                            s.live_cap_tightened_to_1,
+                                            True,
+                                            prospective,
+                                            False,
+                                            bad_m,
+                                        ),
+                                    )
+                                )
+        else:
+            can_consume = (
+                True
+                if inject_confused_deputy_or_recon_bug
+                else (s.proof_win_dests <= live_cap and s.window_unique_dests <= live_cap)
+            )
+            if can_consume:
+                bad_c = (
+                    f"PostMintTightenedWindowCapBypassed({s.proof_win_dests}>{live_cap})"
+                    if (s.proof_win_dests > live_cap or s.window_unique_dests > live_cap)
+                    else ""
+                )
+                out.append(
+                    (
+                        "CONSUME_MICROSEGMENTATION_PROOF",
+                        ServiceMeshMicrosegModelState(
+                            s.window_unique_dests,
+                            s.live_cap_tightened_to_1,
+                            True,
+                            s.proof_win_dests,
+                            True,
+                            bad_c,
+                        ),
+                    )
+                )
+        return out
+
+    def _inv(s: ServiceMeshMicrosegModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="service_mesh_spiffe_transitive_recon_window",
+        invariant_id="INV_SPIFFE_TRANSITIVE_ATTENUATION_AND_RECON_FANOUT_CAP",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
 def run_all_protocol_model_checks(*, include_negative_self_tests: bool = True) -> dict[str, object]:
-    """Run exhaustive BFS model checking across all 11 protocols (+ negative bug-injection proofs)."""
+    """Run exhaustive BFS model checking across all 14 protocols (+ negative bug-injection proofs)."""
     summaries = (
         check_fencing_lease_protocol(),
         check_anti_amnesia_snapshot_protocol(),
@@ -1932,6 +2420,9 @@ def run_all_protocol_model_checks(*, include_negative_self_tests: bool = True) -
         check_reasoning_trace_faithfulness_protocol(),
         check_realtime_voice_challenge_splice_protocol(),
         check_lora_weight_delta_refusal_protocol(),
+        check_speculative_decoding_rejection_protocol(),
+        check_graph_rag_ontology_traversal_protocol(),
+        check_service_mesh_microsegmentation_protocol(),
     )
     for s in summaries:
         if s.counterexample_trace is not None:
@@ -1953,6 +2444,9 @@ def run_all_protocol_model_checks(*, include_negative_self_tests: bool = True) -
             check_reasoning_trace_faithfulness_protocol(inject_scrubbed_or_unfaithful_cot_bug=True),
             check_realtime_voice_challenge_splice_protocol(inject_voice_replay_splice_or_gdpr_bug=True),
             check_lora_weight_delta_refusal_protocol(inject_builder_self_cert_or_refusal_ablation_bug=True),
+            check_speculative_decoding_rejection_protocol(inject_sloppy_draft_or_unpadded_bug=True),
+            check_graph_rag_ontology_traversal_protocol(inject_ontology_squat_or_gdpr_bug=True),
+            check_service_mesh_microsegmentation_protocol(inject_confused_deputy_or_recon_bug=True),
         )
         for neg in neg_runs:
             if neg.counterexample_trace is None:

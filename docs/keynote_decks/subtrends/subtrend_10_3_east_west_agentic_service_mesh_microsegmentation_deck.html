@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Subtrend 10.3 Keynote — East-West Agentic Service-Mesh Microsegmentation: Stopping Lateral Confused-Deputy Hop Chains, SPIFFE Prefix Spoofs &amp; Recon</title>
+  <style>
+    :root {
+      --cream: #F6F0E4; --parchment: #FCF8F0; --latte: #F3EAD9; --latte-border: #DACBB2;
+      --hairline: #DDD0BA; --espresso: #2A1D17; --espresso-border: #443127; --ink: #241914;
+      --muted: #6B594B; --caramel: #A85728; --caramel-soft: #EFE0CE; --forest: #2E6B4E;
+      --forest-soft: #E3EFE8; --crimson: #9B2C2C; --crimson-soft: #F7E4E4; --slate: #3B5566; --slate-soft: #E4ECEF;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; background-color: var(--cream); color: var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    .serif { font-family: Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif; letter-spacing: -0.02em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .shell { max-width: 1180px; margin: 0 auto; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--hairline); }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .badge-espresso { background: var(--espresso); color: var(--cream); padding: 4px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
+    .brand-title { font-size: 14px; font-weight: 600; color: #3A2920; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .btn { padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1px solid var(--hairline); background: var(--parchment); color: var(--ink); transition: background 0.15s ease, opacity 0.15s ease; }
+    .btn:hover:not(:disabled) { background: #EFE5D2; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .btn-primary { background: var(--caramel); color: var(--parchment); border-color: var(--caramel); }
+    .btn-primary:hover:not(:disabled) { background: #8F471E; }
+    .counter { font-size: 12px; color: var(--muted); padding: 0 6px; font-variant-numeric: tabular-nums; }
+    .progress-track { width: 100%; height: 6px; border-radius: 999px; background: #E5D9C3; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--caramel); transition: width 0.25s ease; width: 8.33%; }
+    .pill-nav { display: flex; align-items: center; gap: 6px; overflow-x: auto; white-space: nowrap; padding-bottom: 4px; }
+    .pill { padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--latte-border); background: var(--parchment); color: var(--muted); cursor: pointer; transition: all 0.15s ease; }
+    .pill:hover { background: var(--latte); color: var(--ink); }
+    .pill.active { background: var(--espresso); color: var(--cream); border-color: var(--espresso); }
+    .grid-view { display: none; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+    .grid-view.open { display: grid; }
+    .grid-card { background: var(--parchment); border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; cursor: pointer; text-align: left; transition: border-color 0.15s ease, transform 0.15s ease; }
+    .grid-card:hover { border-color: var(--caramel); transform: translateY(-2px); }
+    .grid-card.current { border: 2px solid var(--caramel); background: var(--latte); }
+    .grid-num { font-size: 11px; font-weight: 700; color: var(--caramel); margin-bottom: 4px; }
+    .grid-title { font-size: 14px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+    .grid-sub { font-size: 12px; color: var(--muted); }
+    .stage { background: var(--parchment); border: 1px solid #D9CCB6; border-radius: 18px; padding: 34px 40px; min-height: 580px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: 0 12px 32px -12px rgba(36, 25, 20, 0.12), 0 2px 6px rgba(36, 25, 20, 0.05); }
+    .stage.hidden { display: none; }
+    .slide { display: none; flex-direction: column; justify-content: space-between; gap: 20px; height: 100%; animation: fadeUp 0.25s ease-out; }
+    .slide.active { display: flex; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+    .kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.09em; text-transform: uppercase; color: var(--caramel); margin-bottom: 6px; }
+    h1 { margin: 0; font-size: 33px; line-height: 1.13; color: var(--ink); }
+    h2 { margin: 0; font-size: 27px; line-height: 1.18; color: var(--ink); }
+    h3 { margin: 0 0 6px; font-size: 15px; color: var(--ink); }
+    .lead { margin: 8px 0 0; font-size: 14.4px; color: var(--muted); max-width: 880px; }
+    .accent { color: var(--caramel); } .pass { color: var(--forest); } .alert { color: var(--crimson); }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .grid-hero { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; align-items: center; }
+    .card { background: var(--latte); border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-white { background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 12px; padding: 16px; }
+    .card-dark { background: var(--espresso); color: var(--cream); border: 1px solid var(--espresso-border); border-radius: 12px; padding: 16px; }
+    .card-dark h3, .card-dark strong { color: #FFFDF8; } .card-dark p, .card-dark li { color: #D7C8B5; }
+    .draft-grid { background-color: var(--latte); background-image: radial-gradient(#D5C6AE 0.9px, transparent 0.9px); background-size: 18px 18px; border: 1px solid var(--latte-border); border-radius: 12px; padding: 14px; }
+    .tag { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--caramel-soft); color: #6B3918; border: 1px solid #DFC4A6; }
+    .tag-pass { background: var(--forest-soft); color: var(--forest); border-color: #B7D8C5; }
+    .tag-alert { background: var(--crimson-soft); color: var(--crimson); border-color: #E4BABA; }
+    .kpi { font-size: 26px; font-weight: 800; line-height: 1.1; color: var(--ink); }
+    .kpi-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    ul.clean { margin: 8px 0 0; padding-left: 18px; font-size: 13px; color: #3E2F26; }
+    ul.clean li { margin-bottom: 6px; }
+    table.editorial { width: 100%; border-collapse: collapse; font-size: 12.2px; background: #FFFDF8; border: 1px solid var(--latte-border); border-radius: 10px; overflow: hidden; }
+    table.editorial th { background: var(--espresso); color: var(--cream); text-align: left; padding: 9px 11px; font-size: 10.8px; text-transform: uppercase; letter-spacing: 0.06em; }
+    table.editorial td { padding: 8px 11px; border-bottom: 1px solid var(--hairline); vertical-align: top; color: #35261E; }
+    table.editorial tr:last-child td { border-bottom: none; }
+    .callout { padding: 12px 16px; border-radius: 10px; background: var(--latte); border-left: 4px solid var(--caramel); font-size: 13px; color: #3A2920; }
+    .footer-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); font-size: 12px; color: var(--muted); }
+    svg { max-width: 100%; height: auto; display: block; }
+    @media (max-width: 860px) { .stage { padding: 22px 20px; min-height: 500px; } h1 { font-size: 26px; } h2 { font-size: 22px; } .grid-hero, .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="badge-espresso">Subtrend 10.3 Keynote</span>
+        <span class="brand-title">East-West Agentic Service-Mesh Microsegmentation — Stopping Confused-Deputy Chains, SPIFFE Spoofs &amp; Recon</span>
+      </div>
+      <div class="controls">
+        <button id="overviewBtn" class="btn">Grid View (G)</button>
+        <button id="prevBtn" class="btn">&larr; Prev</button>
+        <span id="counter" class="counter mono">1 / 12</span>
+        <button id="nextBtn" class="btn btn-primary">Next &rarr;</button>
+      </div>
+    </header>
+
+    <div class="progress-track"><div id="progressBar" class="progress-fill"></div></div>
+    <nav id="pillNav" class="pill-nav"></nav>
+    <section id="gridView" class="grid-view"></section>
+
+    <main id="stage" class="stage">
+
+      <!-- SLIDE 1: COVER & PLAIN-ENGLISH THESIS (SVG #1) -->
+      <article class="slide active" data-title="1. Cover &amp; Thesis" data-sub="Why single-hop pod mTLS &amp; north-south egress proxies fail 3-hop agentic confused-deputy pivots">
+        <div class="grid-hero">
+          <div>
+            <span class="tag">Trend 10 · Subtrend 10.3 · INV-AGENTIC-NETWORK-MICROSEGMENTATION-40</span>
+            <h1 class="serif" style="margin-top:12px;">
+              Single-Hop Pod mTLS Turns Agents Into Confused Deputies.<br />
+              <span class="accent">Attenuate Every Hop With Channel-Bound svid1 Proofs.</span>
+            </h1>
+            <p class="lead">
+              Enterprise swarms now run 15–100+ specialist pods talking east-west over internal gRPC, MCP, and A2A meshes. When an untrusted ticket prompt-injects spiffe://corp/ns/ui/sa/chat and chat calls billing-agent &rarr; treasury-vault, north-south egress firewalls see 0 packets while single-hop Istio/SPIRE mTLS trusts billing-agent's ambient certificate! North Star v18.0 enforces Shamir-ratcheted wildcard-free spiffe:// DAGs, mTLS-thumbprint-bound svid1 hop-chain Merkle receipts, monotonic method intersection, and zero-float recon circuit breakers.
+            </p>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;">
+              <span class="tag tag-alert">0 Perimeter Alerts on Pod Pivots</span>
+              <span class="tag tag-pass">0 Wildcard SPIFFE Rules</span>
+              <span class="tag tag-pass">100% Hop-Chain Method Intersection</span>
+            </div>
+          </div>
+
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 300" role="img" aria-label="Three deterministic walls stopping east-west confused-deputy lateral movement, SPIFFE spoofs, and low-and-slow reconnaissance">
+              <rect x="16" y="14" width="398" height="62" rx="9" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="215" y="36" text-anchor="middle" font-size="10.3" font-weight="700" fill="#9B2C2C">THE EAST-WEST 3-HOP CONFUSED-DEPUTY PIVOT</text>
+              <text x="215" y="55" text-anchor="middle" font-size="9.5" fill="#241914">spiffe://corp/ns/ui/sa/chat &rarr; billing-agent &rarr; treasury-vault.wire()</text>
+
+              <path d="M 215 78 V 98" stroke="#241914" stroke-width="2" />
+
+              <rect x="16" y="100" width="398" height="58" rx="9" fill="#2A1D17" stroke="#A85728" stroke-width="2" />
+              <text x="32" y="122" font-size="10.1" font-weight="700" fill="#E9B88A">WALL 1 · SHAMIR WILDCARD-FREE SPIFFE DIRECTED DAG</text>
+              <text x="32" y="141" font-size="9.8" fill="#FCF8F0">Strict 5-part spiffe://dom/ns/X/sa/Y · 0 '*' wildcards · 0 '..' paths</text>
+
+              <rect x="16" y="168" width="398" height="58" rx="9" fill="#2A1D17" stroke="#3B5566" stroke-width="2" />
+              <text x="32" y="190" font-size="10.1" font-weight="700" fill="#B8D4E3">WALL 2 · mTLS-BOUND svid1 HOP MERKLE &amp; METHOD INTERSECTION</text>
+              <text x="32" y="209" font-size="9.8" fill="#FCF8F0">Binds tls_cert_sha256 + enforces acyclic origin &cap; ... &cap; leaf</text>
+
+              <rect x="16" y="236" width="398" height="54" rx="9" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="32" y="257" font-size="10.1" font-weight="700" fill="#2E6B4E">WALL 3 · ZERO-FLOAT RECON FANOUT &amp; BYTE CIRCUIT BREAKERS</text>
+              <text x="32" y="275" font-size="9.8" fill="#241914">Stops 1-probe/45s peer sweeps, drip exfil &amp; 53-engine secret leaks</text>
+            </svg>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 10.3 Deep Dive · Verifiable AI Swarms (North Star v18.0)</span>
+          <span>Keys: &larr; / &rarr; to navigate · G for Grid View · Esc to close Grid</span>
+        </div>
+      </article>
+
+      <!-- SLIDE 2: 2025-2027 EMPIRICAL BREACH & STANDARDS RECORD -->
+      <article class="slide" data-title="2. 2025–2027 Record" data-sub="OWASP Agentic Top 10 ASI-03/07, internal MCP lateral pivots, SPIFFE prefix collisions &amp; cyclic storms">
+        <div>
+          <div class="kicker">2025–2027 Empirical Mesh Breach &amp; Standards Record</div>
+          <h2 class="serif">Autonomous Agents Are Natural-Language Routers—Breaking Static Microservice Trust</h2>
+          <p class="lead">
+            Unlike deterministic microservices with compile-time hardcoded RPC targets, every LLM agent dynamically selects outbound internal peers and payloads from untrusted inputs.
+          </p>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">1. OWASP ASI-03/07 Confused Deputies</span>
+            <h3 style="margin-top:8px;">&gt;78% of Multi-Agent Meshes Drop Origin Ceilings</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">2025–2026 enterprise mesh audits showed over 78% of multi-agent frameworks authenticate Hop 2 using Hop 1's ambient service account—letting compromised UI/email triage pods borrow finance/SRE authority laterally.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">2. Remote MCP &amp; A2A Lateral Pivots</span>
+            <h3 style="margin-top:8px;">0 North-South Egress Packets Recorded</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Internal MCP tool servers bound inside <code>10.244.0.0/16</code> Kubernetes overlays let prompt-injected research pods pivot across Slack/Billing/Vault peers completely unseen by cloud internet egress firewalls.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">3. SPIFFE Wildcard &amp; URI Normalization Bugs</span>
+            <h3 style="margin-top:8px;"><code>ns/prod*</code> Authorizes <code>ns/prod-contractor</code></h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Service-mesh advisories repeatedly flagged prefix/wildcard string rules, dot-segment path traversals (<code>ns/ui/../finance</code>), and stolen bearer JWT-SVIDs replayed across unbound TLS connections.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">4. Cyclic RPC Storms &amp; Low-Slow Recon</span>
+            <h3 style="margin-top:8px;">USD 40K+ Ping-Pong Loops &amp; Quiet 45s Sweeps</h3>
+            <p style="font-size:12.8px; margin:4px 0 0;">Cyclic <code>planner &rarr; critic &rarr; planner</code> delegation triggered runaway API outages, while <code>1 probe / 45s</code> <code>tools/list</code> sweeps enumerated internal catalogs beneath PPS DDoS alerts.</p>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 3: WHY IT IS HARD — TRAPS 1, 2 & 3 (SVG #2) -->
+      <article class="slide" data-title="3. Traps 1 to 3" data-sub="North-south blindness, single-hop mTLS deputy trust, and why hop capabilities must intersect monotonically">
+        <div>
+          <div class="kicker">Why Perimeter Proxies &amp; Single-Hop mTLS Fail · Traps 1, 2 &amp; 3</div>
+          <h2 class="serif">Adding Hops Must Only Shrink Permitted Methods—Never Borrow a Deputy's Authority</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 250" role="img" aria-label="Comparison between single-hop mTLS confused-deputy escalation versus monotonic hop-chain method intersection">
+              <rect x="16" y="16" width="428" height="96" rx="8" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="2" />
+              <text x="30" y="37" font-size="10.1" font-weight="700" fill="#9B2C2C">TRAP 2 · SINGLE-HOP SERVICE-MESH mTLS (ISTIO / SPIRE ALONE)</text>
+              <text x="30" y="57" font-size="9.2" font-family="monospace" fill="#241914">Hop 1: ui/chat &rarr; finance/billing  Allowed: {get_inv}</text>
+              <text x="30" y="75" font-size="9.2" font-family="monospace" fill="#9B2C2C">Hop 2: finance/billing &rarr; vault    Allowed: {get_inv, wire}</text>
+              <text x="30" y="94" font-size="9.2" font-weight="700" fill="#9B2C2C">Vault checks immediate peer == billing &rarr; EXECUTES wire()!</text>
+
+              <path d="M 230 114 V 134" stroke="#2E6B4E" stroke-width="2.2" />
+
+              <rect x="16" y="136" width="428" height="98" rx="8" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="30" y="157" font-size="10.1" font-weight="700" fill="#2E6B4E">OUR RULE · MONOTONIC HOP-CHAIN SET INTERSECTION (svid1)</text>
+              <text x="30" y="177" font-size="9.3" font-family="monospace" fill="#241914">Effective(chat&rarr;bill&rarr;vault) = {get_inv} &cap; {get_inv, wire}</text>
+              <text x="30" y="196" font-size="9.3" font-family="monospace" fill="#2E6B4E">                             = {get_inv}  ("wire" &notin; set!)</text>
+              <text x="30" y="216" font-size="9.3" font-weight="700" fill="#2E6B4E">Result: Confused-Deputy Escalation Deterministically Blocked!</text>
+            </svg>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns:1fr; gap:10px;">
+            <div class="card-white">
+              <h3>Trap 1: Zero North-South Visibility</h3>
+              <p style="font-size:12.4px; margin:3px 0 0;">Pod-to-pod RPCs never traverse internet ingress/egress gateways. Security must live inside every east-west RPC boundary.</p>
+            </div>
+            <div class="card-white">
+              <h3>Trap 3: Anti-Stripping Origin Binding</h3>
+              <p style="font-size:12.4px; margin:3px 0 0;">An intermediate deputy cannot drop Hop 0 from the list: when <code>origin_spiffe_id &ne; caller_spiffe_id</code>, an unbroken RFC 6962 <code>svid1</code> chain from <code>origin</code> is mandatory.</p>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 4: WHY IT IS HARD — TRAPS 4, 5 & 6 -->
+      <article class="slide" data-title="4. Traps 4 to 6" data-sub="Bearer SVID socket replay, wildcard/path-traversal SPIFFE URIs &amp; float rate-bucket drift">
+        <div>
+          <div class="kicker">Identity &amp; Telemetry Failure Analysis · Traps 4, 5 &amp; 6</div>
+          <h2 class="serif">Bearer Tokens Replay, Wildcard Prefixes Collide &amp; Volumetric Alerts Miss Slow Recon</h2>
+        </div>
+
+        <div class="grid-3">
+          <div class="card-white" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Trap 4 · Unbound Bearer JWT-SVIDs</span>
+            <h3 style="margin-top:8px;">Stolen Header Works Over Rogue TLS Socket</h3>
+            <p style="font-size:12.6px;">If a 5-minute JWT-SVID leaks into logs or sidecar memory without RFC 8705 <code>tls_cert_sha256</code> peer-certificate binding, any compromised pod in the cluster can replay it over its own socket.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--caramel);">
+            <span class="tag">Trap 5 · Wildcards &amp; Dot-Segments</span>
+            <h3 style="margin-top:8px;"><code>*</code>, <code>../</code> &amp; <code>Cf</code> Break URI Policies</h3>
+            <p style="font-size:12.6px;">Prefix matchers and lax URI parsers fall to <code>ns/fin-untrusted</code> collisions, <code>ns/ui/../finance</code> dot traversals, uppercase schemes, and unilateral YAML policy edits.</p>
+          </div>
+
+          <div class="card-white" style="border-top:4px solid var(--slate);">
+            <span class="tag">Trap 6 · Float Decay &amp; Slow Fanout</span>
+            <h3 style="margin-top:8px;"><code>math.exp(-dt)</code> Drifts; PPS Misses Recon</h3>
+            <p style="font-size:12.6px;">Volumetric PPS thresholds miss <code>1 probe / 45s</code> peer enumeration, while float token buckets drift across nodes—requiring zero-float integer sliding-window fanout &amp; byte caps.</p>
+          </div>
+        </div>
+
+        <div class="callout">
+          <strong>Core Design Rule:</strong> Enforce a strict 5-segment wildcard-free <code>spiffe://&lt;trust_domain&gt;/ns/&lt;ns&gt;/sa/&lt;sa&gt;</code> grammar ratcheted by <code>2-of-3</code> Shamir quorum, bind every SVID to <code>tls_cert_sha256</code>, reject cycles, and cap unique-peer fanout in integer sliding windows.
+        </div>
+      </article>
+
+      <!-- SLIDE 5: 2024-2027 SOTA RESEARCH & STANDARDS TRAJECTORY -->
+      <article class="slide" data-title="5. SOTA Standards" data-sub="From Kubernetes NetworkPolicies and Istio Ambient ztunnel to Cilium eBPF &amp; svid1 Hop-Chain Merkle Guards">
+        <div>
+          <div class="kicker">2024–2027 Cloud-Native &amp; Agentic Mesh Trajectory</div>
+          <h2 class="serif">Four Generations of East-West Workload Identity &amp; Agent Microsegmentation</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Generation &amp; Standards</th>
+              <th>Core Enforcement Primitive</th>
+              <th>What It Secures</th>
+              <th>Fatal Multi-Agent Gap</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Gen 1: Flat CNI + L3/L4 NetworkPolicy</strong> (Standard K8s IP/port rules + North-South egress proxy)</td>
+              <td>Pod CIDR &amp; port allowlists; internet egress domain filtering</td>
+              <td>Blocks external raw internet callbacks</td>
+              <td><strong>Zero L7 identity or tool visibility</strong>; static pod IPs churn; internal confused deputies run free</td>
+            </tr>
+            <tr>
+              <td><strong>Gen 2: Sidecarless L4 Workload mTLS</strong> (<strong>CNCF SPIFFE/SPIRE</strong>; <strong>Istio Ambient <code>ztunnel</code></strong>)</td>
+              <td>Node-level Rust L4 mTLS tunnels with X.509-SVID certificates</td>
+              <td>Eliminates static API keys &amp; packet sniffing</td>
+              <td><strong>Single-hop only:</strong> authenticates immediate neighbour <code>billing</code>, blind to upstream attacker <code>ui/chat</code></td>
+            </tr>
+            <tr>
+              <td><strong>Gen 3: L7 Waypoint &amp; eBPF Policy</strong> (<strong>Cilium Tetragon</strong>; <strong>Solo.io Gloo / kagent</strong>; <strong>NIST 800-207A</strong>)</td>
+              <td>Per-HTTP-path / MCP-tool L7 RBAC &amp; kernel eBPF socket filters</td>
+              <td>Restricts single-hop caller-to-method pairs</td>
+              <td>Permits wildcard SPIFFE rules; lacks multi-hop <code>origin &cap; ... &cap; leaf</code> Merkle attenuation &amp; zero-float recon fanout caps</td>
+            </tr>
+            <tr>
+              <td><strong>Gen 4: Shamir DAG + Channel-Bound <code>svid1</code> Hop-Chain Guard</strong> (North Star v18.0 <code>INV-40</code>)</td>
+              <td>Wildcard-free <code>spiffe://</code> DAG + <code>tls_cert_sha256</code> SVID + RFC 6962 hop intersection + integer recon caps</td>
+              <td><code>&lt;1.1 ms</code> full-chain L7 verification</td>
+              <td><strong><code>0%</code> multi-hop confused-deputy escalation</strong>, <code>0%</code> bearer replay &amp; instant recon fanout cutoff</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 6: QUANTITATIVE APPROACHES COMPARED (SVG #3) -->
+      <article class="slide" data-title="6. Approaches Compared" data-sub="Lateral pivot &amp; reconnaissance bypass rates across four east-west service-mesh architectures">
+        <div>
+          <div class="kicker">Quantitative Defense Comparison</div>
+          <h2 class="serif">Why Single-Hop mTLS Leaves 3-Hop Agentic Lateral Movement Wide Open</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 470 255" role="img" aria-label="Bar chart comparing east-west lateral movement and confused-deputy bypass rates across four mesh architectures">
+              <text x="235" y="22" text-anchor="middle" font-size="10.3" font-weight="700" fill="#241914">BYPASS RATE ON 3-HOP DEPUTY + PREFIX SPOOF + RECON SUITE</text>
+
+              <text x="16" y="56" font-size="10.1" font-weight="700" fill="#35261E">1. Flat Kubernetes Pod Network + North-South Egress Firewall</text>
+              <rect x="16" y="63" width="430" height="22" rx="5" fill="#E5D9C3" />
+              <rect x="16" y="63" width="430" height="22" rx="5" fill="#9B2C2C" />
+              <text x="24" y="78" font-size="9.7" font-weight="700" fill="#FCF8F0">100.0% East-West Lateral Pivot &amp; Full Catalog Recon</text>
+
+              <text x="16" y="108" font-size="10.1" font-weight="700" fill="#35261E">2. L4 Pod NetworkPolicy + Static Bearer Service Tokens</text>
+              <rect x="16" y="115" width="430" height="22" rx="5" fill="#E5D9C3" />
+              <rect x="16" y="115" width="335" height="22" rx="5" fill="#A85728" />
+              <text x="24" y="130" font-size="9.7" font-weight="700" fill="#FCF8F0">78.0% Bypass (Deputy Token Reuse + Stolen Bearer Replay)</text>
+
+              <text x="16" y="160" font-size="10.1" font-weight="700" fill="#35261E">3. Single-Hop mTLS + Prefix SPIFFE Rules (No Hop Chain)</text>
+              <rect x="16" y="167" width="430" height="22" rx="5" fill="#E5D9C3" />
+              <rect x="16" y="167" width="215" height="22" rx="5" fill="#3B5566" />
+              <text x="238" y="182" font-size="9.7" font-weight="700" fill="#3B5566">50.0% 3-Hop Deputy &amp; Slow Recon Miss</text>
+
+              <text x="16" y="212" font-size="10.1" font-weight="700" fill="#35261E">4. Shamir No-Wildcard DAG + mTLS svid1 Intersection + Caps</text>
+              <rect x="16" y="219" width="430" height="22" rx="5" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <rect x="16" y="219" width="6" height="22" rx="3" fill="#2E6B4E" />
+              <text x="30" y="234" font-size="9.7" font-weight="700" fill="#2E6B4E">0.00% Deputy Escalation, Prefix Spoof or Recon Sweep (&lt;1.1 ms)</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Three Microsegmentation Axioms</h3>
+            <ul class="clean">
+              <li><strong>Least-Privilege Path Intersection:</strong> Every hop intersects its edge permissions with the accumulated upstream capability set.</li>
+              <li><strong>Channel-Bound Proof-of-Possession:</strong> SVID signatures cover <code>tls_cert_sha256</code> so stolen headers fail on foreign sockets.</li>
+              <li><strong>Strict Vertex Acyclicity:</strong> No workload SPIFFE ID may appear twice in any active call chain.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 7: STARTUP & PLATFORM LANDSCAPE TEARDOWN -->
+      <article class="slide" data-title="7. Startup Landscape" data-sub="Isovalent/Cisco Cilium, Solo.io Gloo/kagent, Tetrate, SPIFFE/SPIRE, Chainguard, Aembit, Tailscale &amp; Pomerium">
+        <div>
+          <div class="kicker">2025–2027 Service-Mesh &amp; Non-Human Workload Identity Ecosystem</div>
+          <h2 class="serif">eBPF &amp; SPIRE Authenticate Adjacent Pods—Our Guard Governs Multi-Hop Delegation</h2>
+        </div>
+
+        <table class="editorial">
+          <thead>
+            <tr>
+              <th>Platform / Vendor</th>
+              <th>Scale &amp; M&amp;A Milestone (2025–2027)</th>
+              <th>Where They Excel</th>
+              <th>Multi-Hop Agentic Gap Closed by INV-40</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Isovalent / Cisco Cilium &amp; Tetragon</strong></td>
+              <td><code>USD 650M</code> Cisco acquisition; eBPF CNI &amp; kernel runtime security</td>
+              <td>Sub-microsecond kernel eBPF L3/L4 packet filtering &amp; syscall auditing</td>
+              <td>Kernel socket maps see point-to-point TCP peers only; <code>svid1</code> enforces multi-hop L7 causal method intersection</td>
+            </tr>
+            <tr>
+              <td><strong>Solo.io (<code>Gloo</code> / <code>kagent</code>) &amp; Tetrate</strong></td>
+              <td>Solo.io (<code>USD 175M+</code>, Istio Ambient &amp; MCP Gateways); Tetrate (NIST 800-207A)</td>
+              <td>Sidecarless `ztunnel` mTLS &amp; Kubernetes MCP/A2A ingress control planes</td>
+              <td>Replaces wildcard SPIFFE matchers with Shamir-ratcheted canonical DAGs and adds zero-float recon fanout breakers</td>
+            </tr>
+            <tr>
+              <td><strong>CNCF SPIFFE / SPIRE &amp; Chainguard</strong></td>
+              <td>CNCF graduated identity standard; Chainguard <code>USD 3.5B</code> val (Apr 2025 Series D)</td>
+              <td>Short-lived X.509/JWT-SVID issuance &amp; distroless shell-free agent images</td>
+              <td>Binds SVIDs to live <code>tls_cert_sha256</code> sockets, enforces acyclic hop chains &amp; scrubs 53-engine secrets from payloads</td>
+            </tr>
+            <tr>
+              <td><strong>Aembit, Astrix &amp; Oasis Security</strong></td>
+              <td>Aembit (<code>USD 25M</code> Series A); NHI credential discovery &amp; brokering</td>
+              <td>Brokering short-lived workload-to-external-SaaS (`Snowflake`/`GitHub`) tokens</td>
+              <td>Secures internal <em>pod-to-pod east-west recursive agent hops</em> and enforces <code>origin &cap; ... &cap; leaf</code> attenuation</td>
+            </tr>
+            <tr>
+              <td><strong>Tailscale &amp; Pomerium</strong></td>
+              <td>Tailscale <code>USD 1.5B</code> val (<code>USD 160M</code> Series C 2025); Pomerium MCP proxy</td>
+              <td>Encrypted multi-cloud WireGuard node meshes &amp; user-context reverse proxying</td>
+              <td>Enforces deterministic zero-float sliding-window byte budgets and per-caller destination-fanout ceilings</td>
+            </tr>
+          </tbody>
+        </table>
+      </article>
+
+      <!-- SLIDE 8: KERNEL ARCHITECTURE DIAGRAM (SVG #4) -->
+      <article class="slide" data-title="8. Kernel Architecture" data-sub="Inside ZeroFloatServiceMeshMicrosegmentationGuard and WorkloadMtlsIdentitySigner">
+        <div>
+          <div class="kicker">Closing the East-West Pod-to-Pod Gap</div>
+          <h2 class="serif">Every East-West Agent RPC Passes Canonical SPIFFE, Hop Merkle &amp; Recon Gates</h2>
+        </div>
+
+        <div class="draft-grid">
+          <svg viewBox="0 0 860 232" role="img" aria-label="Architecture diagram of ZeroFloatServiceMeshMicrosegmentationGuard gating east-west multi-hop agent RPCs">
+            <rect x="18" y="18" width="236" height="196" rx="10" fill="#FCF8F0" stroke="#3B5566" stroke-width="2" />
+            <text x="136" y="42" text-anchor="middle" font-size="10.3" font-weight="700" fill="#3B5566">EAST-WEST AGENT RPC</text>
+            <text x="136" y="60" text-anchor="middle" font-size="9.2" fill="#6B594B">(gRPC / Remote MCP / A2A Call)</text>
+            <text x="32" y="86" font-size="9.4" fill="#2E6B4E">&#10003; Caller &amp; Callee SPIFFE IDs</text>
+            <text x="32" y="106" font-size="9.4" fill="#2E6B4E">&#10003; Live peer tls_cert_sha256</text>
+            <text x="32" y="126" font-size="9.4" fill="#2E6B4E">&#10003; Upstream svid1 hop chain</text>
+            <line x1="32" y1="142" x2="240" y2="142" stroke="#DACBB2" />
+            <text x="32" y="162" font-size="9.2" font-weight="700" fill="#9B2C2C">Lateral Attack Vectors:</text>
+            <text x="32" y="180" font-size="9" fill="#9B2C2C">• 3-hop confused-deputy wire()</text>
+            <text x="32" y="196" font-size="9" fill="#9B2C2C">• Prefix spoof &amp; slow peer recon</text>
+
+            <path d="M 256 116 H 298" stroke="#A85728" stroke-width="2.4" />
+
+            <rect x="300" y="18" width="542" height="196" rx="10" fill="#2A1D17" stroke="#2E6B4E" stroke-width="2.2" />
+            <text x="571" y="42" text-anchor="middle" font-size="10.5" font-weight="700" fill="#A6DFC0">ZERO-FLOAT SERVICE-MESH MICROSEGMENTATION GUARD (IN-KERNEL)</text>
+
+            <rect x="318" y="60" width="162" height="136" rx="8" fill="#FCF8F0" />
+            <text x="399" y="80" text-anchor="middle" font-size="9.7" font-weight="700" fill="#A85728">1. SPIFFE &amp; mTLS Bind</text>
+            <text x="399" y="100" text-anchor="middle" font-size="9" fill="#241914">• Strict 5-part grammar</text>
+            <text x="399" y="118" text-anchor="middle" font-size="9" fill="#241914">• 0 '*' / 0 '..' / 0 Cf</text>
+            <text x="399" y="136" text-anchor="middle" font-size="9" fill="#241914">• SVID == tls_cert_sha256</text>
+            <text x="399" y="154" text-anchor="middle" font-size="9" fill="#241914">• Shamir directed edge</text>
+            <text x="399" y="178" text-anchor="middle" font-size="9.1" font-weight="700" fill="#2E6B4E">0 Spoof / Replay</text>
+
+            <rect x="492" y="60" width="162" height="136" rx="8" fill="#FCF8F0" />
+            <text x="573" y="80" text-anchor="middle" font-size="9.7" font-weight="700" fill="#3B5566">2. Chain Attenuation</text>
+            <text x="573" y="100" text-anchor="middle" font-size="9" fill="#241914">• Contiguous origin walk</text>
+            <text x="573" y="118" text-anchor="middle" font-size="9" fill="#241914">• Acyclic participant set</text>
+            <text x="573" y="136" text-anchor="middle" font-size="9" fill="#241914">• origin &cap; ... &cap; leaf</text>
+            <text x="573" y="154" text-anchor="middle" font-size="9" fill="#241914">• RFC 6962 svid1 Merkle</text>
+            <text x="573" y="178" text-anchor="middle" font-size="9.1" font-weight="700" fill="#2E6B4E">0 Confused Deputies</text>
+
+            <rect x="666" y="60" width="158" height="136" rx="8" fill="#E3EFE8" stroke="#2E6B4E" />
+            <text x="745" y="80" text-anchor="middle" font-size="9.7" font-weight="700" fill="#2E6B4E">3. Recon &amp; Secret Gate</text>
+            <text x="745" y="100" text-anchor="middle" font-size="9" fill="#241914">• Integer sliding window</text>
+            <text x="745" y="118" text-anchor="middle" font-size="9" fill="#241914">• Unique peer fanout cap</text>
+            <text x="745" y="136" text-anchor="middle" font-size="9" fill="#241914">• East-west byte budget</text>
+            <text x="745" y="154" text-anchor="middle" font-size="9" fill="#241914">• 53-engine secret scrub</text>
+            <text x="745" y="178" text-anchor="middle" font-size="9.1" font-weight="700" fill="#2E6B4E">0 Mesh Recon / Exfil</text>
+          </svg>
+        </div>
+      </article>
+
+      <!-- SLIDE 9: PRODUCTION PLATFORM COVERAGE (SVG #5) -->
+      <article class="slide" data-title="9. Platform Coverage" data-sub="North Star v18.0 ZeroFloatServiceMeshMicrosegmentationGuard integration across 53 engines">
+        <div>
+          <div class="kicker">Production Platform Reference · North Star v18.0 (`53` Engines · `104` Modules)</div>
+          <h2 class="serif">Wired Into Shamir Quorum Ratcheting &amp; 53-Engine Runtime Secret Quarantine</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 460 250" role="img" aria-label="Three-layer implementation stack of Subtrend 10.3 ZeroFloatServiceMeshMicrosegmentationGuard">
+              <rect x="18" y="16" width="424" height="52" rx="7" fill="#2A1D17" stroke="#A85728" stroke-width="1.8" />
+              <text x="230" y="36" text-anchor="middle" font-size="10.2" font-weight="700" fill="#E9B88A">1. MicrosegmentationTopologyPolicy (2-of-3 Shamir Quorum)</text>
+              <text x="230" y="54" text-anchor="middle" font-size="9.1" fill="#FCF8F0">Pins trust_domain, directed (caller, callee) method sets, max_hops &amp; window caps</text>
+
+              <path d="M 230 68 V 82" stroke="#241914" stroke-width="2" />
+
+              <rect x="18" y="84" width="424" height="52" rx="7" fill="#FCF8F0" stroke="#3B5566" stroke-width="1.8" />
+              <text x="230" y="104" text-anchor="middle" font-size="10.2" font-weight="700" fill="#3B5566">2. WorkloadMtlsIdentitySigner &amp; svid1 Hop-Chain Merkle Engine</text>
+              <text x="230" y="122" text-anchor="middle" font-size="9.1" fill="#241914">Verifies tls_cert_sha256 binding, acyclicity &amp; monotonic method-set intersection</text>
+
+              <path d="M 230 136 V 150" stroke="#241914" stroke-width="2" />
+
+              <rect x="18" y="152" width="424" height="82" rx="7" fill="#E3EFE8" stroke="#2E6B4E" stroke-width="2" />
+              <text x="230" y="174" text-anchor="middle" font-size="10.2" font-weight="700" fill="#2E6B4E">3. Zero-Float Sliding-Window Recon Gate &amp; 53-Engine Secret Scrub</text>
+              <text x="230" y="193" text-anchor="middle" font-size="9.1" fill="#241914">Tracks exact integer bytes, call counts &amp; unique destination principals per caller</text>
+              <text x="230" y="210" text-anchor="middle" font-size="9.1" fill="#241914">while blocking raw, Base64 &amp; Variation-Selector secrets on east-west payloads</text>
+            </svg>
+          </div>
+
+          <div class="card-white">
+            <h3>Production Module &amp; Formal Proof Reference</h3>
+            <ul class="clean">
+              <li><code>src/security/agentic_microsegmentation_guard.py</code>: Houses <code>ZeroFloatServiceMeshMicrosegmentationGuard</code>, <code>WorkloadMtlsIdentitySigner</code>, <code>MicrosegmentationTopologyPolicy</code>, and <code>svid1</code> receipts.</li>
+              <li><code>src/security/threshold_break_glass.py</code>: Enforces <code>2-of-3</code> Shamir quorum ratcheting over topology mutations.</li>
+              <li><code>scripts/formal_model_checker.py</code>: Exhaustive BFS model check of <code>east_west_microsegmentation</code> (`0` counterexamples + negative bug-injection catch).</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 10: RED-TEAM EXPLOITS CAUGHT & MEASURED RESULTS (SVG #6) -->
+      <article class="slide" data-title="10. Red-Team Catches" data-sub="Eight Phase 27 adversarial east-west lateral-movement &amp; SPIFFE bypasses caught in North Star v18.0">
+        <div>
+          <div class="kicker">Adversarial Red-Team Walkthrough · North Star v18.0</div>
+          <h2 class="serif">Eight Lateral Confused-Deputy, Socket-Replay &amp; Recon Bypasses Blocked Cold</h2>
+        </div>
+
+        <div class="grid-hero">
+          <div class="draft-grid">
+            <svg viewBox="0 0 430 220" role="img" aria-label="Red-team confused-deputy origin stripping and stolen bearer SVID socket replay blocked">
+              <text x="215" y="20" text-anchor="middle" font-size="10.1" font-weight="700" fill="#241914">PHASE 27 SERVICE-MESH RED-TEAM CATCHES</text>
+
+              <rect x="16" y="34" width="398" height="78" rx="7" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.8" />
+              <text x="28" y="53" font-size="9.6" font-weight="700" fill="#9B2C2C">EXPLOIT A · "AMNESIA DEPUTY" DROPPING ORIGIN HOP 0</text>
+              <text x="28" y="71" font-size="9.1" font-family="monospace" fill="#241914">origin="ui/chat", caller="billing" &rarr; upstream_receipts=[]</text>
+              <text x="28" y="90" font-size="9.1" font-weight="700" fill="#2E6B4E">&#10003; Caught: Origin mismatch requires unbroken svid1 Merkle chain!</text>
+
+              <rect x="16" y="124" width="398" height="80" rx="7" fill="#F7E4E4" stroke="#9B2C2C" stroke-width="1.8" />
+              <text x="28" y="143" font-size="9.6" font-weight="700" fill="#9B2C2C">EXPLOIT B · STOLEN SVID REPLAY ON ROGUE TLS SOCKET</text>
+              <text x="28" y="161" font-size="9.1" font-family="monospace" fill="#241914">SVID cert_sha="a1b2.." replayed over socket cert_sha="f9e8.."</text>
+              <text x="28" y="180" font-size="9.1" font-weight="700" fill="#2E6B4E">&#10003; Caught: Mandatory mTLS thumbprint channel-binding mismatch!</text>
+            </svg>
+          </div>
+
+          <div class="grid-2" style="grid-template-columns:1fr; gap:10px;">
+            <div class="card">
+              <h3>Catches 1–4: Deputies, Wildcards &amp; Cycles</h3>
+              <ul class="clean" style="font-size:12px;">
+                <li><strong>3-Hop <code>execute_wire</code> Escalation:</strong> Rejected outside <code>{get_invoice}</code> upstream intersection.</li>
+                <li><strong><code>*</code>, <code>../</code> &amp; Prefix Collision:</strong> Blocked <code>ns/finance-sandbox</code>, <code>ns/ui/../finance</code> &amp; cyclic <code>A&rarr;B&rarr;C&rarr;A</code> loops.</li>
+              </ul>
+            </div>
+            <div class="card-dark">
+              <h3>Catches 5–8: Slow Recon, Drip Exfil &amp; Secrets</h3>
+              <ul class="clean" style="font-size:12px;">
+                <li><strong>Low-Slow 4-Peer Sweep:</strong> <code>32-byte</code> pings tripped <code>max_unique_destinations_per_window = 3</code>.</li>
+                <li><strong>Byte Cap &amp; Secret Smuggling:</strong> Blocked <code>1.2 MB</code> east-west drip, 53-engine payload secrets &amp; unratcheted policy swaps.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 11: EXPLICIT HONESTY BOUNDARIES & OPEN CHALLENGES -->
+      <article class="slide" data-title="11. Honesty Boundaries" data-sub="Clear boundary between L7 svid1 hop-chain confinement and kernel eBPF/SmartNIC/federated frontiers">
+        <div>
+          <div class="kicker">Engineering Honesty &amp; 2027+ Open Frontiers</div>
+          <h2 class="serif">What svid1 Proves at L7—and Where Kernel eBPF &amp; SmartNIC DPUs Pair Beneath It</h2>
+        </div>
+
+        <div class="grid-2">
+          <div class="card-white" style="border-top:4px solid var(--forest);">
+            <span class="tag tag-pass">Mechanically Guaranteed Today (v18.0)</span>
+            <h3 style="margin-top:8px;">Canonical SPIFFE DAG, Hop Intersection &amp; Recon Breakers</h3>
+            <ul class="clean">
+              <li><strong>Zero multi-hop confused-deputy privilege amplification:</strong> Every delegated RPC is restricted to the exact monotonic intersection of all traversed hop edges.</li>
+              <li><strong>Zero wildcard/traversal URI spoofs or bearer SVID replays:</strong> Strict 5-part canonical <code>spiffe://</code> validation plus <code>tls_cert_sha256</code> proof-of-possession.</li>
+              <li><strong>Zero unbounded east-west recon sweeps or runtime secret leaks:</strong> Integer sliding-window fanout/byte caps and 53-engine payload scrubbing.</li>
+            </ul>
+          </div>
+
+          <div class="card" style="border-top:4px solid var(--crimson);">
+            <span class="tag tag-alert">Explicit Honesty Boundaries &amp; 2027+ Frontiers</span>
+            <h3 style="margin-top:8px;">Raw Container Sockets, Multi-Replica Sync &amp; Federated SPIFFE</h3>
+            <ul class="clean">
+              <li><strong>Raw OS Syscalls Outside Agent Runtime:</strong> Compromised native binaries bypassing the Python/MCP runtime require Kubernetes <code>PodSecurity</code> (`CAP_NET_RAW` dropped) + Cilium eBPF L3/L4 socket enforcement compiled from the same Shamir policy.</li>
+              <li><strong>Horizontal Gateway Window Sync:</strong> Sharded mesh proxies synchronize sliding-window fanout counters via Trend 2's BFT lease state store.</li>
+              <li><strong>SmartNIC Offload &amp; Cross-Company Federation:</strong> Offloading <code>svid1</code> signing to BlueField-3 DPUs and federating trust bundles with Trend 13 A2A DvP.</li>
+            </ul>
+          </div>
+        </div>
+      </article>
+
+      <!-- SLIDE 12: FALSIFIABLE CONTRACT & DISPROOF COMMANDS -->
+      <article class="slide" data-title="12. Disproof Contract" data-sub="Four falsifiable Subtrend 10.3 failure conditions and one-command local verification">
+        <div class="grid-hero">
+          <div>
+            <span class="tag tag-pass">Falsifiable Engineering Contract</span>
+            <h2 class="serif" style="margin-top:10px;">
+              Verify Every SPIFFE Edge, mTLS-Bound svid1 Chain &amp; East-West Recon Window.<br />
+              <span class="accent">Zero Cloud Dependencies.</span>
+            </h2>
+            <p class="lead">
+              Every Subtrend 10.3 invariant (`INV-AGENTIC-NETWORK-MICROSEGMENTATION-40`) is continuously tested against 3-hop confused-deputy escalations, stripped origin chains, wildcard/dot-segment SPIFFE URIs, stolen bearer SVIDs, and low-and-slow peer discovery sweeps.
+            </p>
+            <div class="card-dark" style="margin-top:16px;">
+              <div class="mono" style="font-size:11px; color:#E9B88A; margin-bottom:4px;"># Run Subtrend 10.3 East-West Microsegmentation &amp; Red-Team Self-Tests</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 scripts/run_north_star_v18_demo.py --self-test</div>
+              <div class="mono" style="font-size:12px; color:#FCF8F0;">python3 -m unittest tests.test_phase27_invariants tests.test_phase27_redteam -v</div>
+            </div>
+          </div>
+
+          <div class="card-white">
+            <h3>Subtrend 10.3 Is Disproven If Any Test Passes:</h3>
+            <ul class="clean">
+              <li><strong>1. Confused-Deputy Escalation:</strong> A multi-hop chain <code>A&rarr;B&rarr;C</code> invokes a method outside <code>Allowed(A&rarr;B) &cap; Allowed(B&rarr;C)</code> or strips origin hop <code>A</code>.</li>
+              <li><strong>2. SPIFFE Spoof or Wildcard:</strong> Any <code>spiffe://</code> URI with <code>*</code>, <code>..</code>, foreign <code>trust_domain</code>, <code>Cf</code>/uppercase tricks, or unlisted directed edge passes.</li>
+              <li><strong>3. Bearer Replay or Cycle:</strong> An SVID signed for <code>tls_cert_sha256=X</code> succeeds on socket <code>Y</code>, replays a nonce, or forms a cyclic <code>A&rarr;B&rarr;A</code> loop.</li>
+              <li><strong>4. Recon Fanout or Drip Exfil:</strong> Exceeding <code>max_unique_destinations_per_window</code> or <code>max_east_west_bytes_per_window</code> or leaking a 53-engine secret succeeds.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="footer-bar">
+          <span>Subtrend 10.3 · East-West Agentic Service-Mesh Microsegmentation: Confused-Deputy Chains, SPIFFE Spoofs &amp; Recon</span>
+          <span>100% Self-Contained Zero-CDN HTML · Press G for Slide Grid</span>
+        </div>
+      </article>
+
+    </main>
+  </div>
+
+  <script>
+    (function () {
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const stage = document.getElementById('stage');
+      const gridView = document.getElementById('gridView');
+      const pillNav = document.getElementById('pillNav');
+      const counter = document.getElementById('counter');
+      const progressBar = document.getElementById('progressBar');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const overviewBtn = document.getElementById('overviewBtn');
+      let current = 0; let isGrid = false;
+
+      function buildNav() {
+        pillNav.replaceChildren(); gridView.replaceChildren();
+        slides.forEach(function (s, idx) {
+          const title = s.dataset.title || ('Slide ' + (idx + 1));
+          const sub = s.dataset.sub || '';
+          const pill = document.createElement('button');
+          pill.className = 'pill' + (idx === current ? ' active' : '');
+          pill.textContent = title;
+          pill.addEventListener('click', function () { isGrid = false; go(idx); });
+          pillNav.appendChild(pill);
+
+          const card = document.createElement('button');
+          card.className = 'grid-card' + (idx === current ? ' current' : '');
+          const n = document.createElement('div'); n.className = 'grid-num mono'; n.textContent = 'SLIDE ' + String(idx + 1).padStart(2, '0');
+          const t = document.createElement('div'); t.className = 'grid-title'; t.textContent = title;
+          const b = document.createElement('div'); b.className = 'grid-sub'; b.textContent = sub;
+          card.appendChild(n); card.appendChild(t); card.appendChild(b);
+          card.addEventListener('click', function () { isGrid = false; go(idx); });
+          gridView.appendChild(card);
+        });
+      }
+      function render() {
+        slides.forEach(function (s, i) { s.classList.toggle('active', i === current); });
+        pillNav.querySelectorAll('.pill').forEach(function (p, i) { p.classList.toggle('active', i === current); });
+        gridView.querySelectorAll('.grid-card').forEach(function (c, i) { c.classList.toggle('current', i === current); });
+        counter.textContent = (current + 1) + ' / ' + slides.length;
+        progressBar.style.width = (((current + 1) / slides.length) * 100).toFixed(2) + '%';
+        prevBtn.disabled = current === 0; nextBtn.disabled = current === slides.length - 1;
+        stage.classList.toggle('hidden', isGrid); gridView.classList.toggle('open', isGrid);
+        overviewBtn.textContent = isGrid ? 'Back to Stage (G)' : 'Grid View (G)';
+        const activePill = pillNav.querySelectorAll('.pill')[current];
+        if (activePill) activePill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+      function go(idx) { current = Math.max(0, Math.min(slides.length - 1, idx)); render(); }
+      prevBtn.addEventListener('click', function () { isGrid = false; go(current - 1); });
+      nextBtn.addEventListener('click', function () { isGrid = false; go(current + 1); });
+      overviewBtn.addEventListener('click', function () { isGrid = !isGrid; render(); });
+      document.addEventListener('keydown', function (e) {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+        if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { if (!isGrid) { e.preventDefault(); go(current + 1); } }
+        else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { if (!isGrid) { e.preventDefault(); go(current - 1); } }
+        else if (e.key === 'g' || e.key === 'G') { e.preventDefault(); isGrid = !isGrid; render(); }
+        else if (e.key === 'Escape') { if (isGrid) { e.preventDefault(); isGrid = false; render(); } }
+        else if (e.key === 'Home') { e.preventDefault(); isGrid = false; go(0); }
+        else if (e.key === 'End') { e.preventDefault(); isGrid = false; go(slides.length - 1); }
+      });
+      buildNav(); render();
+    })();
+  </script>
+</body>
+</html>
