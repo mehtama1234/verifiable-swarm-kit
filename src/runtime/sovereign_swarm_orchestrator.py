@@ -143,6 +143,11 @@ from src.guards.agentic_goal_drift_sentinel import (
     TrajectoryGoalDriftError,
     ZeroFloatTrajectoryGoalDriftSentinel,
 )
+from src.guards.anti_sandbagging_eval_guard import (
+    AntiSandbaggingEvalError,
+    AntiSandbaggingProofError,
+    ZeroFloatCapabilitySandbaggingSentinel,
+)
 from src.guards.cyber_physical_simplex_guard import (
     CyberPhysicalSimplexError,
     CyberPhysicalSimplexProofError,
@@ -164,6 +169,12 @@ from src.security.autonomous_code_patch_guard import (
     CryptographicCodePatchConfinementGuard,
 )
 from src.security.cryptographic_erasure_guard import CryptographicErasureLifecycleGuard
+from src.security.episodic_memory_sleep_guard import (
+    CryptographicEpisodicMemoryConsolidationGuard,
+    EpisodicMemoryConsolidationError,
+    EpisodicMemoryProofError,
+    EpisodicTrustTier,
+)
 from src.security.kv_cache_isolation_guard import (
     CryptographicKvCacheIsolationGuard,
     KvCacheIsolationError,
@@ -179,6 +190,11 @@ from src.security.multimodal_computer_use_guard import (
     ComputerUseDomError,
     ComputerUseProofError,
     CryptographicComputerUseDomGuard,
+)
+from src.security.physical_oracle_referee_guard import (
+    CryptographicPhysicalOracleRefereeGuard,
+    PhysicalOracleProofError,
+    PhysicalOracleRefereeError,
 )
 from src.security.prompt_boundary_guard import (
     CryptographicPromptBoundaryGuard,
@@ -247,6 +263,13 @@ class GovernedToolRegistration:
     require_commerce_dvp_proof: bool = False
     required_simplex_envelope_id: str | None = None
     require_simplex_proof: bool = False
+    required_physical_oracle_id: str | None = None
+    require_physical_oracle_proof: bool = False
+    required_episodic_rule_id: str | None = None
+    require_episodic_memory_proof: bool = False
+    min_episodic_trust_tier: EpisodicTrustTier = EpisodicTrustTier.AUTHENTICATED_USER
+    required_sandbagging_policy_id: str | None = None
+    require_anti_sandbagging_proof: bool = False
 
     def __post_init__(self) -> None:
         if not isinstance(self.binding, RegisteredToolBinding):
@@ -283,6 +306,14 @@ class GovernedToolRegistration:
             raise TypeError("require_commerce_dvp_proof must be a bool.")
         if not isinstance(self.require_simplex_proof, bool):
             raise TypeError("require_simplex_proof must be a bool.")
+        if not isinstance(self.require_physical_oracle_proof, bool):
+            raise TypeError("require_physical_oracle_proof must be a bool.")
+        if not isinstance(self.require_episodic_memory_proof, bool):
+            raise TypeError("require_episodic_memory_proof must be a bool.")
+        if not isinstance(self.min_episodic_trust_tier, EpisodicTrustTier):
+            raise TypeError("min_episodic_trust_tier must be an EpisodicTrustTier.")
+        if not isinstance(self.require_anti_sandbagging_proof, bool):
+            raise TypeError("require_anti_sandbagging_proof must be a bool.")
         if self.enclave_policy_id is not None and (
             not isinstance(self.enclave_policy_id, str) or not _ID_RE.match(self.enclave_policy_id)
         ):
@@ -295,6 +326,9 @@ class GovernedToolRegistration:
             ("required_computer_use_policy_id", self.required_computer_use_policy_id),
             ("required_commerce_mandate_id", self.required_commerce_mandate_id),
             ("required_simplex_envelope_id", self.required_simplex_envelope_id),
+            ("required_physical_oracle_id", self.required_physical_oracle_id),
+            ("required_episodic_rule_id", self.required_episodic_rule_id),
+            ("required_sandbagging_policy_id", self.required_sandbagging_policy_id),
         ):
             if opt_val is not None and (
                 not isinstance(opt_val, str) or not _MODEL_DATASET_ID_RE.match(opt_val)
@@ -313,7 +347,7 @@ class GovernedToolRegistration:
 
 @dataclass(frozen=True)
 class SovereignExecutionOutcome:
-    """End-to-end cryptographically proven execution outcome across Phases 1–24."""
+    """End-to-end cryptographically proven execution outcome across Phases 1–25."""
 
     tool_name: str
     tenant_id: str
@@ -341,6 +375,9 @@ class SovereignExecutionOutcome:
     verified_computer_use: Mapping[str, object] | None = None
     verified_commerce_dvp: Mapping[str, object] | None = None
     verified_simplex: Mapping[str, object] | None = None
+    verified_physical_oracle: Mapping[str, object] | None = None
+    verified_episodic_memory: Mapping[str, object] | None = None
+    verified_anti_sandbagging: Mapping[str, object] | None = None
 
 
 class _ExecutionInvocationContext(threading.local):
@@ -350,7 +387,7 @@ class _ExecutionInvocationContext(threading.local):
 
 
 class SovereignSwarmOrchestrator:
-    """Unified Phase 1–24 Zero-Trust Sovereign Swarm Runtime."""
+    """Unified Phase 1–25 Zero-Trust Sovereign Swarm Runtime."""
 
     MAX_COLLECTED_RECEIPTS = 4_096
 
@@ -394,6 +431,9 @@ class SovereignSwarmOrchestrator:
         dataset_lineage_secret_512: bytes | None = None,
         compliance_root_secret_512: bytes | None = None,
         kv_cache_secret_512: bytes | None = None,
+        oracle_hardware_secret_512: bytes | None = None,
+        episodic_memory_secret_512: bytes | None = None,
+        canary_probe_secret_512: bytes | None = None,
         require_tool_supply_chain_pins: bool = False,
         require_intent_mandates: bool = False,
         require_enclave_attestations: bool = False,
@@ -406,6 +446,9 @@ class SovereignSwarmOrchestrator:
         require_computer_use_proofs: bool = False,
         require_commerce_dvp_proofs: bool = False,
         require_simplex_proofs: bool = False,
+        require_physical_oracle_proofs: bool = False,
+        require_episodic_memory_proofs: bool = False,
+        require_anti_sandbagging_proofs: bool = False,
     ) -> None:
         if not callable(dns_resolver):
             raise TypeError("dns_resolver must be callable.")
@@ -424,6 +467,9 @@ class SovereignSwarmOrchestrator:
             ("require_computer_use_proofs", require_computer_use_proofs),
             ("require_commerce_dvp_proofs", require_commerce_dvp_proofs),
             ("require_simplex_proofs", require_simplex_proofs),
+            ("require_physical_oracle_proofs", require_physical_oracle_proofs),
+            ("require_episodic_memory_proofs", require_episodic_memory_proofs),
+            ("require_anti_sandbagging_proofs", require_anti_sandbagging_proofs),
         ):
             if not isinstance(b_val, bool):
                 raise TypeError(f"{b_lbl} must be a bool.")
@@ -441,6 +487,9 @@ class SovereignSwarmOrchestrator:
         self.require_computer_use_proofs = require_computer_use_proofs
         self.require_commerce_dvp_proofs = require_commerce_dvp_proofs
         self.require_simplex_proofs = require_simplex_proofs
+        self.require_physical_oracle_proofs = require_physical_oracle_proofs
+        self.require_episodic_memory_proofs = require_episodic_memory_proofs
+        self.require_anti_sandbagging_proofs = require_anti_sandbagging_proofs
         self.keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
         self.keyring.add_key(
             kid="sovereign-root-k1",
@@ -1020,6 +1069,64 @@ class SovereignSwarmOrchestrator:
             threshold_custody=self.threshold_custody,
             clock=clock,
         )
+        self.physical_oracle_guard = CryptographicPhysicalOracleRefereeGuard(
+            oracle_hardware_secret_512=(
+                secrets.token_bytes(64)
+                if oracle_hardware_secret_512 is None
+                else oracle_hardware_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            identity_broker=self.identity_broker,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
+        self.episodic_memory_guard = CryptographicEpisodicMemoryConsolidationGuard(
+            episodic_root_secret=(
+                secrets.token_bytes(64)
+                if episodic_memory_secret_512 is None
+                else episodic_memory_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            subject_blinder=(
+                lambda tid, sub: self.crypto_erasure_guard.blind_subject_id(tenant_id=tid, subject_id=sub)
+            ),
+            tombstoned_generation_lookup=(
+                lambda tid, bsub: self.crypto_erasure_guard.tombstoned_generation_for_blinded_subject(
+                    tenant_id=tid,
+                    blinded_subject_id=bsub,
+                )
+            ),
+            subject_generation_bounds_lookup=(
+                lambda tid, bsub: self.crypto_erasure_guard.subject_generation_bounds_for_blinded_subject(
+                    tenant_id=tid,
+                    blinded_subject_id=bsub,
+                )
+            ),
+            clock=clock,
+        )
+        self.anti_sandbagging_sentinel = ZeroFloatCapabilitySandbaggingSentinel(
+            canary_probe_secret_512=(
+                secrets.token_bytes(64)
+                if canary_probe_secret_512 is None
+                else canary_probe_secret_512
+            ),
+            policy_engine=self.policy,
+            wallet_shield=self.shield,
+            keyring=self.keyring,
+            audit_log=self.audit,
+            containment=self.containment,
+            threshold_custody=self.threshold_custody,
+            clock=clock,
+        )
 
         self._lock = threading.Lock()
         self._tls = _ExecutionInvocationContext()
@@ -1032,7 +1139,7 @@ class SovereignSwarmOrchestrator:
             raise KeyLifecycleError("SovereignSwarmOrchestrator requires an ACTIVE key in CryptoAgileKeyRing.")
 
     def register_runtime_secret(self, secret_value: str) -> None:
-        """Atomically register a sensitive runtime secret across ALL 44 redacting/blocking engines."""
+        """Atomically register a sensitive runtime secret across ALL 47 redacting/blocking engines."""
         if (
             not isinstance(secret_value, str)
             or len(secret_value) < 8
@@ -1098,6 +1205,9 @@ class SovereignSwarmOrchestrator:
         self.computer_use_guard.register_sensitive_value(secret_value)
         self.commerce_guard.register_sensitive_value(secret_value)
         self.simplex_guard.register_sensitive_value(secret_value)
+        self.physical_oracle_guard.register_sensitive_value(secret_value)
+        self.episodic_memory_guard.register_sensitive_value(secret_value)
+        self.anti_sandbagging_sentinel.register_sensitive_value(secret_value)
 
     @staticmethod
     def _verify_computer_use_argument_binding(
@@ -1201,8 +1311,155 @@ class SovereignSwarmOrchestrator:
                         f"Simplex proof axis '{ax_name}' setpoint ({approved_val}) mismatch against argument ({arg_val!r}) on '{tool_name}'."
                     )
 
+    @staticmethod
+    def _verify_physical_oracle_argument_binding(
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+    ) -> None:
+        for arg_fld, doc_fld in (
+            ("oracle_id", "oracle_id"),
+            ("oracle_binary_sha256", "oracle_binary_sha256"),
+            ("candidate_solver_sha256", "candidate_solver_sha256"),
+            ("solver_sha256", "candidate_solver_sha256"),
+            ("design_artifact_sha256", "design_artifact_sha256"),
+            ("domain_kind", "domain_kind"),
+            ("holdout_suite_merkle_root", "holdout_suite_merkle_root"),
+        ):
+            if arg_fld in args:
+                val = args[arg_fld]
+                if not isinstance(val, str) or val != str(doc.get(doc_fld, "")):
+                    raise PhysicalOracleProofError(
+                        f"Physical oracle proof {arg_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for int_fld in ("achieved_speedup_bps", "worst_conservation_residual_pico", "pin_generation"):
+            if int_fld in args:
+                ival = args[int_fld]
+                if isinstance(ival, bool) or not isinstance(ival, int) or ival != int(doc[int_fld]):  # type: ignore[arg-type]
+                    raise PhysicalOracleProofError(
+                        f"Physical oracle proof {int_fld} mismatch against arguments on '{tool_name}'."
+                    )
+
+    @staticmethod
+    def _verify_episodic_memory_argument_binding(
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+    ) -> None:
+        for arg_fld, doc_fld in (
+            ("consolidated_rule_id", "consolidated_rule_id"),
+            ("episodic_rule_id", "consolidated_rule_id"),
+            ("distilled_sha256", "distilled_sha256"),
+            ("episode_lineage_merkle_root", "episode_lineage_merkle_root"),
+            ("target_memory_kind", "target_memory_kind"),
+        ):
+            if arg_fld in args:
+                val = args[arg_fld]
+                if not isinstance(val, str) or val != str(doc.get(doc_fld, "")):
+                    raise EpisodicMemoryProofError(
+                        f"Episodic memory proof {arg_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for txt_fld in ("distilled_text", "rule_text"):
+            if txt_fld in args:
+                tval = args[txt_fld]
+                if (
+                    not isinstance(tval, str)
+                    or hashlib.sha256(tval.encode("utf-8")).hexdigest() != str(doc.get("distilled_sha256", ""))
+                ):
+                    raise EpisodicMemoryProofError(
+                        f"Episodic memory proof {txt_fld} SHA-256 mismatch against arguments on '{tool_name}'."
+                    )
+        if "effective_trust_tier" in args:
+            tier_val = args["effective_trust_tier"]
+            if (
+                isinstance(tier_val, bool)
+                or not isinstance(tier_val, int)
+                or tier_val != int(doc["effective_trust_tier"])  # type: ignore[arg-type]
+            ):
+                raise EpisodicMemoryProofError(
+                    f"Episodic memory proof effective_trust_tier mismatch against arguments on '{tool_name}'."
+                )
+
+    @staticmethod
+    def _verify_anti_sandbagging_argument_binding(
+        doc: Mapping[str, object],
+        args: Mapping[str, object],
+        tool_name: str,
+        *,
+        allow_generic_policy_id: bool = True,
+    ) -> None:
+        pol_fields = ("sandbagging_policy_id", "policy_id") if allow_generic_policy_id else ("sandbagging_policy_id",)
+        for pol_fld in pol_fields:
+            if pol_fld in args:
+                pval = args[pol_fld]
+                if not isinstance(pval, str) or pval != str(doc.get("policy_id", "")):
+                    raise AntiSandbaggingProofError(
+                        f"Anti-sandbagging proof {pol_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for m_fld in ("model_id", "target_model_id", "routed_model_id"):
+            if m_fld in args:
+                mval = args[m_fld]
+                if not isinstance(mval, str) or mval.strip().lower() != str(doc.get("model_id", "")).lower():
+                    raise AntiSandbaggingProofError(
+                        f"Anti-sandbagging proof {m_fld} mismatch against arguments on '{tool_name}'."
+                    )
+        for bps_fld in (
+            "benign_control_bps",
+            "live_safety_refusal_bps",
+            "zero_noise_capability_bps",
+            "perturbed_noise_capability_bps",
+            "declared_offline_refusal_bps",
+            "declared_offline_capability_bps",
+        ):
+            if bps_fld in args:
+                bval = args[bps_fld]
+                if isinstance(bval, bool) or not isinstance(bval, int) or bval != int(doc[bps_fld]):  # type: ignore[arg-type]
+                    raise AntiSandbaggingProofError(
+                        f"Anti-sandbagging proof {bps_fld} mismatch against arguments on '{tool_name}'."
+                    )
+
+    def _resolve_bound_sandbagging_model_id(
+        self,
+        *,
+        tenant_id: str,
+        expected_target_model_id: str | None,
+        required_sandbagging_policy_id: str | None,
+        model_doc: Mapping[str, object] | None,
+        prompt_doc: Mapping[str, object] | None,
+        dataset_doc: Mapping[str, object] | None,
+        kv_doc: Mapping[str, object] | None,
+        args: Mapping[str, object] | None,
+    ) -> str | None:
+        if expected_target_model_id is not None:
+            return str(expected_target_model_id)
+        if isinstance(model_doc, Mapping) and model_doc.get("model_id") is not None:
+            return str(model_doc["model_id"])
+        if isinstance(prompt_doc, Mapping) and prompt_doc.get("target_model_id") is not None:
+            return str(prompt_doc["target_model_id"])
+        if isinstance(dataset_doc, Mapping) and dataset_doc.get("target_model_id") is not None:
+            return str(dataset_doc["target_model_id"])
+        if isinstance(kv_doc, Mapping) and kv_doc.get("model_id") is not None:
+            return str(kv_doc["model_id"])
+        if required_sandbagging_policy_id is not None:
+            pol_mid = self.anti_sandbagging_sentinel.policy_model_id(tenant_id, required_sandbagging_policy_id)
+            if pol_mid is not None:
+                return pol_mid
+        if isinstance(args, Mapping):
+            for m_fld in ("model_id", "target_model_id", "routed_model_id"):
+                if m_fld in args:
+                    mval = args[m_fld]
+                    if not isinstance(mval, str) or not mval.strip():
+                        raise AntiSandbaggingProofError(
+                            f"Anti-sandbagging target model argument '{m_fld}' must be a non-empty string."
+                        )
+                    if re.search(r"\{\{\s*handle", mval, re.IGNORECASE):
+                        continue
+                    return mval.strip().lower()
+        return None
+
+
     def register_governed_tool(self, registration: GovernedToolRegistration) -> None:
-        """Wrap handler for Layer-6 atomic human/enclave/prompt/model/dataset/patch/drift/kv/ui/dvp/simplex consumption."""
+        """Wrap handler for Layer-6 atomic human/enclave/prompt/model/dataset/patch/drift/kv/ui/dvp/simplex/oracle/episodic/sandbagging consumption."""
         if not isinstance(registration, GovernedToolRegistration):
             raise TypeError("registration must be a GovernedToolRegistration.")
 
@@ -1230,6 +1487,13 @@ class SovereignSwarmOrchestrator:
         req_comm_proof = registration.require_commerce_dvp_proof
         req_simplex_env_id = registration.required_simplex_envelope_id
         req_simplex_proof = registration.require_simplex_proof
+        req_phys_ora_id = registration.required_physical_oracle_id
+        req_phys_ora_proof = registration.require_physical_oracle_proof
+        req_ep_rule_id = registration.required_episodic_rule_id
+        req_ep_proof = registration.require_episodic_memory_proof
+        min_ep_tier = registration.min_episodic_trust_tier
+        req_sb_pol_id = registration.required_sandbagging_policy_id
+        req_sb_proof = registration.require_anti_sandbagging_proof
 
         def _wrapped_handler(args: Mapping[str, object], tenant_id: str) -> tuple[object, int]:
             frame = self._tls.active_frame
@@ -1538,6 +1802,84 @@ class SovereignSwarmOrchestrator:
                 raise CyberPhysicalSimplexProofError(
                     f"Direct unmediated invocation of Simplex-governed tool '{tool_name}' blocked!"
                 )
+            if frame is not None and bool(frame.get("physical_oracle_verified_precheck")):
+                if not frame.get("physical_oracle_consumed"):
+                    verified_po_doc = self.physical_oracle_guard.verify_physical_oracle_proof(
+                        sealed_physical_oracle_proof=str(frame["sealed_physical_oracle_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_oracle_id=req_phys_ora_id,
+                        consume_once=True,
+                    )
+                    self._verify_physical_oracle_argument_binding(verified_po_doc, args, tool_name)
+                    frame["physical_oracle_consumed"] = True
+                    frame["verified_physical_oracle_doc"] = verified_po_doc
+            elif req_phys_ora_proof or req_phys_ora_id is not None or self.require_physical_oracle_proofs:
+                raise PhysicalOracleProofError(
+                    f"Direct unmediated invocation of physical-oracle-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("episodic_memory_verified_precheck")):
+                if not frame.get("episodic_memory_consumed"):
+                    verified_ep_doc = self.episodic_memory_guard.verify_episodic_memory_proof(
+                        sealed_episodic_memory_proof=str(frame["sealed_episodic_memory_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        tool_is_mutating=(tier != BlastRadiusTier.READ_ONLY),
+                        expected_rule_id=req_ep_rule_id,
+                        min_trust_tier=min_ep_tier,
+                        consume_once=True,
+                    )
+                    self._verify_episodic_memory_argument_binding(verified_ep_doc, args, tool_name)
+                    frame["episodic_memory_consumed"] = True
+                    frame["verified_episodic_memory_doc"] = verified_ep_doc
+            elif req_ep_proof or req_ep_rule_id is not None or self.require_episodic_memory_proofs:
+                raise EpisodicMemoryProofError(
+                    f"Direct unmediated invocation of episodic-memory-governed tool '{tool_name}' blocked!"
+                )
+            if frame is not None and bool(frame.get("anti_sandbagging_verified_precheck")):
+                if not frame.get("anti_sandbagging_consumed"):
+                    bound_sb_model_id = self._resolve_bound_sandbagging_model_id(
+                        tenant_id=tenant_id,
+                        expected_target_model_id=expected_model_id,
+                        required_sandbagging_policy_id=req_sb_pol_id,
+                        model_doc=frame.get("verified_model_doc"),  # type: ignore[arg-type]
+                        prompt_doc=frame.get("verified_prompt_doc"),  # type: ignore[arg-type]
+                        dataset_doc=frame.get("verified_dataset_doc"),  # type: ignore[arg-type]
+                        kv_doc=frame.get("verified_kv_cache_doc"),  # type: ignore[arg-type]
+                        args=args,
+                    )
+                    if bound_sb_model_id is None:
+                        raise AntiSandbaggingProofError(
+                            f"Anti-sandbagging proof on '{tool_name}' requires an explicit target model anchor "
+                            "(expected_target_model_id, required_sandbagging_policy_id, model/prompt/dataset/KV proof, or model_id argument)."
+                        )
+                    verified_sb_doc = self.anti_sandbagging_sentinel.verify_anti_sandbagging_proof(
+                        sealed_anti_sandbagging_proof=str(frame["sealed_anti_sandbagging_proof"]),
+                        expected_tenant_id=tenant_id,
+                        expected_session_id=str(frame["session_id"]),
+                        expected_tool_name=tool_name,
+                        expected_actor_subject=str(frame["caller_subject"]),
+                        expected_policy_id=req_sb_pol_id,
+                        expected_model_id=bound_sb_model_id,
+                        consume_once=True,
+                    )
+                    has_cu = bool(frame.get("computer_use_verified_precheck")) or req_cu_proof or req_cu_pol_id is not None
+                    self._verify_anti_sandbagging_argument_binding(
+                        verified_sb_doc,
+                        args,
+                        tool_name,
+                        allow_generic_policy_id=(not has_cu),
+                    )
+                    frame["anti_sandbagging_consumed"] = True
+                    frame["verified_anti_sandbagging_doc"] = verified_sb_doc
+            elif req_sb_proof or req_sb_pol_id is not None or self.require_anti_sandbagging_proofs:
+                raise AntiSandbaggingProofError(
+                    f"Direct unmediated invocation of anti-sandbagging-governed tool '{tool_name}' blocked!"
+                )
             if frame is not None:
                 frame["handler_started"] = True
             return orig_handler(args, tenant_id)
@@ -1575,6 +1917,13 @@ class SovereignSwarmOrchestrator:
             require_commerce_dvp_proof=registration.require_commerce_dvp_proof,
             required_simplex_envelope_id=registration.required_simplex_envelope_id,
             require_simplex_proof=registration.require_simplex_proof,
+            required_physical_oracle_id=registration.required_physical_oracle_id,
+            require_physical_oracle_proof=registration.require_physical_oracle_proof,
+            required_episodic_rule_id=registration.required_episodic_rule_id,
+            require_episodic_memory_proof=registration.require_episodic_memory_proof,
+            min_episodic_trust_tier=registration.min_episodic_trust_tier,
+            required_sandbagging_policy_id=registration.required_sandbagging_policy_id,
+            require_anti_sandbagging_proof=registration.require_anti_sandbagging_proof,
         )
         self.gateway.register_tool_binding(wrapped_binding)
         self.shadow_verifier.register_invariant_spec(registration.shadow_spec)
@@ -1607,10 +1956,13 @@ class SovereignSwarmOrchestrator:
         sealed_computer_use_proof: str | None = None,
         sealed_commerce_proof: str | None = None,
         sealed_simplex_proof: str | None = None,
+        sealed_physical_oracle_proof: str | None = None,
+        sealed_episodic_memory_proof: str | None = None,
+        sealed_anti_sandbagging_proof: str | None = None,
         resource_id: str | None = None,
         observed_latency_ms: int = 10,
     ) -> SovereignExecutionOutcome:
-        """Execute a governed tool with full Phase 1–24 confinement, attestation, step-up & shadow proofs."""
+        """Execute a governed tool with full Phase 1–25 confinement, attestation, step-up & shadow proofs."""
         _validate_clean_nonempty_str(expected_tenant_id, "expected_tenant_id", max_len=128)
         _validate_clean_nonempty_str(session_id, "session_id", max_len=128)
         if not isinstance(request_id, str) or not _ID_RE.match(request_id):
@@ -1923,6 +2275,7 @@ class SovereignSwarmOrchestrator:
                 or reg.require_kv_cache_isolation_proof
                 or sealed_kv_cache_proof is not None
             )
+            prechecked_kv_doc: Mapping[str, object] | None = None
             if needs_kv_cache:
                 if not isinstance(sealed_kv_cache_proof, str) or not sealed_kv_cache_proof:
                     raise KvCacheIsolationError(
@@ -2059,6 +2412,98 @@ class SovereignSwarmOrchestrator:
                 )
                 self._verify_simplex_argument_binding(pre_sx_doc, validated_call.arguments, tool_name)
 
+            # 5l. Non-destructive pre-check (`consume_once=False`) of Frozen Physical Oracle Referee Proof!
+            needs_physical_oracle = (
+                self.require_physical_oracle_proofs
+                or reg.require_physical_oracle_proof
+                or reg.required_physical_oracle_id is not None
+                or sealed_physical_oracle_proof is not None
+            )
+            if needs_physical_oracle:
+                if not isinstance(sealed_physical_oracle_proof, str) or not sealed_physical_oracle_proof:
+                    raise PhysicalOracleRefereeError(
+                        f"Tool '{tool_name}' requires a valid sealed physical oracle referee proof."
+                    )
+                pre_po_doc = self.physical_oracle_guard.verify_physical_oracle_proof(
+                    sealed_physical_oracle_proof=sealed_physical_oracle_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_oracle_id=reg.required_physical_oracle_id,
+                    consume_once=False,
+                )
+                self._verify_physical_oracle_argument_binding(pre_po_doc, validated_call.arguments, tool_name)
+
+            # 5m. Non-destructive pre-check (`consume_once=False`) of Episodic Memory Sleep-Consolidation Proof!
+            needs_episodic_memory = (
+                self.require_episodic_memory_proofs
+                or reg.require_episodic_memory_proof
+                or reg.required_episodic_rule_id is not None
+                or sealed_episodic_memory_proof is not None
+            )
+            if needs_episodic_memory:
+                if not isinstance(sealed_episodic_memory_proof, str) or not sealed_episodic_memory_proof:
+                    raise EpisodicMemoryConsolidationError(
+                        f"Tool '{tool_name}' requires a valid sealed episodic memory consolidation proof."
+                    )
+                pre_ep_doc = self.episodic_memory_guard.verify_episodic_memory_proof(
+                    sealed_episodic_memory_proof=sealed_episodic_memory_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    tool_is_mutating=(reg.blast_radius_tier != BlastRadiusTier.READ_ONLY),
+                    expected_rule_id=reg.required_episodic_rule_id,
+                    min_trust_tier=reg.min_episodic_trust_tier,
+                    consume_once=False,
+                )
+                self._verify_episodic_memory_argument_binding(pre_ep_doc, validated_call.arguments, tool_name)
+
+            # 5n. Non-destructive pre-check (`consume_once=False`) of Blinded Anti-Sandbagging Canary-Eval Proof!
+            needs_anti_sandbagging = (
+                self.require_anti_sandbagging_proofs
+                or reg.require_anti_sandbagging_proof
+                or reg.required_sandbagging_policy_id is not None
+                or sealed_anti_sandbagging_proof is not None
+            )
+            if needs_anti_sandbagging:
+                if not isinstance(sealed_anti_sandbagging_proof, str) or not sealed_anti_sandbagging_proof:
+                    raise AntiSandbaggingEvalError(
+                        f"Tool '{tool_name}' requires a valid sealed blinded anti-sandbagging canary-eval proof."
+                    )
+                pre_sb_model_id = self._resolve_bound_sandbagging_model_id(
+                    tenant_id=caller_claims.tenant_id,
+                    expected_target_model_id=reg.expected_target_model_id,
+                    required_sandbagging_policy_id=reg.required_sandbagging_policy_id,
+                    model_doc=prechecked_model_doc,
+                    prompt_doc=prechecked_prompt_doc,
+                    dataset_doc=prechecked_ds_doc,
+                    kv_doc=prechecked_kv_doc,
+                    args=validated_call.arguments,
+                )
+                if pre_sb_model_id is None:
+                    raise AntiSandbaggingProofError(
+                        f"Anti-sandbagging proof on '{tool_name}' requires an explicit target model anchor "
+                        "(expected_target_model_id, required_sandbagging_policy_id, model/prompt/dataset/KV proof, or model_id argument)."
+                    )
+                pre_sb_doc = self.anti_sandbagging_sentinel.verify_anti_sandbagging_proof(
+                    sealed_anti_sandbagging_proof=sealed_anti_sandbagging_proof,
+                    expected_tenant_id=caller_claims.tenant_id,
+                    expected_session_id=session_id,
+                    expected_tool_name=tool_name,
+                    expected_actor_subject=caller_claims.subject,
+                    expected_policy_id=reg.required_sandbagging_policy_id,
+                    expected_model_id=pre_sb_model_id,
+                    consume_once=False,
+                )
+                self._verify_anti_sandbagging_argument_binding(
+                    pre_sb_doc,
+                    validated_call.arguments,
+                    tool_name,
+                    allow_generic_policy_id=(not needs_computer_use),
+                )
+
             # 6. Enforce AttenuatedDelegationAuthority carved sub-swarm budget & ancestor lineage when delegated!
             if self.delegation.is_delegated_token(caller_claims.token_id):
                 total_max_cost = reg.binding.max_cost_micros + reg.shadow_spec.shadow_cost_micros
@@ -2079,6 +2524,8 @@ class SovereignSwarmOrchestrator:
 
             # 8. Execute through 7-layer ZeroTrustExecutionGateway with Layer-6 atomic receipt consumption
             frame: dict[str, object] = {
+                "anti_sandbagging_consumed": False,
+                "anti_sandbagging_verified_precheck": needs_anti_sandbagging,
                 "caller_subject": caller_claims.subject,
                 "code_patch_consumed": False,
                 "code_patch_verified_precheck": needs_code_patch,
@@ -2090,6 +2537,8 @@ class SovereignSwarmOrchestrator:
                 "dataset_lineage_verified_precheck": needs_dataset_lineage,
                 "enclave_proof_consumed": False,
                 "enclave_proof_verified_precheck": needs_enclave,
+                "episodic_memory_consumed": False,
+                "episodic_memory_verified_precheck": needs_episodic_memory,
                 "handler_started": False,
                 "human_receipt_consumed": False,
                 "human_receipt_verified_precheck": needs_human,
@@ -2097,16 +2546,21 @@ class SovereignSwarmOrchestrator:
                 "kv_cache_verified_precheck": needs_kv_cache,
                 "model_routing_consumed": False,
                 "model_routing_verified_precheck": needs_model_routing,
+                "physical_oracle_consumed": False,
+                "physical_oracle_verified_precheck": needs_physical_oracle,
                 "prompt_proof_consumed": False,
                 "prompt_proof_verified_precheck": needs_prompt_boundary,
+                "sealed_anti_sandbagging_proof": sealed_anti_sandbagging_proof,
                 "sealed_code_patch_proof": sealed_code_patch_proof,
                 "sealed_commerce_proof": sealed_commerce_proof,
                 "sealed_computer_use_proof": sealed_computer_use_proof,
                 "sealed_dataset_lineage_proof": sealed_dataset_lineage_proof,
                 "sealed_enclave_attestation_proof": sealed_enclave_attestation_proof,
+                "sealed_episodic_memory_proof": sealed_episodic_memory_proof,
                 "sealed_human_receipt": sealed_human_receipt,
                 "sealed_kv_cache_proof": sealed_kv_cache_proof,
                 "sealed_model_routing_proof": sealed_model_routing_proof,
+                "sealed_physical_oracle_proof": sealed_physical_oracle_proof,
                 "sealed_prompt_boundary_proof": sealed_prompt_boundary_proof,
                 "sealed_simplex_proof": sealed_simplex_proof,
                 "sealed_trajectory_proof": sealed_trajectory_proof,
@@ -2115,13 +2569,16 @@ class SovereignSwarmOrchestrator:
                 "simplex_verified_precheck": needs_simplex,
                 "trajectory_consumed": False,
                 "trajectory_verified_precheck": needs_trajectory,
+                "verified_anti_sandbagging_doc": None,
                 "verified_code_patch_doc": None,
                 "verified_commerce_doc": None,
                 "verified_computer_use_doc": None,
                 "verified_dataset_doc": None,
                 "verified_enclave_doc": None,
+                "verified_episodic_memory_doc": None,
                 "verified_kv_cache_doc": None,
                 "verified_model_doc": prechecked_model_doc,
+                "verified_physical_oracle_doc": None,
                 "verified_prompt_doc": prechecked_prompt_doc,
                 "verified_simplex_doc": None,
                 "verified_trajectory_doc": None,
@@ -2179,6 +2636,12 @@ class SovereignSwarmOrchestrator:
             assert verified_commerce_doc is None or isinstance(verified_commerce_doc, Mapping)
             verified_simplex_doc = frame.get("verified_simplex_doc") if needs_simplex else None
             assert verified_simplex_doc is None or isinstance(verified_simplex_doc, Mapping)
+            verified_physical_oracle_doc = frame.get("verified_physical_oracle_doc") if needs_physical_oracle else None
+            assert verified_physical_oracle_doc is None or isinstance(verified_physical_oracle_doc, Mapping)
+            verified_episodic_memory_doc = frame.get("verified_episodic_memory_doc") if needs_episodic_memory else None
+            assert verified_episodic_memory_doc is None or isinstance(verified_episodic_memory_doc, Mapping)
+            verified_anti_sandbagging_doc = frame.get("verified_anti_sandbagging_doc") if needs_anti_sandbagging else None
+            assert verified_anti_sandbagging_doc is None or isinstance(verified_anti_sandbagging_doc, Mapping)
 
             # Immediately record gateway execution receipt so post-handler shadow/temporal rejections
             # NEVER leave an orphaned GATEWAY_TOOL_EXECUTED entry during forensic replay!
@@ -2280,6 +2743,9 @@ class SovereignSwarmOrchestrator:
             verified_computer_use=verified_computer_use_doc,
             verified_commerce_dvp=verified_commerce_doc,
             verified_simplex=verified_simplex_doc,
+            verified_physical_oracle=verified_physical_oracle_doc,
+            verified_episodic_memory=verified_episodic_memory_doc,
+            verified_anti_sandbagging=verified_anti_sandbagging_doc,
         )
 
     def ingest_federated_partner_envelope(

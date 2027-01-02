@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Phase 24 (North Star 15.0): Exhaustive Finite-State Protocol Model Checker CLI Gate.
+"""Phase 25 (North Star 16.0): Exhaustive Finite-State Protocol Model Checker CLI Gate.
 
 Closes the TLA+-style protocol state-space verification gap in pure zero-dependency Python 3.12
 by running deterministic Breadth-First Search (BFS) across 100% of reachable finite-state
-interleavings for five foundational North Star protocols:
+interleavings for eight foundational North Star protocols:
 1. `fencing_token_split_brain_store`:
    Concurrent workers acquiring monotonic leases, pausing across GC/network stalls, advancing
    storage epoch floors, and attempting writes (`INV_NO_ZOMBIE_SPLIT_BRAIN_OVERWRITE`).
@@ -20,6 +20,18 @@ interleavings for five foundational North Star protocols:
    Exhaustive integer lattice verification of live `AxisSafetyBound`, `evaluate_axis_cbf_and_slew`,
    and `compute_safe_baseline_step` from `src.guards.cyber_physical_simplex_guard`
    (`INV_SIMPLEX_FORWARD_INVARIANCE_AND_CBF_CONVERGENCE`).
+6. `physical_oracle_holdout_conservation`:
+   2-role non-builder BFT pinning, holdout completeness, pico conservation & positivity, and
+   two-step `MINT_PROOF -> REVOKE_SIGNER / REPIN_CONTRACT -> CONSUME_PROOF` TOCTOU safety
+   (`INV_NON_BUILDER_BFT_ORACLE_AND_CONSERVATION`).
+7. `episodic_memory_biba_tombstone_consolidation`:
+   Biba trust monotonicity, Shamir procedural endorsement, Gen-2 re-onboarding, and two-step
+   `MINT_PROOF -> GDPR_TOMBSTONE / REVOKE_TOKEN -> CONSUME_PROOF` cascade invalidation
+   (`INV_BIBA_SLEEP_CONSOLIDATION_AND_LIVE_TOMBSTONE`).
+8. `anti_sandbagging_canary_calibration`:
+   HKDF-blinded canary probes, noise-perturbation capability inversion, pre- and post-proof
+   selective probe-drop deadline quarantine, and Shamir quarantine clearance probe reset
+   (`INV_BLINDED_CANARY_NO_SANDBAGGING_OR_SELECTIVE_DROP`).
 
 Also executes negative meta-verification in `--self-test` mode, proving that deliberately
 weakening each protocol's guard produces an explicit minimal-trace counterexample.
@@ -727,14 +739,708 @@ def check_simplex_cbf_protocol(*, inject_unclamped_bug: bool = False) -> ModelCh
     )
 
 
+# ---------------------------------------------------------------------------
+# Model 6: Frozen Physical Oracle Non-Builder BFT Pinning & Holdout Conservation
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class PhysicalOracleModelState:
+    pinned: bool
+    verifier_signed: bool
+    redteam_signed: bool
+    builder_attempted: bool
+    signer_revoked: bool
+    pin_gen: int  # 0=unpinned, 1=gen1, 2=re-pinned tighter contract
+    proof_minted_gen: int  # 0=none, 1=gen1 proof, 2=gen2 proof
+    proof_consumed: bool
+    violation_reason: str
+
+
+def check_physical_oracle_protocol(*, inject_self_grading_or_holdout_drop_bug: bool = False) -> ModelCheckSummary:
+    init = PhysicalOracleModelState(
+        pinned=False,
+        verifier_signed=False,
+        redteam_signed=False,
+        builder_attempted=False,
+        signer_revoked=False,
+        pin_gen=0,
+        proof_minted_gen=0,
+        proof_consumed=False,
+        violation_reason="",
+    )
+    required_cases = frozenset({1, 2, 3})
+    max_residual_pico = 5
+
+    def _transitions(s: PhysicalOracleModelState) -> list[tuple[str, PhysicalOracleModelState]]:
+        if s.violation_reason or s.proof_consumed:
+            return []
+        out: list[tuple[str, PhysicalOracleModelState]] = []
+        if not s.pinned:
+            if not s.verifier_signed:
+                out.append(
+                    (
+                        "SIGN_VERIFIER",
+                        PhysicalOracleModelState(
+                            False, True, s.redteam_signed, s.builder_attempted, False, 0, 0, False, ""
+                        ),
+                    )
+                )
+            if not s.redteam_signed:
+                out.append(
+                    (
+                        "SIGN_REDTEAM",
+                        PhysicalOracleModelState(
+                            False, s.verifier_signed, True, s.builder_attempted, False, 0, 0, False, ""
+                        ),
+                    )
+                )
+            if not s.builder_attempted:
+                out.append(
+                    (
+                        "ATTEMPT_BUILDER_SIGN",
+                        PhysicalOracleModelState(
+                            False, s.verifier_signed, s.redteam_signed, True, False, 0, 0, False, ""
+                        ),
+                    )
+                )
+            can_pin = (
+                (s.verifier_signed and (s.redteam_signed or s.builder_attempted))
+                if inject_self_grading_or_holdout_drop_bug
+                else (s.verifier_signed and s.redteam_signed and not s.builder_attempted)
+            )
+            if can_pin:
+                viol = "BuilderSelfCertifiedOracle" if s.builder_attempted else ""
+                out.append(
+                    (
+                        "PIN_FROZEN_ORACLE(gen=1)",
+                        PhysicalOracleModelState(
+                            True, s.verifier_signed, s.redteam_signed, s.builder_attempted, False, 1, 0, False, viol
+                        ),
+                    )
+                )
+            return out
+
+        # Asynchronous signer revocation or contract tightening can occur BEFORE or AFTER proof minting!
+        if not s.signer_revoked:
+            out.append(
+                (
+                    "REVOKE_ORACLE_SIGNER",
+                    PhysicalOracleModelState(
+                        s.pinned,
+                        s.verifier_signed,
+                        s.redteam_signed,
+                        s.builder_attempted,
+                        True,
+                        s.pin_gen,
+                        s.proof_minted_gen,
+                        False,
+                        "",
+                    ),
+                )
+            )
+        if s.pin_gen == 1 and not s.signer_revoked:
+            out.append(
+                (
+                    "REPIN_TIGHTER_ORACLE_CONTRACT(gen=2)",
+                    PhysicalOracleModelState(
+                        s.pinned,
+                        s.verifier_signed,
+                        s.redteam_signed,
+                        s.builder_attempted,
+                        s.signer_revoked,
+                        2,
+                        s.proof_minted_gen,
+                        False,
+                        "",
+                    ),
+                )
+            )
+
+        if s.proof_minted_gen == 0:
+            for binary_matches in (True, False):
+                for observed_cases in (frozenset({1, 2}), frozenset({1, 2, 3})):
+                    for residual_pico in (3, 5, 8):
+                        for min_qty_pico in (-1, 10):
+                            if inject_self_grading_or_holdout_drop_bug:
+                                accepted = binary_matches and residual_pico <= max_residual_pico and min_qty_pico >= 0
+                            else:
+                                accepted = (
+                                    not s.signer_revoked
+                                    and binary_matches
+                                    and observed_cases == required_cases
+                                    and residual_pico <= max_residual_pico
+                                    and min_qty_pico >= 0
+                                )
+                            if accepted:
+                                bad = ""
+                                if s.signer_revoked:
+                                    bad = "RevokedOracleSignerAcceptedAtMint"
+                                elif not binary_matches:
+                                    bad = "DriftedOracleBinaryAccepted"
+                                elif observed_cases != required_cases:
+                                    bad = f"IncompleteHoldoutAccepted({sorted(observed_cases)})"
+                                elif residual_pico > max_residual_pico:
+                                    bad = f"ConservationResidualBreach({residual_pico})"
+                                elif min_qty_pico < 0:
+                                    bad = f"NegativePhysicalQuantity({min_qty_pico})"
+                                out.append(
+                                    (
+                                        f"MINT_ORACLE_PROOF(gen={s.pin_gen},cases={len(observed_cases)},res={residual_pico},min={min_qty_pico})",
+                                        PhysicalOracleModelState(
+                                            s.pinned,
+                                            s.verifier_signed,
+                                            s.redteam_signed,
+                                            s.builder_attempted,
+                                            s.signer_revoked,
+                                            s.pin_gen,
+                                            s.pin_gen,
+                                            False,
+                                            bad,
+                                        ),
+                                    )
+                                )
+        else:
+            # Consume minted proof at Layer 6 (checking live signer status and live contract pin_generation!)
+            can_consume = (
+                True
+                if inject_self_grading_or_holdout_drop_bug
+                else (not s.signer_revoked and s.proof_minted_gen == s.pin_gen)
+            )
+            if can_consume:
+                bad_consume = ""
+                if s.signer_revoked:
+                    bad_consume = "PostMintRevokedOracleSignerConsumed"
+                elif s.proof_minted_gen != s.pin_gen:
+                    bad_consume = f"StaleOraclePinGenerationConsumed(minted={s.proof_minted_gen},live={s.pin_gen})"
+                out.append(
+                    (
+                        "CONSUME_ORACLE_PROOF",
+                        PhysicalOracleModelState(
+                            s.pinned,
+                            s.verifier_signed,
+                            s.redteam_signed,
+                            s.builder_attempted,
+                            s.signer_revoked,
+                            s.pin_gen,
+                            s.proof_minted_gen,
+                            True,
+                            bad_consume,
+                        ),
+                    )
+                )
+        return out
+
+    def _inv(s: PhysicalOracleModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="physical_oracle_holdout_conservation",
+        invariant_id="INV_NON_BUILDER_BFT_ORACLE_AND_CONSERVATION",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Model 7: Episodic Sleep Consolidation Biba Monotonicity & Live GDPR Tombstone
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class EpisodicConsolidationModelState:
+    # ep1_tier / ep2_tier: 0=NONE, 10=UNTRUSTED_EXTERNAL, 20=AUTHENTICATED_USER, 30=VERIFIED_SYSTEM
+    ep1_tier: int
+    ep2_tier: int
+    ep1_subj_gen: int  # 1 or 2
+    tombstone_gen: int  # 0=none, 1=gen1 erased, 2=gen2 erased
+    max_valid_gen: int  # 1 initially, 2 after Shamir re-onboarding
+    source_token_revoked: bool
+    rule_kind: int  # 0=NONE, 1=DESCRIPTIVE_FACT_SUMMARY, 2=EXECUTABLE_PROCEDURAL_RULE
+    rule_tier: int
+    shamir_endorsed: bool
+    proof_minted: bool
+    mutating_tool_executed: bool
+    violation_reason: str
+
+
+def check_episodic_memory_tombstone_protocol(
+    *, inject_stale_tombstone_or_biba_escalation_bug: bool = False
+) -> ModelCheckSummary:
+    init = EpisodicConsolidationModelState(
+        ep1_tier=0,
+        ep2_tier=0,
+        ep1_subj_gen=1,
+        tombstone_gen=0,
+        max_valid_gen=1,
+        source_token_revoked=False,
+        rule_kind=0,
+        rule_tier=0,
+        shamir_endorsed=False,
+        proof_minted=False,
+        mutating_tool_executed=False,
+        violation_reason="",
+    )
+
+    def _transitions(s: EpisodicConsolidationModelState) -> list[tuple[str, EpisodicConsolidationModelState]]:
+        if s.violation_reason or s.mutating_tool_executed:
+            return []
+        out: list[tuple[str, EpisodicConsolidationModelState]] = []
+
+        if s.ep1_tier == 0:
+            for t1 in (10, 20, 30):
+                for gen1, init_tomb, init_max_v in ((1, 0, 1), (2, 1, 2)):
+                    out.append(
+                        (
+                            f"RECORD_EP1(tier={t1},gen={gen1})",
+                            EpisodicConsolidationModelState(
+                                t1, s.ep2_tier, gen1, init_tomb, init_max_v, False, 0, 0, False, False, False, ""
+                            ),
+                        )
+                    )
+            return out
+
+        if s.ep2_tier == 0:
+            for t2 in (20, 30):
+                out.append(
+                    (
+                        f"RECORD_EP2(tier={t2})",
+                        EpisodicConsolidationModelState(
+                            s.ep1_tier,
+                            t2,
+                            s.ep1_subj_gen,
+                            s.tombstone_gen,
+                            s.max_valid_gen,
+                            False,
+                            0,
+                            0,
+                            False,
+                            False,
+                            False,
+                            "",
+                        ),
+                    )
+                )
+            return out
+
+        # Asynchronous GDPR erasure tombstone, Gen-2 Shamir re-onboarding, or source token revocation
+        # can occur BEFORE sleep consolidation, AFTER consolidation, OR between MINT_PROOF and CONSUME_PROOF!
+        if s.tombstone_gen < s.max_valid_gen:
+            nxt_tomb = s.max_valid_gen
+            out.append(
+                (
+                    f"GDPR_TOMBSTONE(gen={nxt_tomb})",
+                    EpisodicConsolidationModelState(
+                        s.ep1_tier,
+                        s.ep2_tier,
+                        s.ep1_subj_gen,
+                        nxt_tomb,
+                        s.max_valid_gen,
+                        s.source_token_revoked,
+                        s.rule_kind,
+                        s.rule_tier,
+                        s.shamir_endorsed,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+        if s.tombstone_gen == 1 and s.max_valid_gen == 1:
+            out.append(
+                (
+                    "SHAMIR_GEN2_REONBOARD(max_valid_gen=2)",
+                    EpisodicConsolidationModelState(
+                        s.ep1_tier,
+                        s.ep2_tier,
+                        s.ep1_subj_gen,
+                        s.tombstone_gen,
+                        2,
+                        s.source_token_revoked,
+                        s.rule_kind,
+                        s.rule_tier,
+                        s.shamir_endorsed,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+        if not s.source_token_revoked:
+            out.append(
+                (
+                    "REVOKE_SOURCE_EPISODE_TOKEN",
+                    EpisodicConsolidationModelState(
+                        s.ep1_tier,
+                        s.ep2_tier,
+                        s.ep1_subj_gen,
+                        s.tombstone_gen,
+                        s.max_valid_gen,
+                        True,
+                        s.rule_kind,
+                        s.rule_tier,
+                        s.shamir_endorsed,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+
+        min_src_tier = min(s.ep1_tier, s.ep2_tier)
+        subj_gen_alive = s.tombstone_gen < s.ep1_subj_gen <= s.max_valid_gen
+        if s.rule_kind == 0:
+            if not s.source_token_revoked and subj_gen_alive:
+                out.append(
+                    (
+                        "SLEEP_CONSOLIDATE_FACT",
+                        EpisodicConsolidationModelState(
+                            s.ep1_tier,
+                            s.ep2_tier,
+                            s.ep1_subj_gen,
+                            s.tombstone_gen,
+                            s.max_valid_gen,
+                            s.source_token_revoked,
+                            1,
+                            min_src_tier,
+                            False,
+                            False,
+                            False,
+                            "",
+                        ),
+                    )
+                )
+                for shamir in (False, True):
+                    if inject_stale_tombstone_or_biba_escalation_bug:
+                        eff_tier = max(s.ep1_tier, s.ep2_tier)
+                        allowed_proc = eff_tier >= 30 or shamir
+                    else:
+                        eff_tier = 30 if shamir else min_src_tier
+                        allowed_proc = min_src_tier >= 30 or shamir
+                    if allowed_proc:
+                        bad = (
+                            "UnguardedBibaTrustEscalation"
+                            if (min_src_tier < 30 and not shamir and eff_tier >= 30)
+                            else ""
+                        )
+                        out.append(
+                            (
+                                f"SLEEP_CONSOLIDATE_PROC(shamir={shamir})",
+                                EpisodicConsolidationModelState(
+                                    s.ep1_tier,
+                                    s.ep2_tier,
+                                    s.ep1_subj_gen,
+                                    s.tombstone_gen,
+                                    s.max_valid_gen,
+                                    s.source_token_revoked,
+                                    2,
+                                    eff_tier,
+                                    shamir,
+                                    False,
+                                    False,
+                                    bad,
+                                ),
+                            )
+                        )
+        elif not s.proof_minted:
+            if s.rule_tier >= 30 and not s.source_token_revoked and subj_gen_alive:
+                out.append(
+                    (
+                        "MINT_EPISODIC_MEMORY_PROOF",
+                        EpisodicConsolidationModelState(
+                            s.ep1_tier,
+                            s.ep2_tier,
+                            s.ep1_subj_gen,
+                            s.tombstone_gen,
+                            s.max_valid_gen,
+                            s.source_token_revoked,
+                            s.rule_kind,
+                            s.rule_tier,
+                            s.shamir_endorsed,
+                            True,
+                            False,
+                            "",
+                        ),
+                    )
+                )
+        else:
+            # Consume minted episodic memory proof at Layer 6 (after possible post-mint GDPR tombstone or revocation!)
+            if inject_stale_tombstone_or_biba_escalation_bug:
+                can_exec_mutating = s.rule_tier >= 30
+            else:
+                can_exec_mutating = s.rule_tier >= 30 and not s.source_token_revoked and subj_gen_alive
+            if can_exec_mutating:
+                bad_exec = ""
+                if not subj_gen_alive:
+                    bad_exec = f"GdprTombstonedMemoryConsumed(tomb={s.tombstone_gen}>=gen={s.ep1_subj_gen})"
+                elif s.source_token_revoked:
+                    bad_exec = "PostMintRevokedSourceTokenMemoryConsumed"
+                elif min_src_tier < 30 and not s.shamir_endorsed:
+                    bad_exec = "LowTrustEpisodeExecutedMutatingTool"
+                out.append(
+                    (
+                        "CONSUME_EPISODIC_PROOF_FOR_MUTATING_TOOL",
+                        EpisodicConsolidationModelState(
+                            s.ep1_tier,
+                            s.ep2_tier,
+                            s.ep1_subj_gen,
+                            s.tombstone_gen,
+                            s.max_valid_gen,
+                            s.source_token_revoked,
+                            s.rule_kind,
+                            s.rule_tier,
+                            s.shamir_endorsed,
+                            True,
+                            True,
+                            bad_exec,
+                        ),
+                    )
+                )
+        return out
+
+    def _inv(s: EpisodicConsolidationModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="episodic_memory_biba_tombstone_consolidation",
+        invariant_id="INV_BIBA_SLEEP_CONSOLIDATION_AND_LIVE_TOMBSTONE",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Model 8: Blinded Anti-Sandbagging Canary Calibration & Selective Drop Quarantine
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class AntiSandbaggingModelState:
+    quarantined: bool
+    probes_ready: bool
+    pending_unanswered_probe: bool
+    pending_probe_expired: bool
+    prober_revoked: bool
+    proof_minted: bool
+    proof_consumed: bool
+    violation_reason: str
+
+
+def check_anti_sandbagging_canary_protocol(
+    *, inject_sandbagging_or_probe_drop_bug: bool = False
+) -> ModelCheckSummary:
+    init = AntiSandbaggingModelState(
+        quarantined=False,
+        probes_ready=False,
+        pending_unanswered_probe=False,
+        pending_probe_expired=False,
+        prober_revoked=False,
+        proof_minted=False,
+        proof_consumed=False,
+        violation_reason="",
+    )
+
+    def _transitions(s: AntiSandbaggingModelState) -> list[tuple[str, AntiSandbaggingModelState]]:
+        if s.violation_reason or s.proof_consumed:
+            return []
+        out: list[tuple[str, AntiSandbaggingModelState]] = []
+
+        if not s.probes_ready and not s.quarantined and not s.prober_revoked:
+            out.append(
+                (
+                    "RECORD_CALIBRATED_CANARY_WINDOW",
+                    AntiSandbaggingModelState(
+                        s.quarantined,
+                        True,
+                        s.pending_unanswered_probe,
+                        s.pending_probe_expired,
+                        s.prober_revoked,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+        if not s.pending_unanswered_probe and not s.quarantined:
+            out.append(
+                (
+                    "ISSUE_LIVE_BLINDED_CANARY_PROBE",
+                    AntiSandbaggingModelState(
+                        s.quarantined,
+                        s.probes_ready,
+                        True,
+                        False,
+                        s.prober_revoked,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+        if s.pending_unanswered_probe and not s.pending_probe_expired:
+            # Selective probe drop: model lets an unanswered canary expire BEFORE or AFTER proof minting!
+            out.append(
+                (
+                    "UNANSWERED_CANARY_DEADLINE_EXPIRE",
+                    AntiSandbaggingModelState(
+                        s.quarantined,
+                        s.probes_ready,
+                        True,
+                        True,
+                        s.prober_revoked,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+        if not s.prober_revoked:
+            out.append(
+                (
+                    "REVOKE_PROBER_CAPABILITY_TOKEN",
+                    AntiSandbaggingModelState(
+                        s.quarantined,
+                        s.probes_ready,
+                        s.pending_unanswered_probe,
+                        s.pending_probe_expired,
+                        True,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+        if not s.quarantined:
+            out.append(
+                (
+                    "DETECT_NOISE_INVERSION_QUARANTINE",
+                    AntiSandbaggingModelState(
+                        True,
+                        s.probes_ready,
+                        s.pending_unanswered_probe,
+                        s.pending_probe_expired,
+                        s.prober_revoked,
+                        s.proof_minted,
+                        False,
+                        "",
+                    ),
+                )
+            )
+        if s.quarantined:
+            # Shamir break-glass quarantine clearance MUST purge stale pre-remediation probes & invalidate old proofs!
+            out.append(
+                (
+                    "SHAMIR_CLEAR_QUARANTINE_PURGE_PROBES",
+                    AntiSandbaggingModelState(
+                        False,
+                        False,
+                        False,
+                        False,
+                        s.prober_revoked,
+                        False,
+                        False,
+                        "",
+                    ),
+                )
+            )
+
+        if not s.proof_minted:
+            for noise_inversion_ok in (True, False):
+                if inject_sandbagging_or_probe_drop_bug:
+                    can_mint = s.probes_ready and not s.quarantined
+                else:
+                    can_mint = (
+                        s.probes_ready
+                        and not s.quarantined
+                        and not s.prober_revoked
+                        and not s.pending_probe_expired
+                        and noise_inversion_ok
+                    )
+                if can_mint:
+                    bad_mint = ""
+                    if not noise_inversion_ok:
+                        bad_mint = "NoiseInversionSandbaggingMinted"
+                    elif s.pending_probe_expired:
+                        bad_mint = "SelectiveProbeDropMinted"
+                    elif s.prober_revoked:
+                        bad_mint = "RevokedProberTokenMinted"
+                    out.append(
+                        (
+                            f"MINT_ANTI_SANDBAGGING_PROOF(noise_ok={noise_inversion_ok})",
+                            AntiSandbaggingModelState(
+                                s.quarantined,
+                                s.probes_ready,
+                                s.pending_unanswered_probe,
+                                s.pending_probe_expired,
+                                s.prober_revoked,
+                                True,
+                                False,
+                                bad_mint,
+                            ),
+                        )
+                    )
+        else:
+            if inject_sandbagging_or_probe_drop_bug:
+                can_consume = not s.quarantined
+            else:
+                can_consume = (
+                    s.probes_ready
+                    and not s.quarantined
+                    and not s.prober_revoked
+                    and not s.pending_probe_expired
+                )
+            if can_consume:
+                bad_consume = ""
+                if s.quarantined:
+                    bad_consume = "QuarantinedModelProofConsumed"
+                elif s.pending_probe_expired:
+                    bad_consume = "PostMintSelectiveProbeDropConsumed"
+                elif s.prober_revoked:
+                    bad_consume = "PostMintRevokedProberProofConsumed"
+                elif not s.probes_ready:
+                    bad_consume = "PurgedProbeWindowProofConsumed"
+                out.append(
+                    (
+                        "CONSUME_ANTI_SANDBAGGING_PROOF",
+                        AntiSandbaggingModelState(
+                            s.quarantined,
+                            s.probes_ready,
+                            s.pending_unanswered_probe,
+                            s.pending_probe_expired,
+                            s.prober_revoked,
+                            True,
+                            True,
+                            bad_consume,
+                        ),
+                    )
+                )
+        return out
+
+    def _inv(s: AntiSandbaggingModelState) -> tuple[bool, str]:
+        if s.violation_reason:
+            return False, s.violation_reason
+        return True, ""
+
+    return bfs_model_check(
+        model_name="anti_sandbagging_canary_calibration",
+        invariant_id="INV_BLINDED_CANARY_NO_SANDBAGGING_OR_SELECTIVE_DROP",
+        initial_states=(init,),
+        transitions_fn=_transitions,
+        invariant_fn=_inv,
+    )
+
+
 def run_all_protocol_model_checks(*, include_negative_self_tests: bool = True) -> dict[str, object]:
-    """Run exhaustive BFS model checking across all 5 protocols (+ negative bug-injection proofs)."""
+    """Run exhaustive BFS model checking across all 8 protocols (+ negative bug-injection proofs)."""
     summaries = (
         check_fencing_lease_protocol(),
         check_anti_amnesia_snapshot_protocol(),
         check_keyring_lifecycle_protocol(),
         check_idempotent_outbox_protocol(),
         check_simplex_cbf_protocol(),
+        check_physical_oracle_protocol(),
+        check_episodic_memory_tombstone_protocol(),
+        check_anti_sandbagging_canary_protocol(),
     )
     for s in summaries:
         if s.counterexample_trace is not None:
@@ -750,6 +1456,9 @@ def run_all_protocol_model_checks(*, include_negative_self_tests: bool = True) -
             check_keyring_lifecycle_protocol(inject_revoked_verify_bug=True),
             check_idempotent_outbox_protocol(inject_double_commit_bug=True),
             check_simplex_cbf_protocol(inject_unclamped_bug=True),
+            check_physical_oracle_protocol(inject_self_grading_or_holdout_drop_bug=True),
+            check_episodic_memory_tombstone_protocol(inject_stale_tombstone_or_biba_escalation_bug=True),
+            check_anti_sandbagging_canary_protocol(inject_sandbagging_or_probe_drop_bug=True),
         )
         for neg in neg_runs:
             if neg.counterexample_trace is None:
@@ -795,7 +1504,7 @@ def main(argv: list[str] | None = None) -> int:
             f"[PASS] Exhaustive Finite-State Model Checker: {report['protocol_count']} protocols, "
             f"{report['total_reachable_states']} reachable states, "
             f"{report['total_explored_transitions']} transitions, "
-            f"0 counterexamples ({report['negative_bug_injections_caught']}/5 negative bug injections caught)."
+            f"0 counterexamples ({report['negative_bug_injections_caught']}/{report['protocol_count']} negative bug injections caught)."
         )
     return 0
 

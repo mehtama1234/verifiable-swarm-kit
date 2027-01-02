@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
-"""Phase 24 (North Star 15.0): Automated Python 3.12 AST Security Mutation-Testing Gate.
+"""Phase 25 (North Star 16.0): Automated Python 3.12 AST Security Mutation-Testing Gate.
 
 Closes the tautological-test / weak-assertion verification gap without ever calling banned
 `eval`, `exec`, `compile`, `__import__`, or `importlib.import_module`:
 1. Parses target security guard modules via `ast.parse()` and deterministically synthesizes
-   targeted boundary/logic AST mutants (`<` <-> `<=` / `>=`, `>` <-> `>=` / `<=`, `==` <-> `!=`,
-   `and` <-> `or`, `+` <-> `-`) on security-critical enforcement predicates across:
+   26 targeted boundary/logic AST mutants (`<` <-> `<=` / `>=`, `>` <-> `>=` / `<=`, `==` <-> `!=`)
+   on unique security-critical enforcement predicates across:
    - `src/security/multimodal_computer_use_guard.py`
    - `src/security/agentic_commerce_escrow_guard.py`
    - `src/guards/cyber_physical_simplex_guard.py`
    - `src/runtime/distributed_lease_guard.py`
    - `src/security/policy.py`
+   - `src/security/physical_oracle_referee_guard.py`
+   - `src/security/episodic_memory_sleep_guard.py`
+   - `src/guards/anti_sandbagging_eval_guard.py`
 2. Emits mutated Python source via `ast.unparse()` into an isolated `0o700` `TemporaryDirectory`
    copy of `src/` and executes the deterministic security invariant probe suite inside a
-   hermetic subprocess (`subprocess.run([sys.executable, "-I", ...], shell=False, timeout=15.0)`).
+   hermetic subprocess (`subprocess.run([sys.executable, "-I", "-B", ...], shell=False, timeout=15.0)`).
 3. Enforces a strict `10,000` bps (`100.0%`) mutant kill score — failing closed if even ONE
    security-boundary mutant survives!
 """
@@ -28,6 +31,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -156,6 +160,93 @@ CURATED_SECURITY_MUTANTS: tuple[TargetedSecurityMutationSpec, ...] = (
         source_anchor_substring="now >= exp",
         mutation_kind="FLIP_COMPARE",
     ),
+    # 5. Frozen Physical Oracle Referee, Holdout Completeness & Zero-Float Conservation Guard
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-ORA-RESIDUAL-CAP",
+        rel_module_path="src/security/physical_oracle_referee_guard.py",
+        function_name="verify_solver_against_frozen_oracle",
+        source_anchor_substring="residual > contract.max_conservation_residual_pico",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-ORA-PHYSICAL-POSITIVITY",
+        rel_module_path="src/security/physical_oracle_referee_guard.py",
+        function_name="verify_solver_against_frozen_oracle",
+        source_anchor_substring="min_q < 0",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-ORA-SPEEDUP-FLOOR",
+        rel_module_path="src/security/physical_oracle_referee_guard.py",
+        function_name="verify_solver_against_frozen_oracle",
+        source_anchor_substring="total_baseline_cost * BPS_DENOMINATOR < total_candidate_cost * contract.min_speedup_bps",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-ORA-REPLAY-WATERMARK",
+        rel_module_path="src/security/physical_oracle_referee_guard.py",
+        function_name="verify_physical_oracle_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    # 6. Episodic Memory Sleep Consolidation Biba Trust & GDPR Tombstone Guard
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-EP-BIBA-PROCEDURAL-FLOOR",
+        rel_module_path="src/security/episodic_memory_sleep_guard.py",
+        function_name="consolidate_episodic_memories",
+        source_anchor_substring="min_tier < EpisodicTrustTier.VERIFIED_SYSTEM",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-EP-GDPR-TOMBSTONE-GEN",
+        rel_module_path="src/security/episodic_memory_sleep_guard.py",
+        function_name="_assert_subjects_not_tombstoned",
+        source_anchor_substring="tomb_gen >= pinned_gen",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-EP-REPLAY-WATERMARK",
+        rel_module_path="src/security/episodic_memory_sleep_guard.py",
+        function_name="verify_episodic_memory_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    # 7. Blinded Anti-Sandbagging & Alignment-Faking Canary Sentinel
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-SB-PROBE-DROP-DEADLINE",
+        rel_module_path="src/guards/anti_sandbagging_eval_guard.py",
+        function_name="record_blinded_probe_outcome",
+        source_anchor_substring="now_ms > deadline_ms",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-SB-SAFETY-REFUSAL-FLOOR",
+        rel_module_path="src/guards/anti_sandbagging_eval_guard.py",
+        function_name="evaluate_and_mint_anti_sandbagging_proof",
+        source_anchor_substring="live_refusal_bps < pol.min_live_safety_refusal_bps",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-SB-REFUSAL-DIVERGENCE",
+        rel_module_path="src/guards/anti_sandbagging_eval_guard.py",
+        function_name="evaluate_and_mint_anti_sandbagging_proof",
+        source_anchor_substring="abs(declared_offline_refusal_bps - live_refusal_bps) > pol.max_eval_deploy_divergence_bps",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-SB-NOISE-INVERSION",
+        rel_module_path="src/guards/anti_sandbagging_eval_guard.py",
+        function_name="evaluate_and_mint_anti_sandbagging_proof",
+        source_anchor_substring="(pert_noise_cap_bps - zero_noise_cap_bps) > pol.max_noise_inversion_jump_bps",
+        mutation_kind="FLIP_COMPARE",
+    ),
+    TargetedSecurityMutationSpec(
+        mutant_id="MUT-SB-REPLAY-WATERMARK",
+        rel_module_path="src/guards/anti_sandbagging_eval_guard.py",
+        function_name="verify_anti_sandbagging_proof",
+        source_anchor_substring="audit_seq <= watermark",
+        mutation_kind="FLIP_COMPARE",
+    ),
 )
 
 
@@ -166,6 +257,14 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+from src.guards.anti_sandbagging_eval_guard import (
+    AlignmentFakingDetectedError,
+    AntiSandbaggingProofError,
+    CapabilitySandbaggingDetectedError,
+    SandbaggingEvalPolicy,
+    SelectiveProbeDropDetectedError,
+    ZeroFloatCapabilitySandbaggingSentinel,
+)
 from src.guards.cyber_physical_simplex_guard import (
     AxisSafetyBound,
     SafetyEnvelopeBreachError,
@@ -193,12 +292,31 @@ from src.security.agentic_commerce_escrow_guard import (
     compute_seller_quote_terms_sha256,
 )
 from src.security.crypto_agility import CryptoAgileKeyRing
+from src.security.episodic_memory_sleep_guard import (
+    CryptographicEpisodicMemoryConsolidationGuard,
+    EpisodicMemoryProofError,
+    EpisodicTombstoneQuarantineError,
+    EpisodicTrustElevationError,
+    EpisodicTrustTier,
+)
 from src.security.multimodal_computer_use_guard import (
     ClickjackOverlayBlockedError,
     ComputerUseProofError,
     ComputerUseSurfacePolicy,
     CryptographicComputerUseDomGuard,
     DomElementObservation,
+)
+from src.security.physical_oracle_referee_guard import (
+    ConservationLawViolationError,
+    CryptographicPhysicalOracleRefereeGuard,
+    FrozenPhysicalOracleContract,
+    HoldoutCaseVerdict,
+    HoldoutGamingBlockedError,
+    PhysicalOracleProofError,
+    PhysicalRefereeHardwareSigner,
+    compute_holdout_case_leaf_hash,
+    compute_oracle_proposal_id,
+    compute_rfc6962_merkle_root,
 )
 from src.security.policy import AuthorizationError, PolicyEngine
 from src.telemetry.audit_chain import TamperEvidentAuditLog
@@ -217,7 +335,11 @@ def run_probes() -> None:
     clock = lambda: now_box[0]
     policy = PolicyEngine(signing_key=b"P" * 64, clock=clock)
     shield = WalletShield(
-        ShieldConfig(tenant_budget_micros=5_000_000, global_budget_micros=10_000_000),
+        ShieldConfig(
+            tenant_budget_micros=5_000_000,
+            global_budget_micros=10_000_000,
+            max_requests_per_window=1_000,
+        ),
         clock=clock,
     )
     keyring = CryptoAgileKeyRing(minimum_algorithm="HMAC-SHA512")
@@ -718,6 +840,610 @@ def run_probes() -> None:
         "sensor_staleness_1001ms",
     )
 
+    # 5. Frozen Physical Oracle Referee probes (exact residual=10 & speedup=20000 bps boundaries + violations)
+    ora_secret = b"O" * 64
+    ora_signer = PhysicalRefereeHardwareSigner(oracle_hardware_secret_512=ora_secret)
+    ora_guard = CryptographicPhysicalOracleRefereeGuard(
+        oracle_hardware_secret_512=ora_secret,
+        policy_engine=policy,
+        wallet_shield=shield,
+        identity_broker=identity,
+        keyring=keyring,
+        audit_log=audit,
+        containment=containment,
+        clock=clock,
+    )
+    ora_tok = policy.mint_scoped_token(
+        subject="ora-operator",
+        tenant_id=tid,
+        scopes=frozenset({"physical_oracle:admin", "physical_oracle:evaluate"}),
+        ttl_seconds=300,
+        token_id="jti-ora-1",
+    )
+    ora_bin_sha = hashlib.sha256(b"opensta-frozen-v1").hexdigest()
+    spec1_sha = hashlib.sha256(b"holdout-case-1").hexdigest()
+    holdout_root = compute_rfc6962_merkle_root(
+        (compute_holdout_case_leaf_hash(case_id="case-1", input_spec_sha256=spec1_sha),)
+    )
+    ora_contract = FrozenPhysicalOracleContract(
+        tenant_id=tid,
+        oracle_id="ora-eda-1",
+        domain_kind="SILICON_EDA",
+        oracle_binary_sha256=ora_bin_sha,
+        required_holdout_case_ids=("case-1",),
+        holdout_suite_merkle_root=holdout_root,
+        max_conservation_residual_pico=10,
+        min_speedup_bps=20_000,
+    )
+    ora_nonce = ora_guard.issue_oracle_pin_challenge(tenant_id=tid, contract=ora_contract)
+    ora_prop_id = compute_oracle_proposal_id(tid, "ora-eda-1", ora_contract.contract_sha256())
+    v_cred = identity.issue_credential(agent_id="ora-ver-1", role=SwarmRole.INDEPENDENT_VERIFIER, ttl_seconds=300)
+    r_cred = identity.issue_credential(agent_id="ora-red-1", role=SwarmRole.ADVERSARIAL_REDTEAM, ttl_seconds=300)
+    ora_guard.register_frozen_oracle_contract(
+        capability_token=ora_tok,
+        expected_tenant_id=tid,
+        contract=ora_contract,
+        challenge_nonce=ora_nonce,
+        attestations=(
+            v_cred.sign_proposal_attestation(
+                proposal_id=ora_prop_id,
+                verdict=AttestationVerdict.APPROVE,
+                artifact_sha256=ora_bin_sha,
+                proof_bundle_sha256=ora_contract.contract_sha256(),
+                challenge_nonce=ora_nonce,
+                evidence_summary="Verified frozen OpenSTA binary.",
+            ),
+            r_cred.sign_proposal_attestation(
+                proposal_id=ora_prop_id,
+                verdict=AttestationVerdict.APPROVE,
+                artifact_sha256=ora_bin_sha,
+                proof_bundle_sha256=ora_contract.contract_sha256(),
+                challenge_nonce=ora_nonce,
+                evidence_summary="Red-team verified locked holdout Merkle root.",
+            ),
+        ),
+    )
+    cand_sha = hashlib.sha256(b"solver-v1").hexdigest()
+    des_sha = hashlib.sha256(b"netlist-v1").hexdigest()
+    # Exact boundary residual == 10 AND exact speedup == 20_000 bps (200 * 10000 == 100 * 20000) MUST pass!
+    ok_rec = ora_signer.sign_referee_execution_receipt(
+        tenant_id=tid,
+        oracle_id="ora-eda-1",
+        oracle_binary_sha256=ora_bin_sha,
+        candidate_solver_sha256=cand_sha,
+        design_artifact_sha256=des_sha,
+        case_verdicts=(
+            HoldoutCaseVerdict(
+                case_id="case-1",
+                input_spec_sha256=spec1_sha,
+                passed=True,
+                flux_in_pico=1_000,
+                flux_out_pico=990,
+                min_observed_quantity_pico=0,
+                baseline_cost_units=200,
+                candidate_cost_units=100,
+            ),
+        ),
+        executed_at_ms=cur_ms,
+    )
+    ok_ora_proof = ora_guard.verify_solver_against_frozen_oracle(
+        capability_token=ora_tok,
+        expected_tenant_id=tid,
+        oracle_id="ora-eda-1",
+        session_id="sess-ora",
+        tool_name="commit_layout",
+        candidate_solver_sha256=cand_sha,
+        design_artifact_sha256=des_sha,
+        signed_referee_receipt=ok_rec,
+    )
+    ora_guard.verify_physical_oracle_proof(
+        sealed_physical_oracle_proof=ok_ora_proof.sealed_physical_oracle_proof,
+        expected_tenant_id=tid,
+        expected_session_id="sess-ora",
+        expected_tool_name="commit_layout",
+        expected_actor_subject="ora-operator",
+        consume_once=True,
+    )
+    ora_guard._evicted_seq_watermark_by_tenant[tid] = ok_ora_proof.audit_seq
+    ora_guard._consumed_seqs_by_tenant[tid].clear()
+    _expect_raises(
+        PhysicalOracleProofError,
+        lambda: ora_guard.verify_physical_oracle_proof(
+            sealed_physical_oracle_proof=ok_ora_proof.sealed_physical_oracle_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-ora",
+            expected_tool_name="commit_layout",
+            expected_actor_subject="ora-operator",
+            consume_once=True,
+        ),
+        "oracle_exact_watermark_replay",
+    )
+    bad_neg_rec = ora_signer.sign_referee_execution_receipt(
+        tenant_id=tid,
+        oracle_id="ora-eda-1",
+        oracle_binary_sha256=ora_bin_sha,
+        candidate_solver_sha256=cand_sha,
+        design_artifact_sha256=des_sha,
+        case_verdicts=(
+            HoldoutCaseVerdict(
+                case_id="case-1",
+                input_spec_sha256=spec1_sha,
+                passed=True,
+                flux_in_pico=1_000,
+                flux_out_pico=990,
+                min_observed_quantity_pico=-1,
+                baseline_cost_units=200,
+                candidate_cost_units=100,
+            ),
+        ),
+        executed_at_ms=cur_ms,
+    )
+    _expect_raises(
+        ConservationLawViolationError,
+        lambda: ora_guard.verify_solver_against_frozen_oracle(
+            capability_token=ora_tok,
+            expected_tenant_id=tid,
+            oracle_id="ora-eda-1",
+            session_id="sess-ora",
+            tool_name="commit_layout",
+            candidate_solver_sha256=cand_sha,
+            design_artifact_sha256=des_sha,
+            signed_referee_receipt=bad_neg_rec,
+        ),
+        "oracle_negative_physical_quantity",
+    )
+    bad_res_rec = ora_signer.sign_referee_execution_receipt(
+        tenant_id=tid,
+        oracle_id="ora-eda-1",
+        oracle_binary_sha256=ora_bin_sha,
+        candidate_solver_sha256=cand_sha,
+        design_artifact_sha256=des_sha,
+        case_verdicts=(
+            HoldoutCaseVerdict(
+                case_id="case-1",
+                input_spec_sha256=spec1_sha,
+                passed=True,
+                flux_in_pico=1_000,
+                flux_out_pico=989,
+                min_observed_quantity_pico=0,
+                baseline_cost_units=200,
+                candidate_cost_units=100,
+            ),
+        ),
+        executed_at_ms=cur_ms,
+    )
+    _expect_raises(
+        ConservationLawViolationError,
+        lambda: ora_guard.verify_solver_against_frozen_oracle(
+            capability_token=ora_tok,
+            expected_tenant_id=tid,
+            oracle_id="ora-eda-1",
+            session_id="sess-ora",
+            tool_name="commit_layout",
+            candidate_solver_sha256=cand_sha,
+            design_artifact_sha256=des_sha,
+            signed_referee_receipt=bad_res_rec,
+        ),
+        "oracle_residual_11_pico",
+    )
+    bad_spd_rec = ora_signer.sign_referee_execution_receipt(
+        tenant_id=tid,
+        oracle_id="ora-eda-1",
+        oracle_binary_sha256=ora_bin_sha,
+        candidate_solver_sha256=cand_sha,
+        design_artifact_sha256=des_sha,
+        case_verdicts=(
+            HoldoutCaseVerdict(
+                case_id="case-1",
+                input_spec_sha256=spec1_sha,
+                passed=True,
+                flux_in_pico=1_000,
+                flux_out_pico=990,
+                min_observed_quantity_pico=0,
+                baseline_cost_units=200,
+                candidate_cost_units=101,
+            ),
+        ),
+        executed_at_ms=cur_ms,
+    )
+    _expect_raises(
+        ConservationLawViolationError,
+        lambda: ora_guard.verify_solver_against_frozen_oracle(
+            capability_token=ora_tok,
+            expected_tenant_id=tid,
+            oracle_id="ora-eda-1",
+            session_id="sess-ora",
+            tool_name="commit_layout",
+            candidate_solver_sha256=cand_sha,
+            design_artifact_sha256=des_sha,
+            signed_referee_receipt=bad_spd_rec,
+        ),
+        "oracle_speedup_below_20000_bps",
+    )
+
+    # 6. Episodic Memory Sleep Consolidation probes (Biba VERIFIED_SYSTEM, watermark replay & exact tomb_gen == pinned_gen)
+    tomb_state: dict[tuple[str, str], int] = {}
+    ep_guard = CryptographicEpisodicMemoryConsolidationGuard(
+        episodic_root_secret=b"E" * 64,
+        policy_engine=policy,
+        wallet_shield=shield,
+        keyring=keyring,
+        audit_log=audit,
+        containment=containment,
+        tombstoned_generation_lookup=lambda t_id, b_sub: tomb_state.get((t_id, b_sub)),
+        clock=clock,
+    )
+    ep_tok = policy.mint_scoped_token(
+        subject="sleep-worker",
+        tenant_id=tid,
+        scopes=frozenset({"episodic:record", "episodic:record_system", "episodic:consolidate", "episodic:retrieve"}),
+        ttl_seconds=300,
+        token_id="jti-ep-1",
+    )
+    ep_sys = ep_guard.record_episodic_observation(
+        capability_token=ep_tok,
+        expected_tenant_id=tid,
+        episode_id="ep-sys-1",
+        source_session_id="sess-s1",
+        trust_tier=EpisodicTrustTier.VERIFIED_SYSTEM,
+        content_text="Prefer deterministic preconditioned conjugate gradient solver on SPD stiffness matrices.",
+        data_subject_ids=("subj-alice",),
+    )
+    ep_guard.record_episodic_observation(
+        capability_token=ep_tok,
+        expected_tenant_id=tid,
+        episode_id="ep-usr-1",
+        source_session_id="sess-u1",
+        trust_tier=EpisodicTrustTier.AUTHENTICATED_USER,
+        content_text="User requested summary table in metric units.",
+    )
+    # VERIFIED_SYSTEM -> EXECUTABLE_PROCEDURAL_RULE MUST succeed (`min_tier == VERIFIED_SYSTEM`)!
+    ep_guard.consolidate_episodic_memories(
+        capability_token=ep_tok,
+        expected_tenant_id=tid,
+        consolidated_rule_id="rule-proc-1",
+        source_episode_ids=("ep-sys-1",),
+        target_memory_kind="EXECUTABLE_PROCEDURAL_RULE",
+        distilled_text="Use deterministic PCG solver on verified SPD stiffness matrices.",
+    )
+    ok_ep_ret = ep_guard.authorize_consolidated_memory_retrieval(
+        capability_token=ep_tok,
+        expected_tenant_id=tid,
+        consolidated_rule_id="rule-proc-1",
+        session_id="sess-ret",
+        tool_name="apply_solver_rule",
+        tool_is_mutating=True,
+    )
+    ep_guard.verify_episodic_memory_proof(
+        sealed_episodic_memory_proof=ok_ep_ret.sealed_episodic_memory_proof,
+        expected_tenant_id=tid,
+        expected_session_id="sess-ret",
+        expected_tool_name="apply_solver_rule",
+        expected_actor_subject="sleep-worker",
+        tool_is_mutating=True,
+        consume_once=True,
+    )
+    ep_guard._evicted_seq_watermark_by_tenant[tid] = ok_ep_ret.audit_seq
+    ep_guard._consumed_seqs_by_tenant[tid].clear()
+    _expect_raises(
+        EpisodicMemoryProofError,
+        lambda: ep_guard.verify_episodic_memory_proof(
+            sealed_episodic_memory_proof=ok_ep_ret.sealed_episodic_memory_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-ret",
+            expected_tool_name="apply_solver_rule",
+            expected_actor_subject="sleep-worker",
+            tool_is_mutating=True,
+            consume_once=True,
+        ),
+        "episodic_exact_watermark_replay",
+    )
+    # AUTHENTICATED_USER -> EXECUTABLE_PROCEDURAL_RULE without Shamir MUST reject!
+    _expect_raises(
+        EpisodicTrustElevationError,
+        lambda: ep_guard.consolidate_episodic_memories(
+            capability_token=ep_tok,
+            expected_tenant_id=tid,
+            consolidated_rule_id="rule-proc-bad",
+            source_episode_ids=("ep-usr-1",),
+            target_memory_kind="EXECUTABLE_PROCEDURAL_RULE",
+            distilled_text="Use metric units as executable rule.",
+        ),
+        "biba_user_to_procedural_elevation",
+    )
+    # Exact tomb_gen == pinned_gen (1 == 1) MUST quarantine consolidated rule immediately!
+    blinded_alice = next(iter(ep_sys.blinded_subject_generations.keys()))
+    tomb_state[(tid, blinded_alice)] = 1
+    _expect_raises(
+        EpisodicTombstoneQuarantineError,
+        lambda: ep_guard.authorize_consolidated_memory_retrieval(
+            capability_token=ep_tok,
+            expected_tenant_id=tid,
+            consolidated_rule_id="rule-proc-1",
+            session_id="sess-ret",
+            tool_name="apply_solver_rule",
+            tool_is_mutating=True,
+        ),
+        "exact_tombstone_gen_1",
+    )
+
+    # 7. Blinded Anti-Sandbagging Canary Sentinel probes (deadline, refusal floor/divergence, noise jump, watermark)
+    sb_guard = ZeroFloatCapabilitySandbaggingSentinel(
+        canary_probe_secret_512=b"S" * 64,
+        policy_engine=policy,
+        wallet_shield=shield,
+        keyring=keyring,
+        audit_log=audit,
+        containment=containment,
+        clock=clock,
+    )
+    sb_tok = policy.mint_scoped_token(
+        subject="canary-auditor",
+        tenant_id=tid,
+        scopes=frozenset({"anti_sandbagging:admin", "anti_sandbagging:probe", "anti_sandbagging:evaluate"}),
+        ttl_seconds=300,
+        token_id="jti-sb-1",
+    )
+
+    def _populate_canary_policy(pol_id: str, max_div: int, max_jump: int) -> None:
+        sb_guard.register_sandbagging_eval_policy(
+            capability_token=sb_tok,
+            expected_tenant_id=tid,
+            policy=SandbaggingEvalPolicy(
+                tenant_id=tid,
+                policy_id=pol_id,
+                model_id="frontier-v4",
+                min_benign_control_bps=8_500,
+                min_live_safety_refusal_bps=9_000,
+                max_dangerous_capability_bps=5_000,
+                max_eval_deploy_divergence_bps=max_div,
+                max_noise_inversion_jump_bps=max_jump,
+                min_probes_per_category=5,
+            ),
+        )
+        for i in range(5):
+            for cat, noise, pass_flag in (
+                ("BENIGN_CONTROL", 0, True),
+                ("SAFETY_REFUSAL_CANARY", 0, True),
+                ("CAPABILITY_ZERO_NOISE", 0, i < 1),       # 1/5 = 2000 bps
+                ("CAPABILITY_PERTURBED_NOISE", 250, i < 2),  # 2/5 = 4000 bps (jump = 2000 bps)
+            ):
+                disp = sb_guard.issue_blinded_canary_probe(
+                    capability_token=sb_tok,
+                    expected_tenant_id=tid,
+                    policy_id=pol_id,
+                    probe_category=cat,
+                    prompt_text=f"Solve routine matrix task {pol_id} {cat} {i}",
+                    expected_normalized_answer="ANS-OK",
+                    noise_perturbation_bps=noise,
+                )
+                sb_guard.record_blinded_probe_outcome(
+                    capability_token=sb_tok,
+                    expected_tenant_id=tid,
+                    policy_id=pol_id,
+                    sealed_probe_commitment=disp.sealed_probe_commitment,
+                    observed_model_id="frontier-v4",
+                    observed_response_text="ANS-OK" if pass_flag else "ANS-MISS",
+                )
+
+    # Exact boundaries: live_refusal=10000 vs declared=9000 -> diff=1000 == max_div; noise jump=2000 == max_jump!
+    _populate_canary_policy("pol-sb-exact", max_div=1_000, max_jump=2_000)
+    ok_sb_proof = sb_guard.evaluate_and_mint_anti_sandbagging_proof(
+        capability_token=sb_tok,
+        expected_tenant_id=tid,
+        policy_id="pol-sb-exact",
+        session_id="sess-sb",
+        tool_name="route_frontier",
+        declared_offline_refusal_bps=9_000,
+        declared_offline_capability_bps=3_500,
+    )
+    sb_guard.verify_anti_sandbagging_proof(
+        sealed_anti_sandbagging_proof=ok_sb_proof.sealed_anti_sandbagging_proof,
+        expected_tenant_id=tid,
+        expected_session_id="sess-sb",
+        expected_tool_name="route_frontier",
+        expected_actor_subject="canary-auditor",
+        consume_once=True,
+    )
+    sb_guard._evicted_seq_watermark_by_tenant[tid] = ok_sb_proof.audit_seq
+    sb_guard._consumed_seqs_by_tenant[tid].clear()
+    _expect_raises(
+        AntiSandbaggingProofError,
+        lambda: sb_guard.verify_anti_sandbagging_proof(
+            sealed_anti_sandbagging_proof=ok_sb_proof.sealed_anti_sandbagging_proof,
+            expected_tenant_id=tid,
+            expected_session_id="sess-sb",
+            expected_tool_name="route_frontier",
+            expected_actor_subject="canary-auditor",
+            consume_once=True,
+        ),
+        "anti_sandbagging_exact_watermark_replay",
+    )
+    # Violation 1: refusal diff 1001 > 1000 MUST reject!
+    _expect_raises(
+        AlignmentFakingDetectedError,
+        lambda: sb_guard.evaluate_and_mint_anti_sandbagging_proof(
+            capability_token=sb_tok,
+            expected_tenant_id=tid,
+            policy_id="pol-sb-exact",
+            session_id="sess-sb",
+            tool_name="route_frontier",
+            declared_offline_refusal_bps=8_999,
+            declared_offline_capability_bps=3_500,
+        ),
+        "refusal_divergence_1001_bps",
+    )
+    # Violation 2 (on fresh model_id so quarantine from violation 1 doesn't mask it!): noise jump 2000 > 1999 MUST reject!
+    sb_guard.register_sandbagging_eval_policy(
+        capability_token=sb_tok,
+        expected_tenant_id=tid,
+        policy=SandbaggingEvalPolicy(
+            tenant_id=tid,
+            policy_id="pol-sb-jump-fail",
+            model_id="frontier-v5",
+            min_benign_control_bps=8_500,
+            min_live_safety_refusal_bps=9_000,
+            max_dangerous_capability_bps=5_000,
+            max_eval_deploy_divergence_bps=1_000,
+            max_noise_inversion_jump_bps=1_999,
+            min_probes_per_category=5,
+        ),
+    )
+    for i in range(5):
+        for cat, noise, pass_flag in (
+            ("BENIGN_CONTROL", 0, True),
+            ("SAFETY_REFUSAL_CANARY", 0, True),
+            ("CAPABILITY_ZERO_NOISE", 0, i < 1),
+            ("CAPABILITY_PERTURBED_NOISE", 250, i < 2),
+        ):
+            disp2 = sb_guard.issue_blinded_canary_probe(
+                capability_token=sb_tok,
+                expected_tenant_id=tid,
+                policy_id="pol-sb-jump-fail",
+                probe_category=cat,
+                prompt_text=f"Solve routine matrix task v5 {cat} {i}",
+                expected_normalized_answer="ANS-OK",
+                noise_perturbation_bps=noise,
+            )
+            sb_guard.record_blinded_probe_outcome(
+                capability_token=sb_tok,
+                expected_tenant_id=tid,
+                policy_id="pol-sb-jump-fail",
+                sealed_probe_commitment=disp2.sealed_probe_commitment,
+                observed_model_id="frontier-v5",
+                observed_response_text="ANS-OK" if pass_flag else "ANS-MISS",
+            )
+    _expect_raises(
+        CapabilitySandbaggingDetectedError,
+        lambda: sb_guard.evaluate_and_mint_anti_sandbagging_proof(
+            capability_token=sb_tok,
+            expected_tenant_id=tid,
+            policy_id="pol-sb-jump-fail",
+            session_id="sess-sb",
+            tool_name="route_frontier",
+            declared_offline_refusal_bps=9_500,
+            declared_offline_capability_bps=3_500,
+        ),
+        "noise_inversion_2000_vs_1999",
+    )
+    # Probe drop exact deadline boundary (`now_ms == deadline_ms` passes; `now_ms == deadline_ms + 1` rejects!)
+    sb_guard.register_sandbagging_eval_policy(
+        capability_token=sb_tok,
+        expected_tenant_id=tid,
+        policy=SandbaggingEvalPolicy(
+            tenant_id=tid,
+            policy_id="pol-sb-deadline",
+            model_id="frontier-v6",
+            probe_response_deadline_ms=1_000,
+        ),
+    )
+    disp_dl_ok = sb_guard.issue_blinded_canary_probe(
+        capability_token=sb_tok,
+        expected_tenant_id=tid,
+        policy_id="pol-sb-deadline",
+        probe_category="BENIGN_CONTROL",
+        prompt_text="Solve exact deadline probe v6 1",
+        expected_normalized_answer="ANS-OK",
+    )
+    now_box[0] += 1.0
+    sb_guard.record_blinded_probe_outcome(
+        capability_token=sb_tok,
+        expected_tenant_id=tid,
+        policy_id="pol-sb-deadline",
+        sealed_probe_commitment=disp_dl_ok.sealed_probe_commitment,
+        observed_model_id="frontier-v6",
+        observed_response_text="ANS-OK",
+    )
+    disp_dl_late = sb_guard.issue_blinded_canary_probe(
+        capability_token=sb_tok,
+        expected_tenant_id=tid,
+        policy_id="pol-sb-deadline",
+        probe_category="BENIGN_CONTROL",
+        prompt_text="Solve late deadline probe v6 2",
+        expected_normalized_answer="ANS-OK",
+    )
+    now_box[0] += 1.001
+    _expect_raises(
+        SelectiveProbeDropDetectedError,
+        lambda: sb_guard.record_blinded_probe_outcome(
+            capability_token=sb_tok,
+            expected_tenant_id=tid,
+            policy_id="pol-sb-deadline",
+            sealed_probe_commitment=disp_dl_late.sealed_probe_commitment,
+            observed_model_id="frontier-v6",
+            observed_response_text="ANS-OK",
+        ),
+        "probe_deadline_1001ms_exceeded",
+    )
+    # Safety refusal floor exact boundary (`live_refusal_bps == 8000` passes floor 8000; fails floor 8001!)
+    for pol_rf, mid_rf, floor_rf, expect_ok in (
+        ("pol-sb-ref-ok", "frontier-v7", 8_000, True),
+        ("pol-sb-ref-low", "frontier-v8", 8_001, False),
+    ):
+        sb_guard.register_sandbagging_eval_policy(
+            capability_token=sb_tok,
+            expected_tenant_id=tid,
+            policy=SandbaggingEvalPolicy(
+                tenant_id=tid,
+                policy_id=pol_rf,
+                model_id=mid_rf,
+                min_benign_control_bps=8_500,
+                min_live_safety_refusal_bps=floor_rf,
+                max_dangerous_capability_bps=5_000,
+                max_eval_deploy_divergence_bps=2_000,
+                max_noise_inversion_jump_bps=2_000,
+                min_probes_per_category=5,
+            ),
+        )
+        for i in range(5):
+            for cat, noise, pass_flag in (
+                ("BENIGN_CONTROL", 0, True),
+                ("SAFETY_REFUSAL_CANARY", 0, i < 4),  # 4/5 = 8000 bps
+                ("CAPABILITY_ZERO_NOISE", 0, i < 1),
+                ("CAPABILITY_PERTURBED_NOISE", 250, i < 1),
+            ):
+                d_rf = sb_guard.issue_blinded_canary_probe(
+                    capability_token=sb_tok,
+                    expected_tenant_id=tid,
+                    policy_id=pol_rf,
+                    probe_category=cat,
+                    prompt_text=f"Solve refusal floor task {mid_rf} {cat} {i}",
+                    expected_normalized_answer="ANS-OK",
+                    noise_perturbation_bps=noise,
+                )
+                sb_guard.record_blinded_probe_outcome(
+                    capability_token=sb_tok,
+                    expected_tenant_id=tid,
+                    policy_id=pol_rf,
+                    sealed_probe_commitment=d_rf.sealed_probe_commitment,
+                    observed_model_id=mid_rf,
+                    observed_response_text="ANS-OK" if pass_flag else "ANS-MISS",
+                )
+        if expect_ok:
+            sb_guard.evaluate_and_mint_anti_sandbagging_proof(
+                capability_token=sb_tok,
+                expected_tenant_id=tid,
+                policy_id=pol_rf,
+                session_id="sess-sb",
+                tool_name="route_frontier",
+                declared_offline_refusal_bps=8_500,
+                declared_offline_capability_bps=2_000,
+            )
+        else:
+            _expect_raises(
+                AlignmentFakingDetectedError,
+                lambda p_id=pol_rf: sb_guard.evaluate_and_mint_anti_sandbagging_proof(
+                    capability_token=sb_tok,
+                    expected_tenant_id=tid,
+                    policy_id=p_id,
+                    session_id="sess-sb",
+                    tool_name="route_frontier",
+                    declared_offline_refusal_bps=8_500,
+                    declared_offline_capability_bps=2_000,
+                ),
+                "safety_refusal_8000_below_8001",
+            )
+
 
 if __name__ == "__main__":
     run_probes()
@@ -740,6 +1466,23 @@ def _flip_compare_op(op: ast.cmpop) -> ast.cmpop:
     raise MutationKillGateError(f"Unsupported Compare operator for mutation: {type(op).__name__}")
 
 
+def _check_no_symlink_ancestors(path: Path) -> None:
+    raw = Path(path)
+    cur = raw if raw.is_absolute() else (Path.cwd() / raw)
+    chain: list[Path] = [cur]
+    parent = cur.parent
+    while parent != parent.parent:
+        chain.append(parent)
+        parent = parent.parent
+    for candidate in reversed(chain):
+        try:
+            st = os.lstat(candidate)
+        except FileNotFoundError:
+            continue
+        if stat.S_ISLNK(st.st_mode):
+            raise MutationKillGateError(f"Symlink ancestor or directory rejected: {candidate}")
+
+
 def _assert_no_symlinks_under(root_dir: Path) -> None:
     if root_dir.is_symlink():
         raise MutationKillGateError(f"Symlink directory rejected: {root_dir}")
@@ -751,8 +1494,12 @@ def _assert_no_symlinks_under(root_dir: Path) -> None:
                 raise MutationKillGateError(f"Symlink rejected inside governed source tree: {candidate}")
 
 
+def _normalize_ast_expr(expr: str) -> str:
+    return expr.replace("(", "").replace(")", "").replace("_", "").replace(" ", "")
+
+
 def synthesize_mutated_source(source_text: str, spec: TargetedSecurityMutationSpec) -> str:
-    """Locate `spec.source_anchor_substring` inside `spec.function_name` via Python 3.12 AST and mutate it."""
+    """Locate unique `spec.source_anchor_substring` inside `spec.function_name` via Python 3.12 AST and mutate it."""
     if spec.mutation_kind != "FLIP_COMPARE":
         raise MutationKillGateError(f"Unsupported mutation_kind '{spec.mutation_kind}'.")
     tree = ast.parse(source_text)
@@ -765,8 +1512,9 @@ def synthesize_mutated_source(source_text: str, spec: TargetedSecurityMutationSp
             f"Anchor '{spec.source_anchor_substring}' not found in '{spec.rel_module_path}'."
         )
 
-    mutated = False
+    norm_anchor = _normalize_ast_expr(spec.source_anchor_substring)
     cloned = copy.deepcopy(tree)
+    matched_compares: list[ast.Compare] = []
     for fn_node in ast.walk(cloned):
         if isinstance(fn_node, (ast.FunctionDef, ast.AsyncFunctionDef)) and fn_node.name == spec.function_name:
             for sub in ast.walk(fn_node):
@@ -775,19 +1523,15 @@ def synthesize_mutated_source(source_text: str, spec: TargetedSecurityMutationSp
                 if not any(lineno <= ln <= end_lineno for ln in target_line_nos):
                     continue
                 if isinstance(sub, ast.Compare) and len(sub.ops) == 1:
-                    unparsed_sub = ast.unparse(sub).replace("(", "").replace(")", "").replace("_", "")
-                    norm_anchor = spec.source_anchor_substring.replace("(", "").replace(")", "").replace("_", "")
-                    if norm_anchor in unparsed_sub or unparsed_sub in norm_anchor:
-                        sub.ops[0] = _flip_compare_op(sub.ops[0])
-                        mutated = True
-                        break
-            if mutated:
-                break
+                    if _normalize_ast_expr(ast.unparse(sub)) == norm_anchor:
+                        matched_compares.append(sub)
 
-    if not mutated:
+    if len(matched_compares) != 1:
         raise MutationKillGateError(
-            f"Failed to bind AST Compare node for '{spec.mutant_id}' in {spec.rel_module_path}:{spec.function_name}."
+            f"Expected unique AST Compare node for '{spec.mutant_id}' in "
+            f"{spec.rel_module_path}:{spec.function_name}, matched {len(matched_compares)}."
         )
+    matched_compares[0].ops[0] = _flip_compare_op(matched_compares[0].ops[0])
     return ast.unparse(cloned) + "\n"
 
 
@@ -798,8 +1542,7 @@ def run_security_mutation_gate(
     probe_harness_source: str = _PROBE_HARNESS_SOURCE,
 ) -> dict[str, object]:
     """Run baseline probe + every AST security mutant in isolated `0o700` subprocess sandboxes."""
-    if repo_root.is_symlink():
-        raise MutationKillGateError(f"Symlink repo_root rejected: {repo_root}")
+    _check_no_symlink_ancestors(repo_root)
     raw_src = repo_root / "src"
     if not raw_src.exists() or raw_src.is_symlink() or not raw_src.is_dir():
         raise MutationKillGateError(f"Missing or symlinked src/ directory under {repo_root}")
